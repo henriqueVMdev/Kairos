@@ -62,6 +62,8 @@ public record PainelDTO(
         int id, String codigo, String nome, String consultor, String segmento, String nivel,
         BigDecimal faturamento, String faixaFaturamento,
         long contratosAtivos, long insights,
-        long sinaisCriticos   // quantos desses insights são anomalia ou risco
+        long sinaisCriticos,  // quantos desses insights são anomalia ou risco
+        double receitaMensal, // soma do valor mensal dos contratos ativos
+        Double faturamentoReferencia // faturamento exato ou, sem ele, a referência da faixa (null = sem dado)
     ) {}
 }

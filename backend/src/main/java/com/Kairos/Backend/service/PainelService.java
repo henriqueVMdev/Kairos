@@ -201,6 +201,10 @@ public class PainelService {
         Map<Integer, Long> ativosPorCliente = contratos.stream()
             .filter(c -> c.getStatus() == Contrato.ATIVO && c.getCliente() != null)
             .collect(Collectors.groupingBy(c -> c.getCliente().getId(), Collectors.counting()));
+        // Receita mensal de cada cliente: soma dos contratos ativos (gráfico "Potencial × receita").
+        Map<Integer, Double> receitaPorCliente = contratos.stream()
+            .filter(c -> c.getStatus() == Contrato.ATIVO && c.getCliente() != null)
+            .collect(Collectors.groupingBy(c -> c.getCliente().getId(), Collectors.summingDouble(Contrato::getValue)));
         Map<Integer, Long> insightsPorCliente = insights.stream()
             .filter(i -> i.getCliente() != null)
             .collect(Collectors.groupingBy(i -> i.getCliente().getId(), Collectors.counting()));
@@ -218,7 +222,9 @@ public class PainelService {
                 c.getSegmento(), nivelTexto(c), c.getFaturamento(), c.getFaixaFaturamento(),
                 ativosPorCliente.getOrDefault(c.getId(), 0L),
                 insightsPorCliente.getOrDefault(c.getId(), 0L),
-                criticosPorCliente.getOrDefault(c.getId(), 0L)))
+                criticosPorCliente.getOrDefault(c.getId(), 0L),
+                receitaPorCliente.getOrDefault(c.getId(), 0.0),
+                c.valorComparavel()))
             .toList();
     }
 
