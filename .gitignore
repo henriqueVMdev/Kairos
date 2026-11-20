@@ -6,3 +6,7 @@ data-python/.env
 # ambiente virtual do Python
 data-python/.venv/
 __pycache__/
+
+# documentação local e de apoio (não vai para o repositório)
+*.md
+!README.md
