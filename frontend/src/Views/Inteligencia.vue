@@ -1,14 +1,90 @@
 <script setup>
-import { onMounted } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { Search, RotateCw, LoaderCircle, X } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
+import GraficoLinha from '../Components/GraficoLinha.vue'
+import GraficoDispersao from '../Components/GraficoDispersao.vue'
 import { useInteligenciaStore } from '../Stores/inteligenciaStore.js'
+import { useSeriesStore } from '../Stores/seriesStore.js'
+import { useClientesStore } from '../Stores/clientesStore.js'
 import { useAuthStore } from '../Stores/authStore.js'
+import { nomeMes, ultimoMesExemplo } from '../lib/series.js'
 
 const store = useInteligenciaStore()
+const seriesStore = useSeriesStore()
+const clientes = useClientesStore()
 const auth = useAuthStore()
-onMounted(() => store.carregar())
+const router = useRouter()
+onMounted(() => {
+  store.carregar()
+  seriesStore.carregar({ forcar: true })
+  clientes.carregarLista() // receita e faturamento de cada cliente, para a dispersão
+})
+
+// Recalcular muda sinais, previsões e receita: recarrega tudo.
+async function recalcular() {
+  await store.recalcular()
+  seriesStore.carregar({ forcar: true })
+  clientes.carregarLista()
+}
+
+const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 })
+const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+
+// ---------- Previsões ----------
+const ABAS = [
+  { id: 'receita', rotulo: 'Receita', filtro: { recorte: 'carteira', metrica: 'receita_ativa' }, dinheiro: true,
+    titulo: 'Receita mensal em contratos ativos' },
+  { id: 'novos', rotulo: 'Novos contratos', filtro: { recorte: 'carteira', metrica: 'novos_contratos' },
+    titulo: 'Novos contratos por mês' },
+  { id: 'segmentos', rotulo: 'Receita por segmento', dinheiro: true, titulo: 'Receita mensal por segmento' },
+  { id: 'clientes', rotulo: 'Clientes ativos', filtro: { recorte: 'carteira', metrica: 'clientes_ativos' },
+    titulo: 'Clientes com contrato ativo' },
+]
+const aba = ref('receita')
+const comparar = ref(false)
+const abaAtual = computed(() => ABAS.find((a) => a.id === aba.value))
+
+const linhas = computed(() => {
+  if (!seriesStore.carregado) return []
+  if (aba.value === 'segmentos') {
+    return seriesStore.segmentos
+      .map((chave) => ({ nome: chave, ...seriesStore.serie({ recorte: 'segmento', chave, metrica: 'receita_ativa' }) }))
+      .filter((l) => l.historico?.length && l.historico.some((p) => p.valor > 0))
+  }
+  const s = seriesStore.serie(abaAtual.value.filtro)
+  return s?.historico.length ? [{ nome: abaAtual.value.titulo, ...s }] : []
+})
+const metodosDaAba = computed(() => (linhas.value.length === 1 ? linhas.value[0].metodos : []))
+// Mesmo limite dos sinais de previsão (data-python/insights.py, PREVISAO_ERRO_MAXIMO).
+const ERRO_ALTO = 20
+const erroAlto = computed(() => (metodosDaAba.value[0]?.erro ?? 0) > ERRO_ALTO)
+const exemploAte = computed(() => (linhas.value[0] ? ultimoMesExemplo(linhas.value[0].historico) : null))
+const formatarValor = computed(() => (abaAtual.value.dinheiro ? (v) => moeda.format(v) : (v) => numero.format(v)))
+const formatarEixo = computed(() => (abaAtual.value.dinheiro ? (v) => moedaCurta.format(v) : (v) => numero.format(v)))
+
+// ---------- Potencial × receita ----------
+const pontos = computed(() =>
+  (clientes.lista ?? [])
+    .filter((c) => c.faturamentoReferencia > 0 && c.nivel)
+    .map((c) => ({ id: c.id, nome: c.nome, x: c.faturamentoReferencia, y: c.receitaMensal, nivel: c.nivel }))
+)
+// "Fatura muito" = acima da mediana de faturamento; "contrata pouco" = abaixo da receita média.
+const corteX = computed(() => {
+  const xs = pontos.value.map((p) => p.x).sort((a, b) => a - b)
+  return xs.length ? xs[Math.floor(xs.length / 2)] : null
+})
+const corteY = computed(() => {
+  const media = pontos.value.reduce((s, p) => s + p.y, 0) / (pontos.value.length || 1)
+  return media > 0 ? media : null
+})
+const oportunidades = computed(() =>
+  corteX.value == null || corteY.value == null
+    ? []
+    : pontos.value.filter((p) => p.x >= corteX.value && p.y < corteY.value).sort((a, b) => b.x - a.x).slice(0, 5)
+)
 
 const TIPOS = {
   anomalia: { rotulo: 'Anomalia', descricao: 'faturamento fora do padrão do segmento', forte: true },
@@ -45,7 +121,7 @@ function alternarTipo(tipo) {
           type="button"
           class="botao-secundario"
           :disabled="store.recalculo.estado === 'rodando'"
-          @click="store.recalcular()"
+          @click="recalcular"
         >
           <LoaderCircle v-if="store.recalculo.estado === 'rodando'" class="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           <RotateCw v-else class="size-4" aria-hidden="true" />
@@ -61,6 +137,98 @@ function alternarTipo(tipo) {
       >
         {{ store.recalculo.mensagem }}
       </p>
+
+      <!-- Previsões -->
+      <section v-if="seriesStore.carregado" id="previsoes" class="painel-grafico mt-8" aria-labelledby="t-previsoes">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="t-previsoes" class="text-lg font-medium">Previsões para 6 meses</h2>
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="alternador" role="radiogroup" aria-label="Série da previsão">
+              <button v-for="a in ABAS" :key="a.id" type="button" role="radio" :aria-checked="aba === a.id" @click="aba = a.id">
+                {{ a.rotulo }}
+              </button>
+            </div>
+            <label v-if="aba !== 'segmentos'" class="flex items-center gap-2 text-sm text-kairos-muted">
+              <input v-model="comparar" type="checkbox" class="accent-[var(--white)]" />
+              Comparar com os outros métodos
+            </label>
+          </div>
+        </div>
+
+        <template v-if="linhas.length">
+          <GraficoLinha
+            class="mt-5"
+            :titulo="`${abaAtual.titulo}: histórico e previsão de 6 meses`"
+            :linhas="linhas"
+            :comparar="comparar && aba !== 'segmentos'"
+            :formatar-valor="formatarValor"
+            :formatar-eixo="formatarEixo"
+            :altura="300"
+          />
+          <div class="mt-4 grid gap-2 text-sm text-kairos-muted text-pretty">
+            <p v-if="metodosDaAba.length">
+              <strong class="font-medium text-kairos-white">Como o método foi escolhido:</strong>
+              o sistema esconde os últimos 3 meses, prevê esses meses com cada método e compara com o que aconteceu.
+              Erro médio no teste:
+              <template v-for="(m, i) in metodosDaAba" :key="m.metodo">
+                <span :class="{ 'text-kairos-white': m.principal }">{{ m.nome }} {{ m.erro != null ? `${m.erro.toLocaleString('pt-BR')}%` : '(sem teste)' }}</span><template v-if="m.principal"> (escolhido)</template><template v-if="i < metodosDaAba.length - 1"> · </template>
+              </template>.
+            </p>
+            <p v-else-if="aba !== 'segmentos'">
+              A previsão aparece com pelo menos 6 meses de histórico (hoje: {{ linhas[0].historico.length }}).
+            </p>
+            <p v-else>Cada segmento tem a sua previsão, pelo método que menos errou nele. A área de incerteza aparece nas séries únicas.</p>
+            <p v-if="erroAlto" class="text-kairos-blush">
+              Mesmo o melhor método errou mais de {{ ERRO_ALTO }}% no teste: esta série varia muito de um mês para o outro.
+              Leia a previsão como tendência geral, não como número exato.
+            </p>
+            <p>
+              A área sombreada é onde o valor fica em 80% dos casos; ela alarga quanto mais distante o mês.
+              <template v-if="exemploAte">Até {{ nomeMes(exemploAte) }}, o histórico é de demonstração.</template>
+            </p>
+          </div>
+        </template>
+        <p v-else class="mt-4 text-sm text-kairos-muted">Ainda não há histórico para esta série.</p>
+      </section>
+
+      <!-- Potencial × receita -->
+      <section v-if="pontos.length" class="painel-grafico mt-4" aria-labelledby="t-potencial">
+        <h2 id="t-potencial" class="text-lg font-medium">Potencial × receita</h2>
+        <p class="mt-1 max-w-[70ch] text-sm text-kairos-muted text-pretty">
+          Cada ponto é um cliente: quanto mais à direita, maior o negócio dele; quanto mais alto, mais ele paga por mês.
+          Clique num ponto para abrir a ficha.
+        </p>
+        <div class="potencial mt-5">
+          <GraficoDispersao
+            titulo="Dispersão de clientes: faturamento do cliente contra a receita mensal que ele gera"
+            :pontos="pontos"
+            :corte-x="corteX"
+            :corte-y="corteY"
+            :formatar-x="(v) => moedaCurta.format(v)"
+            :formatar-y="(v) => moedaCurta.format(v)"
+            :altura="340"
+            @abrir="(id) => router.push(`/clientes/${id}`)"
+          />
+          <div>
+            <h3 class="text-sm font-medium">Grandes que contratam pouco</h3>
+            <p class="mt-1 text-[0.8rem] text-kairos-muted">Faturamento acima da mediana da carteira e receita abaixo da média.</p>
+            <ol v-if="oportunidades.length" class="mt-3 grid gap-2">
+              <li v-for="o in oportunidades" :key="o.id" class="oportunidade">
+                <RouterLink :to="`/clientes/${o.id}`" class="cliente-link font-medium">{{ o.nome }}</RouterLink>
+                <span class="mono block text-[0.8rem] text-kairos-muted">
+                  nível {{ o.nivel }} · fatura {{ moedaCurta.format(o.x) }} · paga {{ moedaCurta.format(o.y) }}/mês
+                </span>
+              </li>
+            </ol>
+            <p v-else class="mt-3 text-sm text-kairos-muted">Nenhum cliente nessa situação agora.</p>
+          </div>
+        </div>
+        <p class="mt-3 text-[0.8rem] text-kairos-muted">
+          Clientes da mesma faixa de faturamento aparecem levemente espalhados, para não ficarem um em cima do outro.
+        </p>
+      </section>
+
+      <h2 class="mt-10 text-lg font-medium">Sinais</h2>
 
       <div
         v-if="store.erro"
@@ -86,7 +254,7 @@ function alternarTipo(tipo) {
 
       <template v-else>
         <!-- Resumo por tipo: cada bloco também filtra a lista -->
-        <div class="tipos mt-8" role="group" aria-label="Filtrar por tipo de sinal">
+        <div class="tipos mt-4" role="group" aria-label="Filtrar por tipo de sinal">
           <button
             v-for="(t, tipo) in TIPOS"
             :key="tipo"
@@ -144,6 +312,57 @@ function alternarTipo(tipo) {
 </template>
 
 <style scoped>
+.mono {
+  font-family: var(--font-mono);
+}
+.painel-grafico {
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--black-soft);
+}
+/* Abas da previsão: botões que funcionam como rádio (mesmo visual do Painel). */
+.alternador {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.alternador button {
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+.alternador button:hover {
+  color: var(--white);
+}
+.alternador button[aria-checked='true'] {
+  background: var(--white);
+  color: var(--black);
+}
+.alternador button:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+.potencial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (max-width: 899px) {
+  .potencial {
+    grid-template-columns: 1fr;
+  }
+}
+.oportunidade {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
 .tipos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
