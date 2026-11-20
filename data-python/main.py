@@ -1,36 +1,43 @@
-"""Pipeline de insights do Kairos.
+"""Pipeline de análise do Kairós: sinais (insights) e previsões.
 
 Como rodar (com o backend ligado):
     cd data-python
     .venv/bin/python main.py          (Windows: .venv\\Scripts\\python main.py)
+O backend também roda este arquivo sozinho: no botão "Recalcular sinais" e depois de cada envio de planilha.
 
 O que faz:
-    1. busca clientes e contratos na API do backend;
-    2. roda as regras de insights.py;
-    3. envia os insights para a API, que substitui os antigos.
-Depois disso, o bloco "Insights" do /painel mostra o resultado.
+    1. busca na API os clientes, contratos, serviços, consultores e o histórico mensal da carteira;
+    2. calcula as previsões de 6 meses (previsao.py) e grava;
+    3. roda as regras de insights.py (inclusive os sinais que nascem das previsões) e grava.
+As previsões vêm antes porque alguns sinais dependem delas ("Previsão: receita sobe 12%...").
 """
 
 from collections import Counter
 
 import api
 import insights
+import previsao
 
 
 def main():
     print("Buscando dados na API...")
     clientes = api.buscar_clientes()
     contratos = api.buscar_contratos()
-    print(f"  {len(clientes)} clientes, {len(contratos)} contratos")
+    servicos = api.buscar_servicos()
+    consultores = api.buscar_consultores()
+    series = api.buscar_series()
+    print(f"  {len(clientes)} clientes, {len(contratos)} contratos, {len(servicos)} serviços, {len(series)} séries")
 
-    novos = insights.gerar(clientes, contratos)
+    previsoes = previsao.gerar(series)
+    principais = {(p["recorte"], p["chave"], p["metrica"]): p["metodo"] for p in previsoes if p["principal"]}
+    print(f"Previsões: {len(principais)} séries, métodos escolhidos {dict(Counter(principais.values()))}")
+    print(f"Gravadas na API: {api.gravar_previsoes(previsoes)}")
 
+    novos = insights.gerar(clientes, contratos, servicos=servicos, series=series,
+                           consultores=consultores, previsoes=previsoes)
     # Counter conta quantas vezes cada tipo aparece: {"risco": 2, "anomalia": 1}
-    por_tipo = Counter(i["tipo"] for i in novos)
-    print(f"Insights gerados: {len(novos)} {dict(por_tipo)}")
-
-    gravados = api.gravar_insights(novos)
-    print(f"Gravados na API: {gravados}")
+    print(f"Insights gerados: {len(novos)} {dict(Counter(i['tipo'] for i in novos))}")
+    print(f"Gravados na API: {api.gravar_insights(novos)}")
 
 
 # Só roda main() quando o arquivo é executado direto (python main.py),

@@ -65,6 +65,27 @@ def buscar_contratos() -> list:
     return _requisicao("GET", "/contratos")
 
 
+def buscar_servicos() -> list:
+    """[{clienteId, categoria, nome}]: os serviços de cada cliente (regra de venda cruzada)."""
+    return _requisicao("GET", "/servicos/por-cliente")
+
+
+def buscar_consultores() -> list:
+    """Resumo de cada consultor: login e último envio de planilha (regra de carteira parada)."""
+    return _requisicao("GET", "/consultores/resumo")
+
+
+def buscar_series() -> list:
+    """Histórico mensal de todas as séries (fotografias da carteira)."""
+    return _requisicao("GET", "/fotografias/mensal")
+
+
+def gravar_previsoes(previsoes: list) -> int:
+    """Envia as previsões novas. O backend apaga as antigas e grava estas."""
+    resposta = _requisicao("POST", "/previsoes/lote", previsoes)
+    return resposta["gravadas"]
+
+
 def gravar_insights(insights: list) -> int:
     """Envia a lista nova de insights. O backend apaga os antigos e grava estes."""
     resposta = _requisicao("POST", "/insights/lote", insights)
