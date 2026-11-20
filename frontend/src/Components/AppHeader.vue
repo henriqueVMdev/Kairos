@@ -19,9 +19,12 @@ function sair() {
         <KairosMark class="max-sm:hidden" />
         <KairosMark compact class="sm:hidden" />
       </RouterLink>
-      <nav aria-label="Principal" class="flex items-center text-sm sm:gap-2">
+      <!-- Em telas estreitas o menu rola para o lado em vez de quebrar a linha. -->
+      <nav aria-label="Principal" class="nav flex min-w-0 items-center overflow-x-auto text-sm sm:gap-2">
         <RouterLink to="/painel" class="nav-link">Painel</RouterLink>
         <RouterLink to="/clientes" class="nav-link">Clientes</RouterLink>
+        <RouterLink to="/inteligencia" class="nav-link"><span class="max-sm:hidden">Inteligência</span><span class="sm:hidden">Sinais</span></RouterLink>
+        <RouterLink to="/consultores" class="nav-link">Consultores</RouterLink>
         <RouterLink to="/upload" class="nav-link"><span class="max-sm:hidden">Enviar planilha</span><span class="sm:hidden">Enviar</span></RouterLink>
         <button type="button" class="nav-link" @click="sair">Sair</button>
       </nav>
@@ -30,6 +33,12 @@ function sair() {
 </template>
 
 <style scoped>
+.nav {
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar {
+  display: none;
+}
 .nav-link {
   display: inline-flex;
   align-items: center;

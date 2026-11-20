@@ -186,6 +186,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
             </p>
             <p v-if="totalInsights > d.insights.recentes.length" class="mt-auto pt-4 text-sm text-kairos-muted">
               Mostrando os {{ d.insights.recentes.length }} mais recentes de {{ totalInsights }}.
+              <RouterLink to="/inteligencia" class="link-acao ml-1">Ver todos</RouterLink>
             </p>
           </template>
           <div v-else class="esqueleto" aria-hidden="true"><span v-for="n in 5" :key="n" class="h-14"></span></div>

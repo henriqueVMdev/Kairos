@@ -6,6 +6,8 @@ import Upload from '../Views/Upload.vue'
 import Painel from '../Views/Painel.vue'
 import Clientes from '../Views/Clientes.vue'
 import ClienteDetalhe from '../Views/ClienteDetalhe.vue'
+import Inteligencia from '../Views/Inteligencia.vue'
+import Consultores from '../Views/Consultores.vue'
 import { useAuthStore } from '../Stores/authStore.js'
 
 const routes = [ 
@@ -17,6 +19,8 @@ const routes = [
     {path: '/clientes', name: 'clientes', component: Clientes, meta: {requerLogin: true}},
     // :id é um parâmetro: /clientes/7 abre o cliente 7 (lido com useRoute().params.id)
     {path: '/clientes/:id', name: 'cliente', component: ClienteDetalhe, props: true, meta: {requerLogin: true}},
+    {path: '/inteligencia', name: 'inteligencia', component: Inteligencia, meta: {requerLogin: true}},
+    {path: '/consultores', name: 'consultores', component: Consultores, meta: {requerLogin: true}},
 ]
 
 const router = createRouter({
