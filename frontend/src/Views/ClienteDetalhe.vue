@@ -1,8 +1,10 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ArrowLeft, Pencil, Plus, RotateCw, LoaderCircle, Trash2, X } from 'lucide-vue-next'
+import { ArrowLeft, Pencil, Plus, RotateCw, LoaderCircle, Trash2, X, Check } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
+import GraficoArea from '../Components/GraficoArea.vue'
+import { nomeMes, ultimoMesExemplo } from '../lib/series.js'
 import { useClientesStore } from '../Stores/clientesStore.js'
 import { useAuthStore } from '../Stores/authStore.js'
 
@@ -11,6 +13,69 @@ const store = useClientesStore()
 const auth = useAuthStore()
 const router = useRouter()
 const c = computed(() => store.detalhe)
+
+// ---------- Análise do negócio do cliente (GET /api/clientes/{id}/analise) ----------
+const a = computed(() => store.analise)
+const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 })
+const numeroFmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+// 0.0523 -> "5,2%" (casas = quantas casas decimais no máximo)
+const pctFmt = (fracao, casas = 1) => `${(fracao * 100).toLocaleString('pt-BR', { maximumFractionDigits: casas })}%`
+// Variação com sinal: "+4,2%" / "−3,1%" (o menos tipográfico é mais legível que o hífen).
+const variacaoFmt = (fracao) => `${fracao > 0 ? '+' : fracao < 0 ? '−' : ''}${pctFmt(Math.abs(fracao))}`
+const razao = (agora, antes) => (antes > 0 ? agora / antes - 1 : null)
+
+// Resumo: variação da receita nos últimos 3 meses (pela evolução mensal).
+const variacao3m = computed(() => {
+  const e = a.value?.evolucao ?? []
+  return e.length >= 4 ? razao(e.at(-1).receita, e.at(-4).receita) : null
+})
+
+// Evolução: períodos como num terminal de preços. +1 ponto para a variação cobrir N meses inteiros.
+const PERIODOS = [
+  { id: '6m', rotulo: '6M', meses: 6 },
+  { id: '1a', rotulo: '1A', meses: 12 },
+  { id: 'tudo', rotulo: 'Tudo', meses: Infinity },
+]
+const periodo = ref('1a')
+const foco = ref(null) // índice do mês apontado no gráfico (null = o último)
+const evolucao = computed(() => {
+  const e = a.value?.evolucao ?? []
+  const meses = PERIODOS.find((p) => p.id === periodo.value).meses
+  return meses === Infinity ? e : e.slice(-(meses + 1))
+})
+watch(periodo, () => (foco.value = null))
+const pontoFoco = computed(() => evolucao.value[foco.value ?? evolucao.value.length - 1])
+const variacaoPeriodo = computed(() =>
+  evolucao.value.length > 1 ? razao(pontoFoco.value.receita, evolucao.value[0].receita) : null
+)
+const exemploAte = computed(() => ultimoMesExemplo(a.value?.evolucao ?? []))
+const pontosEvolucao = computed(() => evolucao.value.map((p) => ({ mes: p.mes, valor: p.receita })))
+// Mediana dos pares como referência; se ela for zero o tempo todo (pares sem receita), a linha não diz nada.
+const referenciaEvolucao = computed(() => {
+  const ref = evolucao.value.filter((p) => p.medianaPares != null).map((p) => ({ mes: p.mes, valor: p.medianaPares }))
+  return ref.some((p) => p.valor > 0) ? ref : []
+})
+
+// Pares: posição de um valor na régua (0% = menor do grupo, 100% = maior).
+const naRegua = (m, valor) => (m.maximo > m.minimo ? ((valor - m.minimo) / (m.maximo - m.minimo)) * 100 : 50)
+const valorMetrica = (m, valor) => (m.unidade === 'moeda' ? moeda.format(valor) : numeroFmt.format(valor))
+
+// Com menos de 3 pares, mediana e potencial dizem pouco (mesmo limite do ClienteAnaliseService).
+const MINIMO_PARES = 3
+const poucosPares = computed(() => (a.value?.pares.quantidade ?? 0) < MINIMO_PARES)
+// Texto da célula "Potencial" quando não há valor a mostrar.
+const potencialTexto = computed(() => {
+  const r = a.value?.resumo
+  if (!r) return ''
+  if (poucosPares.value) return 'poucos pares'
+  if (r.participacaoFaturamento == null) return 'sem faturamento'
+  if (r.participacaoPares != null && r.participacaoFaturamento > r.participacaoPares) return 'acima dos pares'
+  return 'no nível dos pares'
+})
+
+// Serviço vira "oferecer" só quando metade ou mais dos pares contrata: com menos, é exceção, não oportunidade.
+const OPORTUNIDADE_MINIMA = 0.5
+const ehOportunidade = (s) => !s.clienteTem && s.totalPares > 0 && s.paresComServico / s.totalPares >= OPORTUNIDADE_MINIMA
 
 // ---------- exclusões ----------
 // confirm() é a caixa de confirmação nativa do navegador: simples, acessível e impossível de ignorar.
@@ -439,6 +504,47 @@ watch(
           </form>
         </section>
 
+        <!-- Resumo do negócio: faixa de cotação -->
+        <section v-if="a" class="modulo m-resumo" aria-label="Resumo do negócio do cliente">
+          <dl class="cotacao">
+            <div class="cotacao-principal">
+              <dt>Receita mensal</dt>
+              <dd>
+                <span class="cotacao-valor">{{ moeda.format(a.resumo.receitaMensal) }}</span>
+                <span v-if="variacao3m !== null" class="variacao" :class="{ queda: variacao3m < 0 }">
+                  {{ variacaoFmt(variacao3m) }}<span class="variacao-prazo">3M</span>
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Da receita da carteira</dt>
+              <dd class="mono">{{ pctFmt(a.resumo.participacaoCarteira) }}</dd>
+            </div>
+            <div>
+              <dt>Fatia do faturamento</dt>
+              <dd v-if="a.resumo.participacaoFaturamento != null">
+                <span class="mono">{{ pctFmt(a.resumo.participacaoFaturamento, 2) }}</span>
+                <span v-if="a.resumo.participacaoPares != null" class="cotacao-ref">pares {{ pctFmt(a.resumo.participacaoPares, 2) }}</span>
+              </dd>
+              <dd v-else class="cotacao-ref">sem faturamento</dd>
+            </div>
+            <div>
+              <dt>Potencial</dt>
+              <dd v-if="a.resumo.potencialMensal > 0 && !poucosPares" class="mono text-kairos-white">+{{ moeda.format(a.resumo.potencialMensal) }}<span class="cotacao-ref">/mês</span></dd>
+              <dd v-else class="cotacao-ref">{{ potencialTexto }}</dd>
+            </div>
+            <div>
+              <dt>Receita em {{ c.segmento }}</dt>
+              <dd class="mono">{{ a.resumo.posicaoSegmento }}º <span class="cotacao-ref">de {{ a.resumo.clientesSegmento }}</span></dd>
+            </div>
+          </dl>
+          <p v-if="a.resumo.potencialMensal > 0 && !poucosPares" class="cotacao-nota">
+            Fatia do faturamento: quanto do faturamento anual dele vira receita para nós. Potencial: quanto ele pagaria a mais
+            por mês se a fatia fosse a mesma da mediana dos pares
+            <template v-if="a.resumo.faturamentoEstimado">(faturamento estimado pela faixa da planilha)</template>.
+          </p>
+        </section>
+
         <!-- Sinais -->
         <section class="modulo m-sinais" aria-labelledby="t-sinais">
           <header class="modulo-topo">
@@ -512,6 +618,109 @@ watch(
             </div>
             <p v-if="posicao.poucos" class="mt-4 text-sm text-kairos-muted">
               Poucos clientes neste segmento: a comparação ainda diz pouco.
+            </p>
+          </template>
+        </section>
+
+        <!-- Evolução da receita: área no estilo terminal de preços -->
+        <section v-if="a?.evolucao.length" class="modulo m-evolucao" aria-labelledby="t-evolucao">
+          <header class="evolucao-topo">
+            <div class="min-w-0">
+              <h2 id="t-evolucao" class="text-base font-medium">Receita do cliente</h2>
+              <p class="evolucao-cotacao" aria-live="polite">
+                <span class="cotacao-valor">{{ moeda.format(pontoFoco.receita) }}</span>
+                <span v-if="variacaoPeriodo !== null" class="variacao" :class="{ queda: variacaoPeriodo < 0 }">{{ variacaoFmt(variacaoPeriodo) }}</span>
+                <span class="evolucao-mes">
+                  {{ nomeMes(pontoFoco.mes) }}<template v-if="referenciaEvolucao.length && pontoFoco.medianaPares != null"> · pares {{ moeda.format(pontoFoco.medianaPares) }}</template>
+                </span>
+              </p>
+            </div>
+            <div v-if="a.evolucao.length > 2" class="alternador" role="radiogroup" aria-label="Período do gráfico">
+              <button v-for="p in PERIODOS" :key="p.id" type="button" role="radio" :aria-checked="periodo === p.id" @click="periodo = p.id">
+                {{ p.rotulo }}
+              </button>
+            </div>
+          </header>
+          <template v-if="evolucao.length > 1">
+            <GraficoArea
+              class="mt-4"
+              :titulo="`Receita mensal de ${c.nome} mês a mês, comparada à mediana dos pares`"
+              :pontos="pontosEvolucao"
+              :referencia="referenciaEvolucao.length ? referenciaEvolucao : null"
+              nome-referencia="Mediana dos pares"
+              :formatar-valor="(v) => moeda.format(v)"
+              :formatar-eixo="(v) => moedaCurta.format(v)"
+              :altura="260"
+              @foco="(i) => (foco = i)"
+            />
+            <p class="evolucao-legenda">
+              <span><span class="traco" aria-hidden="true"></span>Receita do cliente</span>
+              <span v-if="referenciaEvolucao.length"><span class="traco tracejado" aria-hidden="true"></span>Mediana dos pares ({{ a.pares.criterio }})</span>
+              <span v-if="exemploAte">Até {{ nomeMes(exemploAte) }}, histórico de demonstração.</span>
+            </p>
+          </template>
+          <p v-else class="mt-3 text-sm text-kairos-muted">
+            O histórico deste cliente começa este mês. A curva aparece a partir do próximo mês.
+          </p>
+        </section>
+
+        <!-- Comparação com os pares -->
+        <section v-if="a" class="modulo m-pares" aria-labelledby="t-pares">
+          <header class="modulo-topo">
+            <h2 id="t-pares">Comparado aos pares</h2>
+            <span class="mono text-kairos-muted">{{ a.pares.criterio }} · {{ a.pares.quantidade }}</span>
+          </header>
+          <p v-if="!a.pares.quantidade" class="text-sm text-kairos-muted">Nenhum outro cliente em {{ c.segmento }} para comparar.</p>
+          <ul v-else class="reguas">
+            <li v-for="m in a.pares.metricas" :key="m.nome">
+              <div class="regua-topo">
+                <span>{{ m.nome }}</span>
+                <span><span class="mono">{{ valorMetrica(m, m.valor) }}</span> <span class="regua-posicao">{{ m.posicao }}º de {{ m.total }}</span></span>
+              </div>
+              <div
+                class="regua"
+                role="img"
+                :aria-label="`${m.nome}: ${valorMetrica(m, m.valor)}, mediana dos pares ${valorMetrica(m, m.mediana)}, entre ${valorMetrica(m, m.minimo)} e ${valorMetrica(m, m.maximo)}`"
+              >
+                <span class="regua-cheia" :style="{ width: `${naRegua(m, m.valor)}%` }"></span>
+                <span class="regua-mediana" :style="{ left: `${naRegua(m, m.mediana)}%` }"></span>
+                <span class="regua-ponto" :style="{ left: `${naRegua(m, m.valor)}%` }"></span>
+              </div>
+              <div class="regua-base mono">
+                <span>{{ valorMetrica(m, m.minimo) }}</span>
+                <span>mediana {{ valorMetrica(m, m.mediana) }}</span>
+                <span>{{ valorMetrica(m, m.maximo) }}</span>
+              </div>
+            </li>
+          </ul>
+          <p v-if="a.pares.quantidade && poucosPares" class="mt-4 text-sm text-kairos-muted">
+            Só {{ a.pares.quantidade }} {{ a.pares.quantidade === 1 ? 'par' : 'pares' }} para comparar: a mediana ainda diz pouco.
+          </p>
+        </section>
+
+        <!-- Serviços entre os pares: livro de ofertas -->
+        <section v-if="a" class="modulo m-servicos" aria-labelledby="t-servicos">
+          <header class="modulo-topo">
+            <h2 id="t-servicos">Serviços entre os pares</h2>
+            <span class="mono text-kairos-muted">% dos pares que contratam</span>
+          </header>
+          <p v-if="!a.servicos.length" class="text-sm text-kairos-muted">Nenhum serviço registrado entre os pares ainda.</p>
+          <template v-else>
+            <ol class="livro">
+              <li v-for="s in a.servicos" :key="s.nome" :class="{ tem: s.clienteTem, fraco: !s.clienteTem && !ehOportunidade(s) }">
+                <span class="livro-barra" :style="{ width: `${s.totalPares ? (s.paresComServico / s.totalPares) * 100 : 0}%` }" aria-hidden="true"></span>
+                <span class="livro-nome">{{ s.nome }}</span>
+                <span class="livro-pares mono">{{ s.paresComServico }} de {{ s.totalPares }}</span>
+                <span class="livro-pct mono">{{ s.totalPares ? pctFmt(s.paresComServico / s.totalPares, 0) : '—' }}</span>
+                <span class="livro-status">
+                  <template v-if="s.clienteTem"><Check class="size-3.5" aria-hidden="true" /> contrata</template>
+                  <template v-else-if="ehOportunidade(s)"><Plus class="size-3.5" aria-hidden="true" /> oferecer</template>
+                  <template v-else>não tem</template>
+                </span>
+              </li>
+            </ol>
+            <p class="mt-3 text-[0.8rem] text-kairos-muted">
+              Primeiro o que os pares mais contratam e este cliente ainda não. “Oferecer” aparece quando metade ou mais dos pares contrata.
             </p>
           </template>
         </section>
@@ -686,9 +895,300 @@ watch(
   background: var(--black-soft);
 }
 .m-topo,
+.m-resumo,
+.m-evolucao,
 .m-contratos { grid-column: span 12; }
-.m-sinais { grid-column: span 5; }
-.m-posicao { grid-column: span 7; }
+.m-sinais,
+.m-pares { grid-column: span 5; }
+.m-posicao,
+.m-servicos { grid-column: span 7; }
+
+/* ---------- Resumo: faixa de cotação (estilo terminal de preços) ---------- */
+.m-resumo {
+  padding-block: 1.1rem;
+}
+.cotacao {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1.4fr) repeat(4, minmax(0, 1fr));
+}
+.cotacao > div {
+  min-width: 0;
+  padding-inline: 1.25rem;
+  border-left: 1px solid var(--line);
+}
+.cotacao > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.cotacao dt {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.cotacao dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.35rem;
+  font-size: 1.05rem;
+}
+.cotacao-valor {
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+.cotacao-ref {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.cotacao-nota {
+  margin-top: 0.9rem;
+  max-width: 80ch;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+/* Variação: alta em branco, queda em rosa (o sinal de risco do Kairos). */
+.variacao {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.12rem 0.4rem;
+  border-radius: 0.25rem;
+  background: rgba(244, 242, 237, 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--white);
+}
+.variacao.queda {
+  background: rgba(254, 200, 200, 0.12);
+  color: var(--blush);
+}
+.variacao-prazo {
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+@media (max-width: 1099px) {
+  .cotacao {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1rem;
+  }
+  .cotacao-principal {
+    grid-column: 1 / -1;
+  }
+  .cotacao > div {
+    padding-inline: 0;
+    border-left: 0;
+  }
+  .cotacao > div:nth-child(n + 2) {
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* ---------- Evolução da receita ---------- */
+.evolucao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.evolucao-cotacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.5rem;
+}
+.evolucao-mes {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.evolucao-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.evolucao-legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.traco {
+  display: inline-block;
+  width: 1.1rem;
+  border-top: 1.5px solid var(--white);
+}
+.traco.tracejado {
+  border-top: 1px dashed rgba(244, 242, 237, 0.55);
+}
+.alternador {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+}
+.alternador button {
+  min-width: 2.75rem;
+  min-height: 2rem;
+  padding-inline: 0.6rem;
+  border-radius: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+.alternador button:hover {
+  color: var(--white);
+}
+.alternador button[aria-checked='true'] {
+  background: rgba(244, 242, 237, 0.1);
+  color: var(--white);
+}
+.alternador button:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+/* ---------- Comparado aos pares: réguas (como a faixa mínima-máxima de um ativo) ---------- */
+.reguas {
+  display: grid;
+  gap: 1.4rem;
+}
+.regua-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  font-size: 0.875rem;
+}
+.regua-posicao {
+  margin-left: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.regua {
+  position: relative;
+  height: 0.375rem;
+  margin-top: 0.7rem;
+  border-radius: 999px;
+  background: rgba(244, 242, 237, 0.1);
+}
+.regua-cheia {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(244, 242, 237, 0.08), rgba(244, 242, 237, 0.5));
+}
+.regua-mediana {
+  position: absolute;
+  top: -0.3rem;
+  bottom: -0.3rem;
+  width: 1px;
+  background: var(--muted);
+}
+.regua-ponto {
+  position: absolute;
+  top: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--black-soft);
+  border-radius: 50%;
+  background: var(--white);
+  transform: translate(-50%, -50%);
+}
+.regua-base {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* ---------- Serviços entre os pares: livro de ofertas ---------- */
+.livro {
+  display: grid;
+  gap: 2px;
+}
+.livro li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.25rem 6.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+  overflow: hidden;
+  border-radius: 0.2rem;
+  font-size: 0.875rem;
+}
+/* A barra de fundo cresce da direita, como a profundidade num livro de ofertas. */
+.livro-barra {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: rgba(244, 242, 237, 0.09);
+  transition: width 0.4s var(--ease-out);
+}
+.livro li.tem .livro-barra {
+  background: rgba(244, 242, 237, 0.04);
+}
+.livro li > :not(.livro-barra) {
+  position: relative;
+}
+.livro-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.livro-pares,
+.livro-pct {
+  font-size: 0.78rem;
+  text-align: right;
+  color: var(--muted);
+}
+.livro-pct {
+  color: var(--white);
+}
+.livro-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--white);
+}
+.livro li.tem .livro-nome,
+.livro li.tem .livro-pct,
+.livro li.tem .livro-status,
+.livro li.fraco .livro-nome,
+.livro li.fraco .livro-pct,
+.livro li.fraco .livro-status {
+  color: var(--muted);
+}
+.livro li.fraco .livro-barra {
+  background: rgba(244, 242, 237, 0.04);
+}
+@media (max-width: 599px) {
+  .livro li {
+    grid-template-columns: minmax(0, 1fr) 3rem 5.5rem;
+  }
+  .livro-pares {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .livro-barra {
+    transition: none;
+  }
+}
 @media (max-width: 899px) {
   .placa > .modulo { grid-column: span 12; }
   .modulo { padding: 1.25rem; }

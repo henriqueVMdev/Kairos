@@ -12,6 +12,8 @@ export const useClientesStore = defineStore('clientes', {
     pagina: 0,
 
     detalhe: null,
+    // Análise do negócio do cliente aberto (GET /api/clientes/{id}/analise): resumo, pares, serviços, evolução.
+    analise: null,
     carregandoDetalhe: false,
     erroDetalhe: '',
     naoEncontrado: false,
@@ -58,11 +60,18 @@ export const useClientesStore = defineStore('clientes', {
       if (!silencioso) {
         this.carregandoDetalhe = true
         this.detalhe = null
+        this.analise = null
       }
       this.erroDetalhe = ''
       this.naoEncontrado = false
       try {
-        this.detalhe = await api(`/clientes/${id}/detalhe`)
+        // As duas ao mesmo tempo. A análise falhar não pode esconder a ficha: catch próprio, vira null.
+        const [detalhe, analise] = await Promise.all([
+          api(`/clientes/${id}/detalhe`),
+          api(`/clientes/${id}/analise`).catch(() => null),
+        ])
+        this.detalhe = detalhe
+        this.analise = analise
       } catch (e) {
         if (e.status === 404) this.naoEncontrado = true
         else this.erroDetalhe = e.message
