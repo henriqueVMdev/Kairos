@@ -5,6 +5,10 @@ Como rodar (com o backend ligado):
     .venv/bin/python main.py          (Windows: .venv\\Scripts\\python main.py)
 O backend também roda este arquivo sozinho: no botão "Recalcular sinais" e depois de cada envio de planilha.
 
+Subcomando monte-carlo (tela de Cenários, botão "Simular incerteza"):
+    .venv/bin/python main.py monte-carlo  < premissas.json
+lê as premissas em JSON do stdin e escreve o resultado em JSON numa linha só (ver monte_carlo.py).
+
 O que faz:
     1. busca na API os clientes, contratos, serviços, consultores e o histórico mensal da carteira;
     2. calcula as previsões de 6 meses (previsao.py) e grava;
@@ -12,10 +16,13 @@ O que faz:
 As previsões vêm antes porque alguns sinais dependem delas ("Previsão: receita sobe 12%...").
 """
 
+import json
+import sys
 from collections import Counter
 
 import api
 import insights
+import monte_carlo
 import previsao
 
 
@@ -43,4 +50,8 @@ def main():
 # Só roda main() quando o arquivo é executado direto (python main.py),
 # não quando outro arquivo faz "import main".
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "monte-carlo":
+        # json.load(sys.stdin): lê o JSON que o backend escreveu na entrada do processo.
+        print(json.dumps(monte_carlo.via_api(json.load(sys.stdin))))
+    else:
+        main()

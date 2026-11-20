@@ -65,6 +65,16 @@ def buscar_contratos() -> list:
     return _requisicao("GET", "/contratos")
 
 
+def buscar_resumo_clientes() -> list:
+    """Resumo de cada cliente: segmento, nível e receita mensal (Monte Carlo dos cenários)."""
+    return _requisicao("GET", "/clientes/resumo")
+
+
+def buscar_previsoes() -> list:
+    """As previsões do último recálculo (a base do Monte Carlo)."""
+    return _requisicao("GET", "/previsoes")
+
+
 def buscar_servicos() -> list:
     """[{clienteId, categoria, nome}]: os serviços de cada cliente (regra de venda cruzada)."""
     return _requisicao("GET", "/servicos/por-cliente")
