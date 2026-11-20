@@ -13,7 +13,7 @@ A empresa mantém a carteira comercial em planilhas Excel preenchidas à mão po
 | `/painel` | Visão geral da carteira: níveis, segmentos, faturamento, contratos, sinais e últimos envios |
 | `/upload` | Envio da planilha (.xlsx, .xls, .csv), relatório de erros por célula, correção e histórico de envios |
 | `/clientes` e `/clientes/:id` | Lista com filtros e ficha do cliente: edição, contratos, serviços, sinais e exclusão |
-| `/inteligencia` | Todos os sinais gerados pela análise (anomalia, risco, oportunidade) |
+| `/inteligencia` | Todos os sinais gerados pela análise (anomalia, risco, oportunidade) e as previsões |
 | `/cenarios` | Simulação: "e se X% dos clientes C virassem B?", sem gravar nada |
 | `/consultores` | Carteira de cada consultor e criação de acesso ao sistema |
 
@@ -54,9 +54,9 @@ cd backend
 ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
 ```
 
-### 2. Pipeline de insights (Python)
+### 2. Pipeline de análise (Python)
 
-O botão "Recalcular sinais" faz o backend rodar `data-python/main.py`. Basta criar o ambiente uma vez:
+O backend roda `data-python/main.py` sozinho depois de cada envio de planilha e no botão "Recalcular sinais". Ele gera os sinais (11 regras) e as previsões de 6 meses (regressão linear, Holt e Holt-Winters, escolhidas pelo menor erro num teste com os últimos meses). Basta criar o ambiente uma vez:
 
 ```bash
 cd data-python
@@ -88,10 +88,11 @@ Não existe cadastro aberto: novos acessos são criados por um consultor já log
 ## Testes
 
 ```bash
-cd backend && ./mvnw test                         # login, permissões, telemetria, consultores, exclusão
+cd backend && ./mvnw test                         # login, permissões, telemetria, consultores, exclusão, histórico
 cd frontend && node scripts/check-validacao.mjs   # validação da planilha de exemplo
 cd frontend && node scripts/check-cenarios.mjs    # contas da simulação de cenários
 cd data-python && .venv/bin/python teste_insights.py   # regras de insights
+cd data-python && .venv/bin/python teste_previsao.py   # previsões e escolha do método
 ```
 
 ## Estrutura
