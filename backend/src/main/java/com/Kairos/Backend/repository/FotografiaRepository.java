@@ -29,4 +29,10 @@ public interface FotografiaRepository extends JpaRepository<Fotografia, Integer>
 
     // Apaga o histórico de demonstração (para refazê-lo).
     void deleteByExemploTrue();
+
+    // Apaga histórico de demonstração por cliente de quem NÃO é cliente de exemplo
+    // (demonstração só pode existir para os clientes de exemplo; ver HistoricoExemplo).
+    @Modifying
+    @Query("delete from Fotografia f where f.exemplo = true and f.recorte = :recorte and f.chave not in :chaves")
+    int apagarExemploDeOutros(String recorte, java.util.Collection<String> chaves);
 }

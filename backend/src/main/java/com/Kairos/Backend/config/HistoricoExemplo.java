@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,7 +41,7 @@ import com.Kairos.Backend.service.PainelService;
 // Random com semente fixa (42): a mesma "invenção" sempre que o banco é recriado.
 @Component
 @ConditionalOnProperty(name = "kairos.dados-exemplo", havingValue = "true")
-@Order(2) // depois do DadosExemplo (@Order(1)): precisa dos clientes de exemplo já gravados
+@Order(3) // depois do DadosExemplo (1) e do PrecosIniciais (2): parte da receita de hoje, já com a estimada
 public class HistoricoExemplo implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(HistoricoExemplo.class);
@@ -69,6 +71,14 @@ public class HistoricoExemplo implements CommandLineRunner {
         if (!clienteRepository.existsByEmailEndingWith(PainelService.DOMINIO_EXEMPLO)) {
             return;
         }
+        // Histórico POR CLIENTE de demonstração só para os clientes de exemplo. Um cliente real (vindo da
+        // planilha) começa o histórico no dia em que entrou; inventar meses para ele seria apresentar
+        // dado falso como se fosse dele. Também limpa o que versões antigas tenham gravado assim.
+        Set<String> clientesExemplo = clienteRepository.findAll().stream()
+            .filter(PainelService::ehExemplo)
+            .map(c -> String.valueOf(c.getId()))
+            .collect(Collectors.toSet());
+        repository.apagarExemploDeOutros(Fotografia.CLIENTE, clientesExemplo);
         if (repository.existsByExemploTrueAndDataAndRecorte(atual.minusMonths(MESES).atEndOfMonth(), Fotografia.CLIENTE)) {
             return; // já está completo (chega até MESES atrás e já tem o recorte por cliente)
         }
@@ -88,6 +98,9 @@ public class HistoricoExemplo implements CommandLineRunner {
             double sazonal = sazonalidade(mes) / sazonalidade(atual);
             for (var e : hoje.entrySet()) {
                 FotografiaService.Chave k = e.getKey();
+                if (k.recorte().equals(Fotografia.CLIENTE) && !clientesExemplo.contains(k.chave())) {
+                    continue; // cliente real: sem histórico inventado
+                }
                 double base = e.getValue();
                 double valor;
                 if (k.metrica().equals(Fotografia.NOVOS_CONTRATOS)) {
