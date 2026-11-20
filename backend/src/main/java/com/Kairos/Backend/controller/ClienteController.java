@@ -3,6 +3,8 @@ package com.Kairos.Backend.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -56,8 +58,10 @@ public class ClienteController {
     // POST /api/clientes/lote -> o botão "Enviar ao Kairos" da tela /upload.
     // Recebe { nomeArquivo, clientes: [...] } e responde { criados, atualizados }.
     @PostMapping("/lote")
-    public LoteClientesDTO.Resultado enviarPlanilha(@RequestBody LoteClientesDTO lote){
-        return service.salvarLote(lote);
+    // @AuthenticationPrincipal Jwt: o Spring entrega o token já conferido de quem fez a requisição.
+    // jwt.getSubject() = o claim "sub" = e-mail do usuário logado (UsuarioService.gerarToken).
+    public LoteClientesDTO.Resultado enviarPlanilha(@RequestBody LoteClientesDTO lote, @AuthenticationPrincipal Jwt jwt){
+        return service.salvarLote(lote, jwt.getSubject());
     }
 
     // GET /api/clientes/resumo -> lista da tela /clientes (todos, com contratos ativos e sinais).

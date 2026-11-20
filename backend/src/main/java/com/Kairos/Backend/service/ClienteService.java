@@ -21,12 +21,14 @@ import com.Kairos.Backend.model.Consultor;
 import com.Kairos.Backend.model.Contrato;
 import com.Kairos.Backend.model.Servico;
 import com.Kairos.Backend.model.Telemetria;
+import com.Kairos.Backend.model.Usuario;
 import com.Kairos.Backend.repository.ClienteRepository;
 import com.Kairos.Backend.repository.ConsultorRepository;
 import com.Kairos.Backend.repository.ContratoRepository;
 import com.Kairos.Backend.repository.InsightsRepository;
 import com.Kairos.Backend.repository.ServicoRepository;
 import com.Kairos.Backend.repository.TelemetriaRepository;
+import com.Kairos.Backend.repository.UsuarioRepository;
 
 
 @Service  // service são onde ficam as regras do negocio
@@ -39,17 +41,20 @@ public class ClienteService {
     private final ContratoRepository contratoRepository;
     private final ServicoRepository servicoRepository;
     private final InsightsRepository insightsRepository;
+    private final UsuarioRepository usuarioRepository;
 
         // Injeção de dependência pelo construtor: o Spring cria os repositories e entrega aqui.
         public ClienteService(ClienteRepository repository, ConsultorRepository consultorRepository,
                               TelemetriaRepository telemetriaRepository, ContratoRepository contratoRepository,
-                              ServicoRepository servicoRepository, InsightsRepository insightsRepository){
+                              ServicoRepository servicoRepository, InsightsRepository insightsRepository,
+                              UsuarioRepository usuarioRepository){
             this.repository = repository;
             this.consultorRepository = consultorRepository;
             this.telemetriaRepository = telemetriaRepository;
             this.contratoRepository = contratoRepository;
             this.servicoRepository = servicoRepository;
             this.insightsRepository = insightsRepository;
+            this.usuarioRepository = usuarioRepository;
         }
 
     public List<Cliente> listarCliente(){
@@ -72,14 +77,18 @@ public class ClienteService {
     // @Transactional: tudo aqui dentro acontece numa transação só.
     // Se der erro no cliente 500 de 1000, NADA é gravado (rollback). Sem isso, ficaria metade salva.
     @Transactional
-    public LoteClientesDTO.Resultado salvarLote(LoteClientesDTO lote){
+    // emailUsuario: quem está logado (vem do token, ver ClienteController.enviarPlanilha).
+    public LoteClientesDTO.Resultado salvarLote(LoteClientesDTO lote, String emailUsuario){
         if (lote == null || lote.clientes() == null || lote.clientes().isEmpty()) {
             // 400 = Bad Request: o problema está no que foi enviado.
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A planilha enviada não tem clientes.");
         }
 
-        // TODO: quando o login (JWT) estiver pronto, registrar o envio no consultor do usuário logado.
-        Consultor quemEnviou = consultorRepository.findFirstByOrderByIdAsc()
+        // Quem enviou = o consultor ligado ao usuário logado (Usuario.consultor).
+        // Se o usuário não tem consultor ligado, cai no primeiro consultor cadastrado, como antes do login existir.
+        Consultor quemEnviou = usuarioRepository.findByEmail(emailUsuario)
+            .map(Usuario::getConsultor)
+            .or(() -> consultorRepository.findFirstByOrderByIdAsc())
             .orElseGet(() -> consultorRepository.save(new Consultor("Consultor padrão", 0)));
 
         // Cache dos consultores por nome: a planilha repete o mesmo consultor em muitas linhas,

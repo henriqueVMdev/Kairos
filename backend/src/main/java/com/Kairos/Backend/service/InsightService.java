@@ -83,17 +83,22 @@ public class InsightService {
     //
     // Sem @Transactional de propósito: o Python chama a API de volta (POST /api/insights/lote),
     // e essa chamada abre a própria transação.
-    public Map<String, Object> recalcular(){
+    //
+    // token: o JWT de quem clicou. A API agora exige login, então o Python também precisa de um token.
+    // Ele vai pela variável de ambiente KAIROS_TOKEN do processo (data-python/config.py lê),
+    // e não como argumento do comando: argumentos aparecem para qualquer um na lista de processos (ps).
+    public Map<String, Object> recalcular(String token){
         File pasta = new File(pastaPipeline);
         if (!pasta.isDirectory()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "A análise não está disponível neste servidor (pasta do pipeline não encontrada).");
         }
         try {
-            Process processo = new ProcessBuilder(Arrays.asList(comandoPipeline.split(" ")))
+            ProcessBuilder comando = new ProcessBuilder(Arrays.asList(comandoPipeline.split(" ")))
                 .directory(pasta)
-                .redirectErrorStream(true)   // junta a saída de erro com a normal, para ler tudo de uma vez
-                .start();
+                .redirectErrorStream(true);  // junta a saída de erro com a normal, para ler tudo de uma vez
+            comando.environment().put("KAIROS_TOKEN", token);
+            Process processo = comando.start();
 
             // waitFor com tempo limite: se o Python travar, o backend não fica preso para sempre.
             boolean terminou = processo.waitFor(60, TimeUnit.SECONDS);

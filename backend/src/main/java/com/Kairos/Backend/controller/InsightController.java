@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,7 +57,8 @@ public class InsightController {
 
     // POST /api/insights/recalcular -> botão "Recalcular sinais". Roda o pipeline em Python e espera terminar.
     @PostMapping("/recalcular")
-    public Map<String, Object> recalcular(){
-        return service.recalcular();
+    // O token de quem clicou vai junto: o Python usa ele para chamar a API de volta (ver InsightService).
+    public Map<String, Object> recalcular(@AuthenticationPrincipal Jwt jwt){
+        return service.recalcular(jwt.getTokenValue());
     }
 }
