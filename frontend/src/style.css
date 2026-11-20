@@ -15,6 +15,7 @@
   --color-kairos-paper: #ebe9e3;
   --color-kairos-muted: #9a9995;
   --color-kairos-muted-dark: #65645f;
+  --color-kairos-blush: #fec8c8;
   --font-sans: 'Manrope', Arial, sans-serif;
   --font-display: 'Playfair Display', Georgia, serif;
   --font-mono: 'DM Mono', monospace;
@@ -23,6 +24,8 @@
 }
 
 :root {
+  /* Avisa o navegador que a página é escura: calendário, barras de rolagem e controles nativos seguem o tema. */
+  color-scheme: dark;
   --black: #0a0909;
   --black-soft: #0b0b0b;
   --panel: #101010;
@@ -30,6 +33,7 @@
   --paper: #ebe9e3;
   --muted: #9a9995;
   --muted-dark: #65645f;
+  --blush: #fec8c8;
   --line: rgba(255, 255, 255, 0.14);
   --line-dark: rgba(5, 5, 5, 0.16);
   --container: 90rem;
@@ -300,4 +304,115 @@ a {
     opacity: 1;
     transform: none;
   }
+}
+
+/* ---------- Controles compartilhados das telas do app (Painel, Clientes, Detalhe) ---------- */
+.botao-primario,
+.botao-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding-inline: 0.9rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+.botao-secundario {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--white);
+}
+.botao-secundario:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.04);
+}
+.botao-primario {
+  min-height: 2.75rem;
+  padding-inline: 1.4rem;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--black);
+  font-weight: 600;
+}
+.botao-primario:hover:not(:disabled) {
+  background: var(--paper);
+}
+.botao-primario:disabled,
+.botao-secundario:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.link-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--white);
+  text-decoration: underline;
+  text-decoration-color: rgba(244, 242, 237, 0.35);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.2s var(--ease-out);
+}
+.link-acao:hover {
+  text-decoration-color: var(--white);
+}
+.campo {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.25rem;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--white);
+  font-size: 0.875rem;
+  caret-color: var(--white);
+  transition: border-color 0.2s var(--ease-out);
+}
+.campo:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+}
+.campo:focus-visible {
+  border-color: var(--white);
+  outline: 2px solid var(--white);
+  outline-offset: 1px;
+}
+.campo[aria-invalid='true'] {
+  border-color: var(--blush);
+}
+.campo::placeholder {
+  color: var(--muted);
+}
+/* Setas nativas do input number e o "x" azul do input search destoam do sistema; a busca tem botão próprio. */
+.campo::-webkit-inner-spin-button,
+.campo::-webkit-outer-spin-button,
+.campo::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'].campo {
+  -moz-appearance: textfield;
+}
+select.campo {
+  appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%239a9995' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-position: right 0.65rem center;
+  background-repeat: no-repeat;
+}
+select.campo option {
+  background: var(--panel);
+}
+.rotulo {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.erro-campo {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--blush);
 }
