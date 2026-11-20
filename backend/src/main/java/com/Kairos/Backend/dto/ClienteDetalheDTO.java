@@ -32,7 +32,8 @@ public record ClienteDetalheDTO(
     }
 
     // Contrato com seus serviços dentro (o frontend desenha os serviços logo abaixo do contrato).
-    public record Contrato(int id, LocalDate dataInicio, double valor, int status, List<Servico> servicos) {}
+    // origem: null = cadastrado à mão; "planilha" ou "estimado" = criado pelo sistema (não editável na tela).
+    public record Contrato(int id, LocalDate dataInicio, double valor, int status, String origem, List<Servico> servicos) {}
 
     public record Servico(int id, String categoria, String nome, String descricao) {}
 }

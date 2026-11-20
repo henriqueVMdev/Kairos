@@ -29,7 +29,8 @@ public record LoteClientesDTO(String nomeArquivo, List<Linha> clientes) {
         List<String> servicos,     // "Link dedicado; Telefonia" já separado em lista
         String nome,
         String email,
-        String telefone
+        String telefone,
+        BigDecimal valorMensal     // opcional: quanto o cliente paga por mês (soma das linhas dele na planilha)
     ) {}
 
     // Resposta do envio: quantos clientes foram criados e quantos já existiam (mesmo código) e foram atualizados.

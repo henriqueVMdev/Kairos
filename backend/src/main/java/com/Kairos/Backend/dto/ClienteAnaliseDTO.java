@@ -17,6 +17,7 @@ public record ClienteAnaliseDTO(
     // Faixa do topo da ficha.
     public record Resumo(
         double receitaMensal,             // soma dos contratos ativos (valor mensal)
+        String origemReceita,             // "contratos", "planilha" (valor da planilha) ou "estimada" (preços dos serviços)
         double participacaoCarteira,      // fração da receita da carteira inteira (0,12 = 12%)
         Double faturamento,               // faturamento anual do cliente: exato ou referência da faixa (null = sem dado)
         boolean faturamentoEstimado,      // true = veio da faixa da planilha, não de um valor exato

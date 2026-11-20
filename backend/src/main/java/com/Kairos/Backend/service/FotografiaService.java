@@ -128,6 +128,7 @@ public class FotografiaService {
                     (double) contratos.stream().filter(c -> c.getStatus() == Contrato.ENCERRADO).count());
                 valores.put(new Chave(recorte, chave, Fotografia.NOVOS_CONTRATOS),
                     (double) contratos.stream()
+                        .filter(c -> !c.automatico()) // os automáticos da planilha não são vendas novas
                         .filter(c -> c.getDataInicio() != null && YearMonth.from(c.getDataInicio()).equals(mes)
                                      && !c.getDataInicio().isAfter(dia))
                         .count());

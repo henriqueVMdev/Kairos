@@ -42,6 +42,16 @@ public class Contrato {
     @OneToMany (mappedBy = "contrato")
     private List <Servico> servicos = new ArrayList<>();
 
+    // De onde veio o contrato. null = cadastrado à mão na ficha do cliente (o caso normal).
+    // Os outros dois são criados pelo sistema a partir da planilha (ver ReceitaPlanilhaService):
+    //   "planilha" = a planilha trouxe o valor mensal do cliente (coluna "Valor mensal");
+    //   "estimado" = a planilha não trouxe valor; é a soma dos preços dos serviços que ela lista.
+    // Esses dois não são editados na tela: mudam sozinhos a cada envio de planilha ou mudança de preço.
+    public static final String ORIGEM_PLANILHA = "planilha";
+    public static final String ORIGEM_ESTIMADO = "estimado";
+
+    private String origem;
+
     // Status do contrato: 0 = pendente, 1 = ativo, 2 = encerrado.
     public static final int PENDENTE = 0;
     public static final int ATIVO = 1;
@@ -60,6 +70,18 @@ public class Contrato {
     }
 
     protected Contrato(){};
+
+    public String getOrigem(){
+        return origem;
+    }
+    public void setOrigem(String origem){
+        this.origem = origem;
+    }
+    // true = criado pelo sistema a partir da planilha (não foi cadastrado à mão).
+    // Sem "get" no nome: o Jackson não coloca no JSON.
+    public boolean automatico(){
+        return origem != null;
+    }
     
     public int getId(){
         return id;

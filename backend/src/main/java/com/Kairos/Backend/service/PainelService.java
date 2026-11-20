@@ -144,7 +144,10 @@ public class PainelService {
         List<PainelDTO.Mes> meses = new ArrayList<>();
         for (int i = 11; i >= 0; i--) {
             java.time.YearMonth mes = atual.minusMonths(i);
+            // Só contratos cadastrados à mão: os automáticos da planilha nascem todos no dia do envio
+            // e pareceriam uma enxurrada de vendas naquele mês.
             List<Contrato> doMes = contratos.stream()
+                .filter(c -> !c.automatico())
                 .filter(c -> c.getDataInicio() != null && java.time.YearMonth.from(c.getDataInicio()).equals(mes))
                 .toList();
             meses.add(new PainelDTO.Mes(mes.toString(), doMes.size(), doMes.stream().mapToDouble(Contrato::getValue).sum()));

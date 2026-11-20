@@ -57,10 +57,14 @@ public class ClienteAnaliseService {
         // Uma passada por contratos e serviços, agrupando por cliente (evita uma consulta por cliente).
         Map<Integer, Double> receita = new HashMap<>();
         Map<Integer, Integer> ativos = new HashMap<>();
+        String origemReceita = "contratos";
         for (Contrato ct : contratoRepository.findAll()) {
             if (ct.getStatus() == Contrato.ATIVO && ct.getCliente() != null) {
                 receita.merge(ct.getCliente().getId(), ct.getValue(), Double::sum);
                 ativos.merge(ct.getCliente().getId(), 1, Integer::sum);
+                if (ct.getCliente().getId() == id && ct.automatico()) {
+                    origemReceita = Contrato.ORIGEM_ESTIMADO.equals(ct.getOrigem()) ? "estimada" : "planilha";
+                }
             }
         }
         Map<Integer, Set<String>> servicos = new HashMap<>();
@@ -96,6 +100,7 @@ public class ClienteAnaliseService {
 
         var resumo = new ClienteAnaliseDTO.Resumo(
             receitaCliente,
+            origemReceita,
             receitaCarteira > 0 ? receitaCliente / receitaCarteira : 0,
             faturamento,
             cliente.getFaturamento() == null,

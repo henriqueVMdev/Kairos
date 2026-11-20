@@ -26,13 +26,16 @@ public class ContratoService {
     private final ClienteRepository clienteRepository;
     private final ServicoRepository servicoRepository;
     private final InsightsRepository insightsRepository;
+    private final ReceitaPlanilhaService receitaPlanilha;
 
         public ContratoService(ContratoRepository repository, ClienteRepository clienteRepository,
-                               ServicoRepository servicoRepository, InsightsRepository insightsRepository){
+                               ServicoRepository servicoRepository, InsightsRepository insightsRepository,
+                               ReceitaPlanilhaService receitaPlanilha){
             this.repository = repository;
             this.clienteRepository = clienteRepository;
             this.servicoRepository = servicoRepository;
             this.insightsRepository = insightsRepository;
+            this.receitaPlanilha = receitaPlanilha;
         }
     
     public Contrato buscaIdContrato (int id){
@@ -61,13 +64,17 @@ public class ContratoService {
         }
         int status = dados.status() == null ? Contrato.PENDENTE : validarStatus(dados.status());
         LocalDate inicio = dados.dataInicio() == null ? LocalDate.now() : dados.dataInicio();
-        return ContratoDTO.de(repository.save(new Contrato(cliente, dados.valor(), status, inicio)));
+        Contrato novo = repository.save(new Contrato(cliente, dados.valor(), status, inicio));
+        // Primeiro contrato à mão: a receita estimada pela planilha deixa de valer para este cliente.
+        receitaPlanilha.recalcularEstimado(cliente);
+        return ContratoDTO.de(novo);
     }
 
     // PATCH /api/contratos/{id}/status: muda só o status (PATCH = alteração parcial; PUT trocaria o contrato inteiro).
     @Transactional
     public ContratoDTO mudarStatus(int id, FormulariosDTO.Status dados){
         Contrato contrato = buscaIdContrato(id);
+        naoAutomatico(contrato);
         if (dados == null || dados.status() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o novo status.");
         }
@@ -93,9 +100,21 @@ public class ContratoService {
     @Transactional
     public void excluir(int id){
         Contrato contrato = buscaIdContrato(id);   // 404 se não existir
+        naoAutomatico(contrato);
         insightsRepository.deleteByContratoId(id);
         servicoRepository.deleteByContratoId(id);
         repository.delete(contrato);
+        repository.flush();
+        // Se era o último contrato à mão, a estimativa pela planilha volta a valer.
+        receitaPlanilha.recalcularEstimado(contrato.getCliente());
+    }
+
+    // Contrato criado pelo sistema a partir da planilha muda sozinho (novo envio ou preço): a tela não altera.
+    private static void naoAutomatico(Contrato contrato){
+        if (contrato.automatico()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Este contrato vem da planilha: ele muda com o próximo envio ou com os preços dos serviços.");
+        }
     }
 
     private static int validarStatus(int status){

@@ -42,12 +42,13 @@ public class ClienteService {
     private final ServicoRepository servicoRepository;
     private final InsightsRepository insightsRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ReceitaPlanilhaService receitaPlanilha;
 
         // Injeção de dependência pelo construtor: o Spring cria os repositories e entrega aqui.
         public ClienteService(ClienteRepository repository, ConsultorRepository consultorRepository,
                               TelemetriaRepository telemetriaRepository, ContratoRepository contratoRepository,
                               ServicoRepository servicoRepository, InsightsRepository insightsRepository,
-                              UsuarioRepository usuarioRepository){
+                              UsuarioRepository usuarioRepository, ReceitaPlanilhaService receitaPlanilha){
             this.repository = repository;
             this.consultorRepository = consultorRepository;
             this.telemetriaRepository = telemetriaRepository;
@@ -55,6 +56,7 @@ public class ClienteService {
             this.servicoRepository = servicoRepository;
             this.insightsRepository = insightsRepository;
             this.usuarioRepository = usuarioRepository;
+            this.receitaPlanilha = receitaPlanilha;
         }
 
     public List<Cliente> listarCliente(){
@@ -162,6 +164,10 @@ public class ClienteService {
                     servicoRepository.save(new Servico(servico.trim(), servico.trim(), "", cliente, null));
                 }
             }
+
+            // Receita do cliente da planilha: o "Valor mensal" que veio nela ou, sem ele, a estimativa
+            // pelos preços dos serviços (ver ReceitaPlanilhaService).
+            receitaPlanilha.sincronizar(cliente, linha.valorMensal() == null ? null : linha.valorMensal().doubleValue());
         }
 
         // Registra o envio na telemetria: aparece no bloco "Últimos envios" do painel.
@@ -197,7 +203,7 @@ public class ClienteService {
 
         List<ClienteDetalheDTO.Contrato> contratosDTO = contratos.stream()
             .map(c -> new ClienteDetalheDTO.Contrato(
-                c.getId(), c.getDataInicio(), c.getValue(), c.getStatus(),
+                c.getId(), c.getDataInicio(), c.getValue(), c.getStatus(), c.getOrigem(),
                 servicosPorContrato.getOrDefault(c.getId(), List.of()).stream()
                     .map(sv -> new ClienteDetalheDTO.Servico(sv.getId(), sv.getCategoria(), sv.getNome(), sv.getDescricao()))
                     .toList()))
