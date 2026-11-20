@@ -7,9 +7,13 @@ FORM: Split Signal, 1º de três estudos; composição A aprovada pelo usuário;
 -->
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import KairosMark from '../Components/KairosMark.vue'
+import { useAuthStore } from '../Stores/authStore.js'
 import WebThreads from '../Components/WebThreads.vue'
 
+const router = useRouter()
+const auth = useAuthStore()
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
@@ -64,7 +68,10 @@ function submitLogin() {
   window.clearTimeout(submitTimer)
   submitTimer = window.setTimeout(() => {
     submitState.value = 'idle'
-    statusMessage.value = 'Formulário validado. A autenticação será concluída quando o backend estiver conectado.'
+    // Acesso demonstrativo: qualquer e-mail e senha válidos entram.
+    // TODO: quando o /auth/login do backend existir, chamar a API aqui e guardar o token.
+    auth.login(email.value.trim(), password.value)
+    router.push('/painel')
   }, reduceMotion.value ? 0 : 700)
 }
 
