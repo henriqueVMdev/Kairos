@@ -1,4 +1,6 @@
-# Dependências do pipeline de insights.
+# Dependências do pipeline de análise (sinais e previsões).
 # Instalar: python -m venv .venv && .venv/bin/pip install -r requirements.txt
 # (pandas já traz o numpy junto.)
 pandas
+# Suavização exponencial (Holt e Holt-Winters) das previsões.
+statsmodels
