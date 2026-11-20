@@ -3,6 +3,7 @@ package com.Kairos.Backend.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,5 +43,12 @@ public class ServicoController {
         // 201 = Created. Antes era 204 (No Content = resposta sem corpo), que não combina com devolver o objeto criado.
         return ResponseEntity.status(201).body(novoServico);
     }
-    
+
+    // DELETE /api/servicos/{id} -> 204 No Content (apagou, não há o que devolver).
+    // Só CONSULTOR: o SecurityConfig exige SCOPE_CONSULTOR para tudo que não é GET.
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable int id){
+        service.excluir(id);
+        return ResponseEntity.noContent().build();
+    }
 }

@@ -17,4 +17,8 @@ public interface ServicoRepository extends JpaRepository<Servico, Integer> {
     // Apaga os serviços da planilha de um cliente (o reenvio da planilha substitui a lista).
     // Métodos deleteBy... precisam rodar dentro de uma transação (@Transactional no service que chama).
     void deleteByClienteIdAndContratoIsNull(int clienteId);
+
+    // Exclusão de cliente (todos os serviços dele) e de contrato (só os serviços daquele contrato).
+    void deleteByClienteId(int clienteId);
+    void deleteByContratoId(int contratoId);
 }

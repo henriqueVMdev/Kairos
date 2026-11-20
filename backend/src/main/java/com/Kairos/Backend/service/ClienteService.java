@@ -72,6 +72,20 @@ public class ClienteService {
         return repository.save(cliente);
     }
 
+    // DELETE /api/clientes/{id}: apaga o cliente e tudo o que depende dele.
+    // A ordem importa por causa das chaves estrangeiras: quem aponta para o cliente sai primeiro.
+    //   sinais (apontam para cliente e contrato) -> serviços (cliente e contrato) -> contratos (cliente) -> cliente
+    // @Transactional: ou apaga tudo, ou nada. Se der erro no meio, o banco desfaz (rollback)
+    // e não sobra contrato "órfão" sem cliente.
+    @Transactional
+    public void excluir(int id){
+        Cliente cliente = buscaClienteId(id);   // 404 se não existir
+        insightsRepository.deleteByClienteId(id);
+        servicoRepository.deleteByClienteId(id);
+        contratoRepository.deleteByClienteId(id);
+        repository.delete(cliente);
+    }
+
     // Recebe a planilha validada no /upload e grava no banco.
     //
     // @Transactional: tudo aqui dentro acontece numa transação só.

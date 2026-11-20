@@ -1,5 +1,6 @@
 package com.Kairos.Backend;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,6 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -56,7 +59,8 @@ class GestaoTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].nome").value("Ana Teste"))
             .andExpect(jsonPath("$[0].login").value("ana@kairos.local"))
-            .andExpect(jsonPath("$[0].envios").value(1))
+            // >= 1 e não == 1: o outro teste desta classe usa o mesmo banco e também envia uma planilha.
+            .andExpect(jsonPath("$[0].envios").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
             .andExpect(jsonPath("$[1].nome").value("Bruno Teste"))
             .andExpect(jsonPath("$[1].clientes").value(2))
             .andExpect(jsonPath("$[1].porNivel.A").value(1))
@@ -67,5 +71,60 @@ class GestaoTest {
         mvc.perform(post("/api/consultores").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nome\":\"bruno teste\"}"))
             .andExpect(status().isConflict());
+    }
+
+    private String token() throws Exception {
+        String login = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"ana@kairos.local\",\"senha\":\"senha-de-teste\"}"))
+            .andReturn().getResponse().getContentAsString();
+        return "Bearer " + JsonPath.read(login, "$.token");
+    }
+
+    @Test
+    void excluirServicoContratoECliente() throws Exception {
+        String auth = token();
+        mvc.perform(post("/api/clientes/lote").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nomeArquivo\": \"x.csv\", \"clientes\": [{\"codigo\": \"900\", \"nome\": \"Apagável\", \"consultor\": \"Ana Teste\", \"segmento\": \"Serviços\", \"nivel\": \"B\"}]}"))
+            .andExpect(status().isOk());
+        String resumo = mvc.perform(get("/api/clientes/resumo").header("Authorization", auth)).andReturn().getResponse().getContentAsString();
+        int clienteId = JsonPath.<List<Integer>>read(resumo, "$[?(@.codigo == '900')].id").get(0);
+
+        // Dois contratos; o primeiro com um serviço e um sinal.
+        for (int n = 0; n < 2; n++) {
+            mvc.perform(post("/api/clientes/" + clienteId + "/contratos").header("Authorization", auth)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"valor\": 1000, \"status\": 1}"))
+                .andExpect(status().isCreated());
+        }
+        String detalhe = mvc.perform(get("/api/clientes/" + clienteId + "/detalhe").header("Authorization", auth))
+            .andReturn().getResponse().getContentAsString();
+        List<Integer> contratos = JsonPath.read(detalhe, "$.contratos[*].id");
+        int contratoId = contratos.get(0);
+        mvc.perform(post("/api/contratos/" + contratoId + "/servicos").header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"categoria\": \"Rede\", \"nome\": \"Link\"}"))
+            .andExpect(status().isCreated());
+        mvc.perform(post("/api/insights/lote").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("[{\"tipo\": \"risco\", \"descricao\": \"teste\", \"clienteId\": " + clienteId + ", \"contratoId\": " + contratoId + "}]"))
+            .andExpect(status().isOk());
+
+        // Serviço: some do contrato.
+        detalhe = mvc.perform(get("/api/clientes/" + clienteId + "/detalhe").header("Authorization", auth))
+            .andReturn().getResponse().getContentAsString();
+        int servicoId = JsonPath.<List<Integer>>read(detalhe, "$.contratos[*].servicos[*].id").get(0);
+        mvc.perform(delete("/api/servicos/" + servicoId).header("Authorization", auth)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/servicos/" + servicoId).header("Authorization", auth)).andExpect(status().isNotFound());
+
+        // Contrato com sinal: apaga o sinal junto; o cliente fica.
+        mvc.perform(delete("/api/contratos/" + contratoId).header("Authorization", auth)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/clientes/" + clienteId + "/detalhe").header("Authorization", auth))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.contratos.length()").value(1));
+
+        // Cliente com o contrato que sobrou: apaga tudo.
+        mvc.perform(delete("/api/clientes/" + clienteId).header("Authorization", auth)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/clientes/" + clienteId).header("Authorization", auth)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/contratos/" + contratos.get(1)).header("Authorization", auth)).andExpect(status().isNotFound());
+
+        // Sem token não apaga nada.
+        mvc.perform(delete("/api/clientes/1")).andExpect(status().isUnauthorized());
     }
 }

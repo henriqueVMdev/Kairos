@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -90,5 +91,13 @@ public class ClienteController {
     @PostMapping("/{id}/contratos")
     public ResponseEntity<ContratoDTO> novoContrato(@PathVariable int id, @RequestBody FormulariosDTO.NovoContrato dados){
         return ResponseEntity.status(201).body(contratoService.criarParaCliente(id, dados));
+    }
+
+    // DELETE /api/clientes/{id} -> 204 No Content (apagou, não há o que devolver).
+    // Só CONSULTOR: o SecurityConfig exige SCOPE_CONSULTOR para tudo que não é GET.
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable int id){
+        service.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 }

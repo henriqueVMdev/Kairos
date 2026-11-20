@@ -9,6 +9,7 @@ import com.Kairos.Backend.service.ContratoService;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -60,5 +61,13 @@ public class ContratoController {
     public ResponseEntity<Void> adicionarServico(@PathVariable int id, @RequestBody FormulariosDTO.NovoServico dados){
         service.adicionarServico(id, dados);
         return ResponseEntity.status(201).build();
+    }
+
+    // DELETE /api/contratos/{id} -> 204 No Content (apagou, não há o que devolver).
+    // Só CONSULTOR: o SecurityConfig exige SCOPE_CONSULTOR para tudo que não é GET.
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable int id){
+        service.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 }

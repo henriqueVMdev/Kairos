@@ -15,6 +15,7 @@ import com.Kairos.Backend.model.Servico;
 import com.Kairos.Backend.model.Contrato;
 import com.Kairos.Backend.repository.ClienteRepository;
 import com.Kairos.Backend.repository.ContratoRepository;
+import com.Kairos.Backend.repository.InsightsRepository;
 import com.Kairos.Backend.repository.ServicoRepository;
 
 
@@ -24,12 +25,14 @@ public class ContratoService {
     private final ContratoRepository repository;
     private final ClienteRepository clienteRepository;
     private final ServicoRepository servicoRepository;
+    private final InsightsRepository insightsRepository;
 
         public ContratoService(ContratoRepository repository, ClienteRepository clienteRepository,
-                               ServicoRepository servicoRepository){
+                               ServicoRepository servicoRepository, InsightsRepository insightsRepository){
             this.repository = repository;
             this.clienteRepository = clienteRepository;
             this.servicoRepository = servicoRepository;
+            this.insightsRepository = insightsRepository;
         }
     
     public Contrato buscaIdContrato (int id){
@@ -83,6 +86,16 @@ public class ContratoService {
         String descricao = vazio(dados.descricao()) ? "" : dados.descricao().trim();
         servicoRepository.save(new Servico(dados.categoria().trim(), dados.nome().trim(), descricao,
                                            contrato.getCliente(), contrato));
+    }
+
+    // DELETE /api/contratos/{id}: apaga o contrato, os serviços dele e os sinais sobre ele.
+    // O cliente continua. Mesma ideia de ordem do ClienteService.excluir.
+    @Transactional
+    public void excluir(int id){
+        Contrato contrato = buscaIdContrato(id);   // 404 se não existir
+        insightsRepository.deleteByContratoId(id);
+        servicoRepository.deleteByContratoId(id);
+        repository.delete(contrato);
     }
 
     private static int validarStatus(int status){
