@@ -8,20 +8,41 @@ import json
 import urllib.error
 import urllib.request
 
+import config
 from config import API_URL
 
 
-def _requisicao(metodo: str, caminho: str, corpo=None):
+_token = config.TOKEN  # None até o primeiro login, se o backend não passou um
+
+
+def _token_de_acesso() -> str:
+    """Devolve o token JWT, fazendo login uma única vez se ainda não houver um."""
+    global _token  # global: altera a variável do módulo, não cria uma local
+    if _token is None:
+        if not (config.API_EMAIL and config.API_SENHA):
+            raise SystemExit("A API exige login: preencha API_EMAIL e API_SENHA no data-python/.env "
+                             "(ou rode pelo botão Recalcular sinais).")
+        resposta = _requisicao("POST", "/auth/login",
+                               {"email": config.API_EMAIL, "senha": config.API_SENHA}, autenticar=False)
+        _token = resposta["token"]
+    return _token
+
+
+def _requisicao(metodo: str, caminho: str, corpo=None, autenticar: bool = True):
     """Faz uma requisição HTTP e devolve o JSON da resposta já convertido para Python.
 
     corpo: qualquer coisa que vire JSON (lista, dicionário). None = sem corpo.
+    autenticar: manda o token no cabeçalho Authorization. Só o próprio login vai sem.
     """
     dados = None if corpo is None else json.dumps(corpo).encode("utf-8")
+    cabecalhos = {"Content-Type": "application/json", "Accept": "application/json"}
+    if autenticar:
+        cabecalhos["Authorization"] = "Bearer " + _token_de_acesso()
     requisicao = urllib.request.Request(
         API_URL + caminho,
         data=dados,
         method=metodo,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        headers=cabecalhos,
     )
     try:
         # "with" fecha a conexão sozinho no final, mesmo se der erro.
