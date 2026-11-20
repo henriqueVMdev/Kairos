@@ -1,13 +1,9 @@
 package com.Kairos.Backend.service;
 
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,12 +29,8 @@ public class InsightService {
 
     private static final Logger log = LoggerFactory.getLogger(InsightService.class);
 
-    // Tempo máximo do pipeline. 120 s: além das regras, ele agora ajusta modelos de previsão (statsmodels).
-    static final int TEMPO_LIMITE_SEGUNDOS = 120;
 
-    // Como rodar o pipeline em Python (application.yaml -> kairos.pipeline).
-    private final String comandoPipeline;
-    private final String pastaPipeline;
+    private final PipelinePython pipeline;
     private final boolean automatico;
     private final FotografiaService fotografiaService;
 
@@ -48,15 +40,13 @@ public class InsightService {
 
         public InsightService(InsightsRepository repository, ClienteRepository clienteRepository,
                               ContratoRepository contratoRepository, FotografiaService fotografiaService,
-                              @Value("${kairos.pipeline.comando}") String comandoPipeline,
-                              @Value("${kairos.pipeline.pasta}") String pastaPipeline,
+                              PipelinePython pipeline,
                               @Value("${kairos.pipeline.automatico}") boolean automatico){
             this.repository = repository;
             this.clienteRepository = clienteRepository;
             this.contratoRepository = contratoRepository;
             this.fotografiaService = fotografiaService;
-            this.comandoPipeline = comandoPipeline;
-            this.pastaPipeline = pastaPipeline;
+            this.pipeline = pipeline;
             this.automatico = automatico;
         }
 
@@ -113,50 +103,12 @@ public class InsightService {
     }
 
     // POST /api/insights/recalcular: roda o pipeline em Python (data-python/main.py) e espera terminar.
-    //
-    // ProcessBuilder executa um programa do sistema operacional, como se fosse no terminal.
-    // O comando é FIXO (vem do application.yaml); nada do que o usuário digita entra nele.
-    // Isso importa: montar comando com texto do usuário abriria a porta para executar qualquer coisa no servidor.
+    // Quem executa o Python é o PipelinePython (comando fixo, token pelo ambiente, tempo limite).
     //
     // Sem @Transactional de propósito: o Python chama a API de volta (POST /api/insights/lote),
     // e essa chamada abre a própria transação.
-    //
-    // token: o JWT de quem clicou. A API agora exige login, então o Python também precisa de um token.
-    // Ele vai pela variável de ambiente KAIROS_TOKEN do processo (data-python/config.py lê),
-    // e não como argumento do comando: argumentos aparecem para qualquer um na lista de processos (ps).
     public Map<String, Object> recalcular(String token){
-        File pasta = new File(pastaPipeline);
-        if (!pasta.isDirectory()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "A análise não está disponível neste servidor (pasta do pipeline não encontrada).");
-        }
-        try {
-            ProcessBuilder comando = new ProcessBuilder(Arrays.asList(comandoPipeline.split(" ")))
-                .directory(pasta)
-                .redirectErrorStream(true);  // junta a saída de erro com a normal, para ler tudo de uma vez
-            comando.environment().put("KAIROS_TOKEN", token);
-            Process processo = comando.start();
-
-            // waitFor com tempo limite: se o Python travar, o backend não fica preso para sempre.
-            boolean terminou = processo.waitFor(TEMPO_LIMITE_SEGUNDOS, TimeUnit.SECONDS);
-            String saida = new String(processo.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-            if (!terminou) {
-                processo.destroyForcibly();
-                throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "A análise demorou mais de " + TEMPO_LIMITE_SEGUNDOS + " segundos e foi interrompida.");
-            }
-            if (processo.exitValue() != 0) {
-                // A última linha da saída do Python costuma ser a mensagem de erro (ver data-python/api.py).
-                String[] linhas = saida.split("\\R");
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "A análise falhou: " + linhas[linhas.length - 1]);
-            }
-            return Map.of("gravados", repository.count());
-        } catch (java.io.IOException e) {
-            // IOException aqui = o comando nem existe (Python não instalado ou caminho errado).
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "A análise não está disponível neste servidor (Python não encontrado).");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "A análise foi interrompida.");
-        }
+        pipeline.executar(token, null);
+        return Map.of("gravados", repository.count());
     }
 }
