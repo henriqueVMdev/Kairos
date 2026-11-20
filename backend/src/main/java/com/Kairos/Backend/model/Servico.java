@@ -43,6 +43,13 @@ public class Servico {
 
     protected Servico(){};
 
+    // Leitura do cliente para GET /api/servicos/por-cliente (ServicoService.porCliente).
+    // Sem "get" no nome, como Telemetria.consultor(): o Jackson ignora, e o JSON do serviço
+    // continua sem o cliente inteiro dentro.
+    public Cliente cliente(){
+        return cliente;
+    }
+
     // Construtor completo, usado pelos dados de exemplo.
     public Servico(String categoria, String nome, String descricao, Cliente cliente, Contrato contrato){
         this(categoria, nome, descricao);

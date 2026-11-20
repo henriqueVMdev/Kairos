@@ -25,6 +25,13 @@ public class ServicoController {
             this.service = service;
         }
     
+    // GET /api/servicos/por-cliente -> [{ clienteId, categoria, nome }] (pipeline Python).
+    // Caminho fixo: o Spring prefere "/por-cliente" a "/{id}".
+    @GetMapping("/por-cliente")
+    public List<ServicoService.DoCliente> porCliente(){
+        return service.porCliente();
+    }
+
     @GetMapping("/{id}")
     public Servico listarId(@PathVariable int id){
         return service.buscaIdServicos(id);
