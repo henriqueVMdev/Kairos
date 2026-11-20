@@ -32,6 +32,18 @@ public class Insights {
         setDescricao(descricao);
         setId(id);
     }
+
+    // O JPA precisa de um construtor sem parâmetros para montar o objeto quando lê do banco.
+    // Sem ele, qualquer consulta de insights quebra em tempo de execução.
+    protected Insights(){};
+
+    // Construtor usado quando o pipeline em Python envia um insight novo.
+    public Insights(String tipo, String descricao, Cliente cliente, Contrato contrato){
+        this.tipo = tipo;
+        this.descricao = descricao;
+        this.cliente = cliente;
+        this.contrato = contrato;
+    }
     
     public int getId(){
         return id;
@@ -50,6 +62,18 @@ public class Insights {
 
     public String getDescricao(){
         return descricao;
+    }
+
+    public LocalDate getDataGeracao(){
+        return dataGeracao;
+    }
+
+    // Getters das relações: a API devolve InsightDTO, então não há risco de JSON gigante.
+    public Cliente getCliente(){
+        return cliente;
+    }
+    public Contrato getContrato(){
+        return contrato;
     }
     public void setDescricao(String descricao){
         this.descricao = descricao;

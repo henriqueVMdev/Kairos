@@ -1,6 +1,7 @@
 package com.Kairos.Backend.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,13 +11,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.Kairos.Backend.dto.InsightDTO;
 import com.Kairos.Backend.model.Insights;
 import com.Kairos.Backend.service.InsightService;
 
 
 
 @RestController 
-@RequestMapping ("/Insights")
+// Todas as rotas da API ficam em /api/... (é o caminho liberado provisoriamente no SecurityConfig).
+@RequestMapping("/api/insights")
 public class InsightController {
 
     private final InsightService service;                  
@@ -29,14 +32,30 @@ public class InsightController {
         return service.buscaIdInsight(id);          //usando função do service para busca de ids
     }
     
-    @GetMapping("/{}")                                          //buscando no geral sem path declarado
-    public List<Insights> listarinsights(){                      //criando lista contendo os Insights encontrados em uma lsta
+    // Antes era @GetMapping("/{}"): "{}" não é um caminho válido. Sem caminho, a lista responde na raiz do controller (GET /api/...).
+    @GetMapping                                          //buscando no geral sem path declarado
+    public List<InsightDTO> listarinsights(){                    //lista em formato DTO: cada insight vem com id e nome do cliente
         return service.buscaInsights();                         //ultilizando a função do services para encontrar os insights do repositorio
     }
     
-    @PostMapping("/{id}")                                                            //ultilizando a requisição tipo post para criar um item novo no banco
+    // Antes era @PostMapping("/{id}"): na criação ainda não existe id (o banco gera). O POST vai na raiz do controller.
+    @PostMapping                                                            //ultilizando a requisição tipo post para criar um item novo no banco
     public ResponseEntity<Insights> criarInsight(@RequestBody Insights insight){    // criando uma função ultilizando ResponseEntity para ter o retorno HTTP referente a este objeto
         Insights novoInsight = service.saveInsight(insight);                        //colocando a função de criar um insight ultilizando a função do services
-        return ResponseEntity.status(204).body(novoInsight);                        //o retorno que o usuario tera, onde mostra o status da requisição 204 sucesso e o novoInsight
-    }         
+        return ResponseEntity.status(201).body(novoInsight);                        // 201 = Created (criado). Antes era 204 = No Content, que significa "sem corpo" e contradiz devolver o novoInsight
+    }
+
+    // POST /api/insights/lote -> usado pelo pipeline em Python (data-python/main.py).
+    // Recebe a lista inteira de insights calculados e substitui os antigos.
+    // Responde { "gravados": N }.
+    @PostMapping("/lote")
+    public Map<String, Integer> substituirInsights(@RequestBody List<InsightDTO.Novo> novos){
+        return Map.of("gravados", service.substituirInsights(novos));
+    }
+
+    // POST /api/insights/recalcular -> botão "Recalcular sinais". Roda o pipeline em Python e espera terminar.
+    @PostMapping("/recalcular")
+    public Map<String, Object> recalcular(){
+        return service.recalcular();
+    }
 }

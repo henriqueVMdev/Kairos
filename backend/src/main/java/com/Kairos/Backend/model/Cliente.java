@@ -20,14 +20,14 @@ import jakarta.persistence.Table;
 @Table(name = "clientes")
 public class Cliente {
 
-    public static Object withDefaultPasswordEncoder() {
-        throw new UnsupportedOperationException("Not supported yet.");
-    }
-
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
+
+    // Código interno do cliente na planilha ("Cliente CTI"). É o que identifica o cliente:
+    // reenviar a planilha atualiza pelo código em vez de criar outro cliente.
+    @Column (unique = true)
+    private String codigo;
 
     @Column (nullable = false)
     private String nome;
@@ -35,11 +35,24 @@ public class Cliente {
     @Column (nullable = false)
     private String segmento;
 
+    // E-mail e telefone vêm da planilha enviada no /upload.
+    // unique = true: o banco recusa dois clientes com o mesmo e-mail (é o que identifica o cliente no reenvio).
+    @Column (unique = true)
+    private String email;
+
+    private String telefone;
+
     @Column (length = 1)
     private Character nivel;
     
     @Column ( precision = 15, scale = 2)
-    private BigDecimal faturamento;
+    private BigDecimal faturamento;      // valor exato, quando a planilha traz um número
+
+    // A planilha costuma trazer FAIXA de faturamento ("360 mil a 4,8 milhões"), não um valor exato.
+    // faixaFaturamento guarda o texto como veio; faixaOrdem é um número de referência calculado a partir dele
+    // (ver util/FaixaFaturamento.java), usado para ordenar faixas e comparar clientes.
+    private String faixaFaturamento;
+    private Double faixaOrdem;
 
     private LocalDate dataCadastro = LocalDate.now();
 
@@ -97,6 +110,60 @@ public class Cliente {
     }
     public void setFaturamento(BigDecimal faturamento){
         this.faturamento = faturamento;
+    }
+
+    public String getEmail(){
+        return email;
+    }
+    public void setEmail(String email){
+        this.email = email;
+    }
+
+    public String getTelefone(){
+        return telefone;
+    }
+    public void setTelefone(String telefone){
+        this.telefone = telefone;
+    }
+
+    public String getCodigo(){
+        return codigo;
+    }
+    public void setCodigo(String codigo){
+        this.codigo = codigo;
+    }
+
+    public String getFaixaFaturamento(){
+        return faixaFaturamento;
+    }
+    // Ao trocar a faixa, recalcula a referência numérica junto: as duas nunca ficam desencontradas.
+    public void setFaixaFaturamento(String faixaFaturamento){
+        this.faixaFaturamento = faixaFaturamento;
+        this.faixaOrdem = com.Kairos.Backend.util.FaixaFaturamento.valorReferencia(faixaFaturamento);
+    }
+
+    public Double getFaixaOrdem(){
+        return faixaOrdem;
+    }
+
+    // Valor usado para comparar clientes: o faturamento exato se existir, senão a referência da faixa.
+    // @JsonIgnore não é preciso: o nome não começa com "get", então o Jackson não o coloca no JSON.
+    public Double valorComparavel(){
+        if (faturamento != null) return faturamento.doubleValue();
+        return faixaOrdem;
+    }
+
+    public LocalDate getDataCadastro(){
+        return dataCadastro;
+    }
+
+    // O consultor responsável vem da planilha. Com o getter, o JSON do cliente leva { id, nome, area } do consultor;
+    // o Consultor não tem getters das listas dele, então o JSON não entra em loop.
+    public Consultor getConsultor(){
+        return consultor;
+    }
+    public void setConsultor(Consultor consultor){
+        this.consultor = consultor;
     }
 }
 

@@ -15,7 +15,8 @@ import com.Kairos.Backend.service.ServicoService;
 
 
 @RestController 
-@RequestMapping("/Service")
+// Todas as rotas da API ficam em /api/... (é o caminho liberado provisoriamente no SecurityConfig).
+@RequestMapping("/api/servicos")
 public class ServicoController {
 
     private final ServicoService service;
@@ -28,15 +29,18 @@ public class ServicoController {
         return service.buscaIdServicos(id);
     }
 
-    @GetMapping("/{}")
+    // Antes era @GetMapping("/{}"): "{}" não é um caminho válido. Sem caminho, a lista responde na raiz do controller (GET /api/...).
+    @GetMapping
     public List<Servico> listarServico(){
         return service.buscaServico();
     }
 
-    @PostMapping("/{Id}")
+    // Antes era @PostMapping("/{id}"): na criação ainda não existe id (o banco gera). O POST vai na raiz do controller.
+    @PostMapping
     public ResponseEntity<Servico> criarServico(@RequestBody Servico servico){
         Servico novoServico = service.saveService(servico);
-        return ResponseEntity.status(204).body(novoServico);
+        // 201 = Created. Antes era 204 (No Content = resposta sem corpo), que não combina com devolver o objeto criado.
+        return ResponseEntity.status(201).body(novoServico);
     }
     
 }

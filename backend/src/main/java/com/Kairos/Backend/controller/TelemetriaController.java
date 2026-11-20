@@ -12,10 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 import com.Kairos.Backend.model.Telemetria;
 import com.Kairos.Backend.service.TelemetriaService;
 
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
+// O RequestBody certo é o do Spring (lê o JSON do corpo). O do Swagger só documenta, não lê nada.
+import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController 
-@RequestMapping("/Telemetria")
+// Todas as rotas da API ficam em /api/... (é o caminho liberado provisoriamente no SecurityConfig).
+@RequestMapping("/api/telemetria")
 public class TelemetriaController {
     
     private final TelemetriaService service;
@@ -28,14 +30,17 @@ public class TelemetriaController {
         return service.buscaIdTelemetria(id);
     }
 
-    @GetMapping("/{}")
+    // Antes era @GetMapping("/{}"): "{}" não é um caminho válido. Sem caminho, a lista responde na raiz do controller (GET /api/...).
+    @GetMapping
     public List<Telemetria> listarTelemetria(){
         return service.buscaTelemetria();
     }
 
-    @PostMapping("/{id}")
+    // Antes era @PostMapping("/{id}"): na criação ainda não existe id (o banco gera). O POST vai na raiz do controller.
+    @PostMapping
     public ResponseEntity<Telemetria> criarTelemetria(@RequestBody Telemetria telemetria){
         Telemetria novaTelemetria = service.saveTelemetria(telemetria);
-        return ResponseEntity.status(204).body(novaTelemetria);
+        // 201 = Created. Antes era 204 (No Content = resposta sem corpo), que não combina com devolver o objeto criado.
+        return ResponseEntity.status(201).body(novaTelemetria);
     }
 }

@@ -26,7 +26,9 @@ public class Contrato {
 
     // colocar data fim depois **
 
-    @Column(nullable = false)
+    // name = "valor": "value" é palavra reservada do SQL (o H2 recusa criar a coluna com esse nome).
+    // O campo Java continua "value"; só o nome da coluna no banco muda.
+    @Column(name = "valor", nullable = false)
     private double value;
 
 
@@ -40,8 +42,21 @@ public class Contrato {
     @OneToMany (mappedBy = "contrato")
     private List <Servico> servicos = new ArrayList<>();
 
+    // Status do contrato: 0 = pendente, 1 = ativo, 2 = encerrado.
+    public static final int PENDENTE = 0;
+    public static final int ATIVO = 1;
+    public static final int ENCERRADO = 2;
+
     public Contrato(int status){
         setStatus(status);
+    }
+
+    // Construtor completo, usado pelos dados de exemplo.
+    public Contrato(Cliente cliente, double value, int status, LocalDate dataInicio){
+        this.cliente = cliente;
+        this.value = value;
+        this.status = status;
+        this.dataInicio = dataInicio;
     }
 
     protected Contrato(){};
@@ -65,6 +80,19 @@ public class Contrato {
     }
     public void setStatus(int status){
         this.status = status;
+    }
+
+    public LocalDate getDataInicio(){
+        return dataInicio;
+    }
+
+    // Atenção: com getCliente(), o Jackson colocaria o cliente inteiro no JSON do contrato.
+    // Por isso a API devolve ContratoDTO (pasta dto), e não a entidade.
+    public Cliente getCliente(){
+        return cliente;
+    }
+    public void setCliente(Cliente cliente){
+        this.cliente = cliente;
     }
     
 }

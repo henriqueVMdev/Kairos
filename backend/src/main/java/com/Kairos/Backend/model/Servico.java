@@ -43,6 +43,13 @@ public class Servico {
 
     protected Servico(){};
 
+    // Construtor completo, usado pelos dados de exemplo.
+    public Servico(String categoria, String nome, String descricao, Cliente cliente, Contrato contrato){
+        this(categoria, nome, descricao);
+        this.cliente = cliente;
+        this.contrato = contrato;
+    }
+
 
    public int getId(){
     return id;
@@ -63,6 +70,11 @@ public class Servico {
     }
     public void setNome(String nome){
         this.nome = nome;
+    }
+
+    // A API devolve ServicoDTO, então este getter não leva o contrato inteiro para o JSON do detalhe.
+    public Contrato getContrato(){
+        return contrato;
     }
 
     public String getDescricao(){

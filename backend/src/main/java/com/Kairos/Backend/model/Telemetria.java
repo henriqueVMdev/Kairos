@@ -1,5 +1,5 @@
 package com.Kairos.Backend.model;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,7 +18,8 @@ public class Telemetria {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
     
-    private LocalDate dataUpload = LocalDate.now();
+    // LocalDateTime (data + hora): dois envios no mesmo dia precisam ser diferenciados no painel.
+    private LocalDateTime dataUpload = LocalDateTime.now();
 
     @Column(nullable = false)
     private String nomeArquivo;
@@ -47,5 +48,29 @@ public class Telemetria {
     public void setNomeArquivo(String nomeArquivo){
         this.nomeArquivo = nomeArquivo;
     }    
+
+    public LocalDateTime getDataUpload(){
+        return dataUpload;
+    }
+
+    public int getRegistrosProcessados(){
+        return registrosProcessados;
+    }
+    public void setRegistrosProcessados(int registrosProcessados){
+        this.registrosProcessados = registrosProcessados;
+    }
+
+    // O campo se chama "Status" (com S maiúsculo); o getter segue o padrão Java normal.
+    public String getStatus(){
+        return Status;
+    }
+    public void setStatus(String status){
+        this.Status = status;
+    }
+
+    // Só setter, pelo mesmo motivo do Cliente: não levar o consultor inteiro para o JSON.
+    public void setConsultor(Consultor consultor){
+        this.consultor = consultor;
+    }
     
 }

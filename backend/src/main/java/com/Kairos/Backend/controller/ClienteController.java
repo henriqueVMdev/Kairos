@@ -6,37 +6,85 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.Kairos.Backend.dto.ClienteDetalheDTO;
+import com.Kairos.Backend.dto.ContratoDTO;
+import com.Kairos.Backend.dto.FormulariosDTO;
+import com.Kairos.Backend.dto.LoteClientesDTO;
+import com.Kairos.Backend.dto.PainelDTO;
 import com.Kairos.Backend.model.Cliente;
 import com.Kairos.Backend.service.ClienteService;
+import com.Kairos.Backend.service.ContratoService;
+import com.Kairos.Backend.service.PainelService;
 
 @RestController
-@RequestMapping ("/cliente")        //controller e quem e recebe as requisições HTTP (JSON, URL, Verbo) repassa para o service
+// Todas as rotas da API ficam em /api/... (é o caminho liberado provisoriamente no SecurityConfig).
+@RequestMapping("/api/clientes")        //controller e quem e recebe as requisições HTTP (JSON, URL, Verbo) repassa para o service
 
 public class ClienteController {
     
     private final ClienteService service;                       //Controler nao tem acesso ao banco entao aqui conecta ao service para comunicar com o banco
-        public ClienteController(ClienteService service){
-            this.service = service;  
+    private final PainelService painelService;
+    private final ContratoService contratoService;
+
+        public ClienteController(ClienteService service, PainelService painelService, ContratoService contratoService){
+            this.service = service;
+            this.painelService = painelService;
+            this.contratoService = contratoService;
         }
     @GetMapping ("/{id}")
     public Cliente buscarId(@PathVariable int id) {
         return service.buscaClienteId(id);
     }
 
-    @GetMapping ("/{}")
+    // Antes era @GetMapping("/{}"): "{}" não é um caminho válido. Sem caminho, a lista responde na raiz do controller (GET /api/...).
+    @GetMapping
     public List<Cliente> buscarClientes(){
         return service.listarCliente();
     }
-    @PostMapping("/{id}")
+    // Antes era @PostMapping("/{id}"): na criação ainda não existe id (o banco gera). O POST vai na raiz do controller.
+    @PostMapping
     public ResponseEntity<Cliente> criarCliente(@RequestBody Cliente cliente){
         Cliente novoCliente = service.salvarCliente(cliente);
         return ResponseEntity.status(201).body(novoCliente);
     }
-            
-        
-    
+
+    // POST /api/clientes/lote -> o botão "Enviar ao Kairos" da tela /upload.
+    // Recebe { nomeArquivo, clientes: [...] } e responde { criados, atualizados }.
+    @PostMapping("/lote")
+    public LoteClientesDTO.Resultado enviarPlanilha(@RequestBody LoteClientesDTO lote){
+        return service.salvarLote(lote);
+    }
+
+    // GET /api/clientes/resumo -> lista da tela /clientes (todos, com contratos ativos e sinais).
+    // Atenção à ordem: "/resumo" é um caminho fixo, e "/{id}" aceita qualquer coisa.
+    // O Spring prefere o caminho fixo, então /resumo não é confundido com um id.
+    @GetMapping("/resumo")
+    public List<PainelDTO.ClienteResumo> resumo(){
+        return painelService.resumosClientes();
+    }
+
+    // GET /api/clientes/{id}/detalhe -> tela /clientes/:id
+    @GetMapping("/{id}/detalhe")
+    public ClienteDetalheDTO detalhe(@PathVariable int id){
+        return service.detalhe(id);
+    }
+
+    // PUT /api/clientes/{id} -> salva o formulário "Editar cliente".
+    // 204 No Content: deu certo e não há corpo na resposta (o frontend recarrega o detalhe).
+    @PutMapping("/{id}")
+    public ResponseEntity<Void> editar(@PathVariable int id, @RequestBody FormulariosDTO.EdicaoCliente dados){
+        service.editar(id, dados);
+        return ResponseEntity.noContent().build();
+    }
+
+    // POST /api/clientes/{id}/contratos -> "Novo contrato" na tela de detalhe.
+    @PostMapping("/{id}/contratos")
+    public ResponseEntity<ContratoDTO> novoContrato(@PathVariable int id, @RequestBody FormulariosDTO.NovoContrato dados){
+        return ResponseEntity.status(201).body(contratoService.criarParaCliente(id, dados));
+    }
 }
