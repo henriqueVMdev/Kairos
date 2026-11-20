@@ -1,4 +1,4 @@
+# Dependências do pipeline de insights.
+# Instalar: python -m venv .venv && .venv/bin/pip install -r requirements.txt
+# (pandas já traz o numpy junto.)
 pandas
-matplotlib
-numpy 
-scypy 
