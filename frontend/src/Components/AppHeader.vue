@@ -24,6 +24,7 @@ function sair() {
         <RouterLink to="/painel" class="nav-link">Painel</RouterLink>
         <RouterLink to="/clientes" class="nav-link">Clientes</RouterLink>
         <RouterLink to="/inteligencia" class="nav-link"><span class="max-sm:hidden">Inteligência</span><span class="sm:hidden">Sinais</span></RouterLink>
+        <RouterLink to="/cenarios" class="nav-link">Cenários</RouterLink>
         <RouterLink to="/consultores" class="nav-link">Consultores</RouterLink>
         <RouterLink to="/upload" class="nav-link"><span class="max-sm:hidden">Enviar planilha</span><span class="sm:hidden">Enviar</span></RouterLink>
         <button type="button" class="nav-link" @click="sair">Sair</button>
