@@ -1,14 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
-import Home from '../Views/Home.vue'
-import LoginPage from '../Views/LoginPage.vue'
-import Upload from '../Views/Upload.vue'
-import Painel from '../Views/Painel.vue'
-import Clientes from '../Views/Clientes.vue'
-import ClienteDetalhe from '../Views/ClienteDetalhe.vue'
-import Inteligencia from '../Views/Inteligencia.vue'
-import Consultores from '../Views/Consultores.vue'
-import Cenarios from '../Views/Cenarios.vue'
+// Cada tela é carregada só quando alguém abre a rota: () => import(...) vira um arquivo .js separado no build.
+// Assim quem abre o login não baixa o código da landing (three.js, animações) nem o leitor de Excel (xlsx).
+const Home = () => import('../Views/Home.vue')
+const LoginPage = () => import('../Views/LoginPage.vue')
+const Upload = () => import('../Views/Upload.vue')
+const Painel = () => import('../Views/Painel.vue')
+const Clientes = () => import('../Views/Clientes.vue')
+const ClienteDetalhe = () => import('../Views/ClienteDetalhe.vue')
+const Inteligencia = () => import('../Views/Inteligencia.vue')
+const Consultores = () => import('../Views/Consultores.vue')
+const Cenarios = () => import('../Views/Cenarios.vue')
 import { useAuthStore } from '../Stores/authStore.js'
 
 const routes = [ 
