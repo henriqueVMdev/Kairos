@@ -18,11 +18,14 @@ public interface FotografiaRepository extends JpaRepository<Fotografia, Integer>
     @Query("delete from Fotografia f where f.data = :data")
     int apagarDoDia(LocalDate data);
 
-    // Todas, em ordem de data: o service agrupa em séries mensais.
-    List<Fotografia> findAllByOrderByDataAsc();
+    // Em ordem de data: o service agrupa em séries mensais.
+    // ...NotOrderBy: todos os recortes MENOS um (a carteira sem o recorte por cliente).
+    List<Fotografia> findByRecorteNotOrderByDataAsc(String recorte);
+    // Uma métrica de um recorte (ex.: receita de cada cliente).
+    List<Fotografia> findByRecorteAndMetricaOrderByDataAsc(String recorte, String metrica);
 
-    // O histórico de demonstração já chega até esta data? (HistoricoExemplo)
-    boolean existsByExemploTrueAndData(LocalDate data);
+    // O histórico de demonstração já chega até esta data, inclusive no recorte por cliente? (HistoricoExemplo)
+    boolean existsByExemploTrueAndDataAndRecorte(LocalDate data, String recorte);
 
     // Apaga o histórico de demonstração (para refazê-lo).
     void deleteByExemploTrue();

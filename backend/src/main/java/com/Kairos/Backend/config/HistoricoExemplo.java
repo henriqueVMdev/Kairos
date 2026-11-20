@@ -69,14 +69,17 @@ public class HistoricoExemplo implements CommandLineRunner {
         if (!clienteRepository.existsByEmailEndingWith(PainelService.DOMINIO_EXEMPLO)) {
             return;
         }
-        if (repository.existsByExemploTrueAndData(atual.minusMonths(MESES).atEndOfMonth())) {
-            return; // já está completo
+        if (repository.existsByExemploTrueAndDataAndRecorte(atual.minusMonths(MESES).atEndOfMonth(), Fotografia.CLIENTE)) {
+            return; // já está completo (chega até MESES atrás e já tem o recorte por cliente)
         }
         repository.deleteByExemploTrue();
         repository.flush(); // apaga antes de gravar (mesmo motivo do FotografiaService.registrarHoje)
         Random aleatorio = new Random(42);
         Map<FotografiaService.Chave, Double> hoje = fotografiaService.calcular(LocalDate.now());
         String emQueda = segmentoEmQueda(hoje);
+        // Cliente -> segmento: os clientes do segmento em queda também caem no histórico deles.
+        Map<String, String> segmentoDoCliente = new java.util.HashMap<>();
+        clienteRepository.findAll().forEach(c -> segmentoDoCliente.put(String.valueOf(c.getId()), c.getSegmento()));
 
         List<Fotografia> historico = new ArrayList<>();
         for (int m = 1; m <= MESES; m++) {
@@ -92,10 +95,10 @@ public class HistoricoExemplo implements CommandLineRunner {
                     // Média em torno de 1/3 dos contratos ativos (acompanhando o crescimento da carteira),
                     // e variação de ±√média, como em contagens do tipo "quantos chegaram no mês" (Poisson).
                     double ativos = hoje.getOrDefault(new FotografiaService.Chave(k.recorte(), k.chave(), Fotografia.CONTRATOS_ATIVOS), 0.0);
-                    double media = Math.max(ativos / 3, k.recorte().equals(Fotografia.CARTEIRA) ? 1 : 0) * tendencia(k, m, emQueda) * sazonal;
+                    double media = Math.max(ativos / 3, k.recorte().equals(Fotografia.CARTEIRA) ? 1 : 0) * tendencia(k, m, emQueda, segmentoDoCliente) * sazonal;
                     valor = media + aleatorio.nextGaussian() * Math.sqrt(media);
                 } else {
-                    valor = base * tendencia(k, m, emQueda) * sazonal * ruido(aleatorio);
+                    valor = base * tendencia(k, m, emQueda, segmentoDoCliente) * sazonal * ruido(aleatorio);
                 }
                 // Contagens são inteiras; dinheiro fica com centavos arredondados.
                 boolean contagem = !k.metrica().equals(Fotografia.RECEITA_ATIVA);
@@ -119,8 +122,10 @@ public class HistoricoExemplo implements CommandLineRunner {
     }
 
     // Quanto a série valia m meses atrás, em relação a hoje (1.0 = igual a hoje).
-    static double tendencia(FotografiaService.Chave k, int m, String segmentoEmQueda) {
-        boolean emQueda = k.recorte().equals(Fotografia.SEGMENTO) && k.chave().equals(segmentoEmQueda);
+    static double tendencia(FotografiaService.Chave k, int m, String segmentoEmQueda, Map<String, String> segmentoDoCliente) {
+        boolean emQueda = (k.recorte().equals(Fotografia.SEGMENTO) && k.chave().equals(segmentoEmQueda))
+            || (k.recorte().equals(Fotografia.CLIENTE) && segmentoEmQueda != null
+                && segmentoEmQueda.equals(segmentoDoCliente.get(k.chave())));
         if (!emQueda) {
             return Math.pow(1 + CRESCIMENTO_MENSAL, -m);
         }

@@ -94,6 +94,15 @@ public class FotografiaService {
         recortes.put(Fotografia.NIVEL, c -> c.getNivel() == null ? null : String.valueOf(c.getNivel()));
         recortes.put(Fotografia.CONSULTOR, c -> c.getConsultor() == null ? null : c.getConsultor().getNome());
 
+        // Por cliente: só receita e contratos ativos (é o que a ficha do cliente mostra no tempo).
+        for (Cliente c : clientes) {
+            List<Contrato> ativos = contratosPorCliente.getOrDefault(c.getId(), List.of()).stream()
+                .filter(ct -> ct.getStatus() == Contrato.ATIVO).toList();
+            String chave = String.valueOf(c.getId());
+            valores.put(new Chave(Fotografia.CLIENTE, chave, Fotografia.RECEITA_ATIVA), ativos.stream().mapToDouble(Contrato::getValue).sum());
+            valores.put(new Chave(Fotografia.CLIENTE, chave, Fotografia.CONTRATOS_ATIVOS), (double) ativos.size());
+        }
+
         recortes.forEach((recorte, grupoDe) -> {
             Map<String, List<Cliente>> grupos = clientes.stream()
                 .filter(c -> grupoDe.apply(c) != null)
@@ -133,11 +142,23 @@ public class FotografiaService {
     // O mês atual entra com a fotografia mais recente, então ainda está "em andamento".
     @Transactional(readOnly = true)
     public List<SerieDTO> mensal() {
+        return agruparPorMes(repository.findByRecorteNotOrderByDataAsc(Fotografia.CLIENTE));
+    }
+
+    // Receita mês a mês de CADA cliente: id do cliente -> pontos. Usado na análise da ficha do cliente.
+    @Transactional(readOnly = true)
+    public Map<String, List<SerieDTO.Ponto>> receitaPorCliente() {
+        return agruparPorMes(repository.findByRecorteAndMetricaOrderByDataAsc(Fotografia.CLIENTE, Fotografia.RECEITA_ATIVA))
+            .stream()
+            .collect(Collectors.toMap(SerieDTO::chave, SerieDTO::pontos));
+    }
+
+    private List<SerieDTO> agruparPorMes(List<Fotografia> fotografias) {
         // série -> (mês -> última fotografia do mês). A lista vem em ordem de data, então o put
         // de uma data mais nova sobrescreve a anterior do mesmo mês. TreeMap mantém os meses em ordem.
         Map<Chave, TreeMap<YearMonth, Fotografia>> series = new TreeMap<>(
             Comparator.comparing(Chave::recorte).thenComparing(Chave::chave).thenComparing(Chave::metrica));
-        for (Fotografia f : repository.findAllByOrderByDataAsc()) {
+        for (Fotografia f : fotografias) {
             TreeMap<YearMonth, Fotografia> meses = series.computeIfAbsent(
                 new Chave(f.getRecorte(), f.getChave(), f.getMetrica()), k -> new TreeMap<>());
             Fotografia jaNoMes = meses.get(YearMonth.from(f.getData()));

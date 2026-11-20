@@ -30,6 +30,9 @@ public class Fotografia {
     public static final String SEGMENTO = "segmento";
     public static final String NIVEL = "nivel";
     public static final String CONSULTOR = "consultor";
+    // Um cliente só (chave = id do cliente). Guarda só receita e contratos ativos: é o histórico
+    // da ficha do cliente (/clientes/:id), e fica fora das séries da carteira (/api/fotografias/mensal).
+    public static final String CLIENTE = "cliente";
 
     // Métricas
     public static final String CLIENTES = "clientes";
