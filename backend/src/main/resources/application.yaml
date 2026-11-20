@@ -52,6 +52,8 @@ kairos:
     nome: ${KAIROS_USUARIO_NOME:Ana Ribeiro}
   pipeline:
     comando: ${KAIROS_PIPELINE_COMANDO:.venv/bin/python main.py}
+    # Roda a análise sozinha depois de cada envio de planilha (além do botão). false = só pelo botão.
+    automatico: ${KAIROS_PIPELINE_AUTOMATICO:true}
     pasta: ${KAIROS_PIPELINE_PASTA:../data-python}
 
 server:

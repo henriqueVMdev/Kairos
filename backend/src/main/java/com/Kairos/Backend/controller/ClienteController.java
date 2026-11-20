@@ -22,6 +22,7 @@ import com.Kairos.Backend.dto.PainelDTO;
 import com.Kairos.Backend.model.Cliente;
 import com.Kairos.Backend.service.ClienteService;
 import com.Kairos.Backend.service.ContratoService;
+import com.Kairos.Backend.service.InsightService;
 import com.Kairos.Backend.service.PainelService;
 
 @RestController
@@ -33,11 +34,14 @@ public class ClienteController {
     private final ClienteService service;                       //Controler nao tem acesso ao banco entao aqui conecta ao service para comunicar com o banco
     private final PainelService painelService;
     private final ContratoService contratoService;
+    private final InsightService insightService;
 
-        public ClienteController(ClienteService service, PainelService painelService, ContratoService contratoService){
+        public ClienteController(ClienteService service, PainelService painelService, ContratoService contratoService,
+                                 InsightService insightService){
             this.service = service;
             this.painelService = painelService;
             this.contratoService = contratoService;
+            this.insightService = insightService;
         }
     @GetMapping ("/{id}")
     public Cliente buscarId(@PathVariable int id) {
@@ -62,7 +66,10 @@ public class ClienteController {
     // @AuthenticationPrincipal Jwt: o Spring entrega o token já conferido de quem fez a requisição.
     // jwt.getSubject() = o claim "sub" = e-mail do usuário logado (UsuarioService.gerarToken).
     public LoteClientesDTO.Resultado enviarPlanilha(@RequestBody LoteClientesDTO lote, @AuthenticationPrincipal Jwt jwt){
-        return service.salvarLote(lote, jwt.getSubject());
+        LoteClientesDTO.Resultado resultado = service.salvarLote(lote, jwt.getSubject());
+        // Carteira nova = análise nova: sinais e previsões são recalculados em segundo plano.
+        insightService.recalcularEmSegundoPlano(jwt.getTokenValue());
+        return resultado;
     }
 
     // GET /api/clientes/resumo -> lista da tela /clientes (todos, com contratos ativos e sinais).

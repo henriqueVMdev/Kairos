@@ -5,8 +5,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.http.HttpStatus;
@@ -27,20 +31,53 @@ public class InsightService {
     private final ClienteRepository clienteRepository;
     private final ContratoRepository contratoRepository;
 
+    private static final Logger log = LoggerFactory.getLogger(InsightService.class);
+
+    // Tempo máximo do pipeline. 120 s: além das regras, ele agora ajusta modelos de previsão (statsmodels).
+    static final int TEMPO_LIMITE_SEGUNDOS = 120;
+
     // Como rodar o pipeline em Python (application.yaml -> kairos.pipeline).
     private final String comandoPipeline;
     private final String pastaPipeline;
+    private final boolean automatico;
+    private final FotografiaService fotografiaService;
+
+    // Fila de UMA thread para as análises automáticas: roda fora da requisição (o envio da planilha
+    // responde na hora) e uma de cada vez (dois envios seguidos não disparam dois Pythons ao mesmo tempo).
+    private final ExecutorService fila = Executors.newSingleThreadExecutor();
 
         public InsightService(InsightsRepository repository, ClienteRepository clienteRepository,
-                              ContratoRepository contratoRepository,
+                              ContratoRepository contratoRepository, FotografiaService fotografiaService,
                               @Value("${kairos.pipeline.comando}") String comandoPipeline,
-                              @Value("${kairos.pipeline.pasta}") String pastaPipeline){
+                              @Value("${kairos.pipeline.pasta}") String pastaPipeline,
+                              @Value("${kairos.pipeline.automatico}") boolean automatico){
             this.repository = repository;
             this.clienteRepository = clienteRepository;
             this.contratoRepository = contratoRepository;
+            this.fotografiaService = fotografiaService;
             this.comandoPipeline = comandoPipeline;
             this.pastaPipeline = pastaPipeline;
+            this.automatico = automatico;
         }
+
+    // Chamado depois de cada envio de planilha (ClienteController.enviarPlanilha).
+    // Atualiza a fotografia do dia ANTES de rodar o Python, para a análise já ver a carteira nova
+    // (o interceptor também atualiza, mas só depois da resposta; aqui não dá para depender dessa ordem).
+    // Erros só vão para o log: quem enviou a planilha já recebeu a resposta e não está esperando a análise.
+    public void recalcularEmSegundoPlano(String token){
+        if (!automatico) {
+            return;
+        }
+        fila.submit(() -> {
+            try {
+                fotografiaService.registrarHoje();
+                Map<String, Object> resultado = recalcular(token);
+                log.info("Análise automática depois do envio: {}", resultado);
+            } catch (RuntimeException e) {
+                log.warn("Análise automática falhou: {}", e.getMessage());
+            }
+        });
+    }
 
     public Insights buscaIdInsight(int id){
         return repository.findById(id)
@@ -101,11 +138,11 @@ public class InsightService {
             Process processo = comando.start();
 
             // waitFor com tempo limite: se o Python travar, o backend não fica preso para sempre.
-            boolean terminou = processo.waitFor(60, TimeUnit.SECONDS);
+            boolean terminou = processo.waitFor(TEMPO_LIMITE_SEGUNDOS, TimeUnit.SECONDS);
             String saida = new String(processo.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
             if (!terminou) {
                 processo.destroyForcibly();
-                throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "A análise demorou mais de 60 segundos e foi interrompida.");
+                throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "A análise demorou mais de " + TEMPO_LIMITE_SEGUNDOS + " segundos e foi interrompida.");
             }
             if (processo.exitValue() != 0) {
                 // A última linha da saída do Python costuma ser a mensagem de erro (ver data-python/api.py).
