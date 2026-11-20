@@ -79,6 +79,11 @@ class AutenticacaoTest {
         // GET pode
         mvc.perform(get("/api/clientes/resumo").header("Authorization", "Bearer " + token))
             .andExpect(status().isOk());
+        // Simular cenário é POST, mas não grava: o CLIENTE pode. Premissa inválida = 400 (passou da segurança
+        // e parou na validação, antes de chamar o Python).
+        mvc.perform(post("/api/cenarios/monte-carlo").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"premissas\":{\"cParaB\":3}}"))
+            .andExpect(status().isBadRequest());
         // POST não pode: 403 (logado, mas sem permissão)
         mvc.perform(post("/api/auth/cadastro").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)

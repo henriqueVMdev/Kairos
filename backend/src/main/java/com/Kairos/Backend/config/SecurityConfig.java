@@ -40,6 +40,10 @@ public class SecurityConfig {
                 // GET (consultar) = qualquer usuário logado, CONSULTOR ou CLIENTE.
                 .requestMatchers(HttpMethod.GET, "/api/**")
                 .authenticated()
+                // Simulação de cenários: é POST (leva as premissas no corpo), mas não grava nada.
+                // Consultar e simular é permitido a qualquer usuário logado.
+                .requestMatchers(HttpMethod.POST, "/api/cenarios/**")
+                .authenticated()
                 // Todo o resto (POST, PUT, PATCH: criar, editar, enviar planilha, cadastrar usuário)
                 // só para CONSULTOR. O CLIENTE só consulta (PRODUCT.md).
                 // "SCOPE_CONSULTOR": o Spring lê o claim "scope" do token (UsuarioService.gerarToken)
