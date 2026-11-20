@@ -93,6 +93,24 @@ export const useClientesStore = defineStore('clientes', {
       await this.carregarDetalhe(clienteId, { silencioso: true })
     },
 
+    // Exclusões. O backend apaga junto o que depende do item (ver ClienteService.excluir).
+    async excluirCliente(id) {
+      await api(`/clientes/${id}`, { method: 'DELETE' })
+      this.detalhe = null
+      this.lista = null // a lista mudou; recarrega ao voltar para /clientes
+    },
+
+    async excluirContrato(clienteId, contratoId) {
+      await api(`/contratos/${contratoId}`, { method: 'DELETE' })
+      await this.carregarDetalhe(clienteId, { silencioso: true })
+      this.lista = null // contratos ativos da lista podem ter mudado
+    },
+
+    async excluirServico(clienteId, servicoId) {
+      await api(`/servicos/${servicoId}`, { method: 'DELETE' })
+      await this.carregarDetalhe(clienteId, { silencioso: true })
+    },
+
     async recalcularSinais(clienteId) {
       await api('/insights/recalcular', { method: 'POST' })
       await this.carregarDetalhe(clienteId, { silencioso: true })

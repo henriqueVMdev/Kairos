@@ -1,13 +1,61 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
-import { ArrowLeft, Pencil, Plus, RotateCw, LoaderCircle } from 'lucide-vue-next'
+import { RouterLink, useRouter } from 'vue-router'
+import { ArrowLeft, Pencil, Plus, RotateCw, LoaderCircle, Trash2, X } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
 import { useClientesStore } from '../Stores/clientesStore.js'
+import { useAuthStore } from '../Stores/authStore.js'
 
 const props = defineProps({ id: { type: String, required: true } })
 const store = useClientesStore()
+const auth = useAuthStore()
+const router = useRouter()
 const c = computed(() => store.detalhe)
+
+// ---------- exclusões ----------
+// confirm() é a caixa de confirmação nativa do navegador: simples, acessível e impossível de ignorar.
+// Excluir não tem volta, então sempre pergunta antes.
+const erroExclusao = ref('')
+const excluindo = ref('') // qual item está sendo apagado: 'cliente', 'contrato-7', 'servico-12'
+
+async function excluir(chave, pergunta, acao) {
+  if (!window.confirm(pergunta)) return
+  erroExclusao.value = ''
+  excluindo.value = chave
+  try {
+    await acao()
+  } catch (e) {
+    erroExclusao.value = e.message
+  } finally {
+    excluindo.value = ''
+  }
+}
+
+function excluirCliente() {
+  const qtd = c.value.contratos.length
+  excluir(
+    'cliente',
+    `Excluir ${c.value.nome}?\n\n` +
+      (qtd ? `${qtd} ${qtd === 1 ? 'contrato' : 'contratos'}, serviços e sinais dele também serão apagados. ` : '') +
+      'Isso não pode ser desfeito.',
+    async () => {
+      await store.excluirCliente(props.id)
+      router.push('/clientes')
+    }
+  )
+}
+
+function excluirContrato(ct) {
+  excluir(
+    `contrato-${ct.id}`,
+    `Excluir o contrato de ${moeda.format(ct.valor)}?\n\nOs serviços e sinais deste contrato também serão apagados. O cliente continua.`,
+    () => store.excluirContrato(props.id, ct.id)
+  )
+}
+
+function excluirServico(sv) {
+  excluir(`servico-${sv.id}`, `Remover o serviço "${sv.nome}" deste contrato?`, () => store.excluirServico(props.id, sv.id))
+}
 
 
 // ---------- formatação ----------
@@ -295,6 +343,13 @@ watch(
       </div>
 
       <div v-else class="placa mt-4">
+        <p
+          v-if="erroExclusao"
+          role="alert"
+          class="modulo m-topo text-sm text-kairos-blush"
+        >
+          {{ erroExclusao }}
+        </p>
         <!-- Cabeçalho / edição -->
         <section class="modulo m-topo" aria-labelledby="cliente-nome">
           <template v-if="!editando">
@@ -320,9 +375,15 @@ watch(
                   </ul>
                 </div>
               </div>
-              <button type="button" class="botao-secundario" @click="abrirEdicao">
-                <Pencil class="size-4" aria-hidden="true" /> Editar
-              </button>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="botao-secundario" @click="abrirEdicao">
+                  <Pencil class="size-4" aria-hidden="true" /> Editar
+                </button>
+                <button v-if="auth.podeEditar" type="button" class="botao-secundario" :disabled="excluindo === 'cliente'" @click="excluirCliente">
+                  <LoaderCircle v-if="excluindo === 'cliente'" class="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  <Trash2 v-else class="size-4" aria-hidden="true" /> Excluir
+                </button>
+              </div>
             </div>
           </template>
 
@@ -505,6 +566,17 @@ watch(
                 <p class="text-sm text-kairos-muted contrato-qtd">
                   {{ ct.servicos.length }} {{ ct.servicos.length === 1 ? 'serviço' : 'serviços' }}
                 </p>
+                <button
+                  v-if="auth.podeEditar"
+                  type="button"
+                  class="botao-icone"
+                  :disabled="excluindo === `contrato-${ct.id}`"
+                  :aria-label="`Excluir contrato de ${moeda.format(ct.valor)}`"
+                  title="Excluir contrato"
+                  @click="excluirContrato(ct)"
+                >
+                  <Trash2 class="size-4" aria-hidden="true" />
+                </button>
               </div>
               <p v-if="erroStatus[ct.id]" role="alert" class="erro-campo">{{ erroStatus[ct.id] }}</p>
               <p v-for="s in sinaisDoContrato(ct.id)" :key="s.id" class="contrato-sinal" :class="{ forte: critico(s.tipo) }">
@@ -516,6 +588,17 @@ watch(
                   <span class="text-kairos-muted">{{ sv.categoria }}</span>
                   <span>{{ sv.nome }}</span>
                   <span v-if="sv.descricao" class="text-kairos-muted servico-desc">{{ sv.descricao }}</span>
+                  <button
+                    v-if="auth.podeEditar"
+                    type="button"
+                    class="botao-icone pequeno"
+                    :disabled="excluindo === `servico-${sv.id}`"
+                    :aria-label="`Remover serviço ${sv.nome}`"
+                    title="Remover serviço"
+                    @click="excluirServico(sv)"
+                  >
+                    <X class="size-3.5" aria-hidden="true" />
+                  </button>
                 </li>
               </ul>
 
@@ -801,7 +884,7 @@ watch(
 }
 .contrato-linha {
   display: grid;
-  grid-template-columns: 9rem 9rem minmax(0, 1fr) auto;
+  grid-template-columns: 9rem 9rem minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.5rem 1.25rem;
 }
@@ -814,6 +897,10 @@ watch(
   }
   .contrato-qtd {
     text-align: right;
+  }
+  .contrato-linha .botao-icone {
+    grid-column: 2;
+    justify-self: end;
   }
 }
 .contrato-sinal {
@@ -838,7 +925,33 @@ watch(
 .servicos li {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem 0.75rem;
+}
+/* Botão só com ícone (excluir contrato / remover serviço). 2.5rem = alvo de toque confortável. */
+.botao-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.25rem;
+  color: var(--muted);
+  transition: color 0.15s var(--ease-out), background-color 0.15s var(--ease-out);
+}
+.botao-icone.pequeno {
+  width: 2rem;
+  height: 2rem;
+}
+.botao-icone:hover:not(:disabled) {
+  color: var(--blush);
+  background: rgba(255, 255, 255, 0.04);
+}
+.botao-icone:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: -2px;
+}
+.botao-icone:disabled {
+  opacity: 0.4;
 }
 .form-linha {
   display: grid;
