@@ -7,6 +7,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 
@@ -28,6 +30,13 @@ public class Usuario {
 
     @Column ( nullable = false)
     private String senhaHash;
+
+    // Liga o login à pessoa da carteira: o usuário CONSULTOR "é" um Consultor.
+    // É assim que o envio de planilha sabe quem enviou (telemetria) sem perguntar.
+    // Pode ser null: um usuário CLIENTE não é consultor de ninguém.
+    @ManyToOne
+    @JoinColumn(name = "consultor_id")
+    private Consultor consultor;
 
     public int getId(){
         return id;
@@ -56,5 +65,11 @@ public class Usuario {
     public void setSenhaHash(String senhaHash){
         this.senhaHash = senhaHash;
     }
-}
 
+    public Consultor getConsultor(){
+        return consultor;
+    }
+    public void setConsultor(Consultor consultor){
+        this.consultor = consultor;
+    }
+}

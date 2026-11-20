@@ -44,6 +44,12 @@ kairos:
   # A pasta é relativa a onde o backend roda (backend/). No Windows, troque o comando por:
   #   KAIROS_PIPELINE_COMANDO=.venv\Scripts\python.exe main.py
   # Na Azure, o Python precisa estar instalado no mesmo servidor do backend.
+  # Primeiro usuário (CONSULTOR), criado só quando a tabela de usuários está vazia (config/UsuarioInicial.java).
+  # A senha não tem padrão: defina KAIROS_USUARIO_SENHA no backend/.env (mínimo 8 caracteres).
+  usuario-inicial:
+    email: ${KAIROS_USUARIO_EMAIL:consultor@kairos.local}
+    senha: ${KAIROS_USUARIO_SENHA:}
+    nome: ${KAIROS_USUARIO_NOME:Ana Ribeiro}
   pipeline:
     comando: ${KAIROS_PIPELINE_COMANDO:.venv/bin/python main.py}
     pasta: ${KAIROS_PIPELINE_PASTA:../data-python}

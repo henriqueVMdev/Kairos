@@ -8,6 +8,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -15,7 +16,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -23,21 +26,26 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) 
+    public SecurityFilterChain securityFilterChain(HttpSecurity http)
         throws Exception{
         return http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/auth/login", "/auth/cadastro")
-                .permitAll()
-                // TODO(provisório): libera toda a API sem login enquanto o JWT não está pronto.
-                // O frontend (Painel, Upload) e o script Python chamam /api/** sem token.
-                // Quando o login estiver funcionando, apague esta linha: tudo em /api/**
-                // volta a cair no anyRequest().authenticated() logo abaixo e passa a exigir o token.
+                // Login é a única rota da API aberta: é ela que entrega o token.
+                // Fica dentro de /api para o proxy do Vite (vite.config.js) e o api.js do front
+                // tratarem tudo pelo mesmo prefixo.
                 // "/error": quando a API responde 400 ou 404, o Spring repassa para a rota /error montar a resposta.
                 // Se /error exigir login, todo erro vira 401 e o frontend não vê a mensagem real.
-                // Esta parte pode ficar mesmo depois do JWT pronto.
-                .requestMatchers("/api/**", "/error")
+                .requestMatchers("/api/auth/login", "/error")
                 .permitAll()
+                // GET (consultar) = qualquer usuário logado, CONSULTOR ou CLIENTE.
+                .requestMatchers(HttpMethod.GET, "/api/**")
+                .authenticated()
+                // Todo o resto (POST, PUT, PATCH: criar, editar, enviar planilha, cadastrar usuário)
+                // só para CONSULTOR. O CLIENTE só consulta (PRODUCT.md).
+                // "SCOPE_CONSULTOR": o Spring lê o claim "scope" do token (UsuarioService.gerarToken)
+                // e transforma cada valor numa permissão com o prefixo SCOPE_.
+                .requestMatchers("/api/**")
+                .hasAuthority("SCOPE_CONSULTOR")
                 .anyRequest()
                 .authenticated()
             )
@@ -45,6 +53,9 @@ public class SecurityConfig {
             )
             .csrf(csrf -> csrf.disable()
             )
+            // Resource server: em toda requisição, lê o "Authorization: Bearer <token>",
+            // confere a assinatura com o JwtDecoder lá embaixo e descobre quem é o usuário.
+            // Sem token ou com token inválido/vencido -> 401. Token válido mas sem permissão -> 403.
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults())
             )
             .build();
@@ -67,13 +78,17 @@ public class SecurityConfig {
         // "Authorization: Bearer <token>". O .oauth2ResourceServer(jwt) lá em cima exige este bean;
         // sem ele o backend nem sobe ("required a bean of type JwtDecoder").
         // Ele usa a mesma SecretKey (HmacSHA256) que você criou acima.
-        //
-        // O que AINDA FALTA para o login funcionar (fica para você):
-        //   - um JwtEncoder (o par deste decoder) para GERAR o token;
-        //   - o endpoint /auth/login: confere a senha (UsuarioService.loginUsuario) e devolve o token;
-        //   - o endpoint /auth/cadastro.
         @Bean
         JwtDecoder jwtDecoder(SecretKey jwtSecretKey){
             return NimbusJwtDecoder.withSecretKey(jwtSecretKey).build();
         }
-}   
+
+        // JwtEncoder: o par do decoder. É quem GERA (assina) o token no login (UsuarioService.gerarToken).
+        // Mesma chave dos dois lados: o que o encoder assina, o decoder consegue conferir.
+        // Por isso o JWT_SECRET precisa ter pelo menos 32 caracteres (256 bits, exigência do HmacSHA256)
+        // e nunca pode ir para o GitHub: com ele, qualquer um fabricaria um token válido.
+        @Bean
+        JwtEncoder jwtEncoder(SecretKey jwtSecretKey){
+            return NimbusJwtEncoder.withSecretKey(jwtSecretKey).build();
+        }
+}
