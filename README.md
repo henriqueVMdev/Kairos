@@ -14,7 +14,7 @@ A empresa mantém a carteira comercial em planilhas Excel preenchidas à mão po
 | `/upload` | Envio da planilha (.xlsx, .xls, .csv), relatório de erros por célula, correção e histórico de envios |
 | `/clientes` e `/clientes/:id` | Lista com filtros e ficha do cliente: edição, contratos, serviços, sinais e exclusão |
 | `/inteligencia` | Todos os sinais gerados pela análise (anomalia, risco, oportunidade) e as previsões |
-| `/cenarios` | Simulação: "e se X% dos clientes C virassem B?", sem gravar nada |
+| `/cenarios` | Simulação: "e se X% dos clientes C virassem B?", trajetória de 6 meses e Monte Carlo com chance de bater a meta, sem gravar nada |
 | `/consultores` | Carteira de cada consultor e criação de acesso ao sistema |
 
 ## Stack
@@ -93,6 +93,7 @@ cd frontend && node scripts/check-validacao.mjs   # validação da planilha de e
 cd frontend && node scripts/check-cenarios.mjs    # contas da simulação de cenários
 cd data-python && .venv/bin/python teste_insights.py   # regras de insights
 cd data-python && .venv/bin/python teste_previsao.py   # previsões e escolha do método
+cd data-python && .venv/bin/python teste_monte_carlo.py   # simulações dos cenários
 ```
 
 ## Estrutura
