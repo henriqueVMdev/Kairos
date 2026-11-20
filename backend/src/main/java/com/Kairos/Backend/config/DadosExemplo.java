@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ import com.Kairos.Backend.service.PainelService;
 // faturamento, serviços) e foram escolhidos para que cada regra do pipeline em Python encontre um caso.
 @Component
 @ConditionalOnProperty(name = "kairos.dados-exemplo", havingValue = "true")
+@Order(1) // antes do HistoricoExemplo, que parte dos clientes criados aqui
 public class DadosExemplo implements CommandLineRunner {
 
     private final ConsultorRepository consultorRepository;
