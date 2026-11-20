@@ -20,6 +20,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.Kairos.Backend.repository.FotografiaRepository;
+import com.Kairos.Backend.service.FotografiaService;
 import com.jayway.jsonpath.JsonPath;
 
 // Fotografias diárias, histórico de demonstração e gravação de previsões.
@@ -56,26 +58,26 @@ class SerieTest {
         @Autowired MockMvc mvc;
 
         @Test
-        void vinteEQuatroMesesDeExemploMaisOMesAtualReal() throws Exception {
+        void vinteESeteMesesDeExemploMaisOMesAtualReal() throws Exception {
             String json = mvc.perform(get("/api/fotografias/mensal").header("Authorization", token(mvc, "ana@kairos.local", "senha-de-teste")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
             List<Map<String, Object>> receita = pontos(json, "carteira", "", "receita_ativa");
-            assertEquals(25, receita.size());
-            assertEquals(YearMonth.now().toString(), receita.get(24).get("mes"));
-            assertEquals(false, receita.get(24).get("exemplo"));                    // o mês atual é real
-            assertTrue(receita.subList(0, 24).stream().allMatch(p -> (Boolean) p.get("exemplo")));
-            // Cresce ~2% ao mês: 24 meses atrás, ~62% do valor de hoje (1,02^-24), com ruído e sazonalidade.
-            double razao = valor(receita.get(0)) / valor(receita.get(24));
-            assertTrue(razao > 0.5 && razao < 0.75, "razão " + razao);
+            assertEquals(28, receita.size());
+            assertEquals(YearMonth.now().toString(), receita.get(27).get("mes"));
+            assertEquals(false, receita.get(27).get("exemplo"));                    // o mês atual é real
+            assertTrue(receita.subList(0, 27).stream().allMatch(p -> (Boolean) p.get("exemplo")));
+            // Cresce ~2% ao mês: 27 meses atrás, ~59% do valor de hoje (1,02^-27), com ruído e sazonalidade.
+            double razao = valor(receita.get(0)) / valor(receita.get(27));
+            assertTrue(razao > 0.45 && razao < 0.72, "razão " + razao);
 
             // Um segmento com receita caiu nos últimos 4 meses: há 5 meses era bem maior que hoje.
             // Nos dados de exemplo, é Comércio (segundo em receita; Indústria é o primeiro).
             List<Map<String, Object>> comercio = pontos(json, "segmento", "Comércio", "receita_ativa");
-            assertTrue(valor(comercio.get(24)) > 0);
-            assertTrue(valor(comercio.get(19)) > valor(comercio.get(24)) * 1.1, "Comércio deveria estar em queda");
+            assertTrue(valor(comercio.get(27)) > 0);
+            assertTrue(valor(comercio.get(22)) > valor(comercio.get(27)) * 1.1, "Comércio deveria estar em queda");
             List<Map<String, Object>> industria = pontos(json, "segmento", "Indústria", "receita_ativa");
-            assertTrue(valor(industria.get(19)) < valor(industria.get(24)), "Indústria deveria estar crescendo");
+            assertTrue(valor(industria.get(22)) < valor(industria.get(27)), "Indústria deveria estar crescendo");
         }
     }
 
@@ -89,6 +91,26 @@ class SerieTest {
     @AutoConfigureMockMvc
     class FotografiaDoDia {
         @Autowired MockMvc mvc;
+        @Autowired FotografiaService fotografiaService;
+        @Autowired FotografiaRepository fotografiaRepository;
+
+        @Test
+        void regravacoesAoMesmoTempoNaoSeAtropelam() throws Exception {
+            // 8 threads regravando a fotografia de hoje ao mesmo tempo (ex.: alteração na tela + análise automática).
+            List<Thread> threads = new java.util.ArrayList<>();
+            List<Throwable> erros = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+            for (int i = 0; i < 8; i++) {
+                Thread t = new Thread(() -> {
+                    try { fotografiaService.registrarHoje(); } catch (Throwable e) { erros.add(e); }
+                });
+                threads.add(t);
+                t.start();
+            }
+            for (Thread t : threads) t.join();
+            assertTrue(erros.isEmpty(), "erros: " + erros);
+            long deHoje = fotografiaRepository.findAll().stream().filter(f -> f.getData().equals(java.time.LocalDate.now())).count();
+            assertEquals(fotografiaService.calcular(java.time.LocalDate.now()).size(), deHoje); // um jogo só, sem duplicar
+        }
 
         @Test
         void acompanhaAsAlteracoesEGuardaUmPontoPorMes() throws Exception {

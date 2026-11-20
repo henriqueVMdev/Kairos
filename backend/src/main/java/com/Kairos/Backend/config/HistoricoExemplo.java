@@ -21,17 +21,19 @@ import com.Kairos.Backend.repository.FotografiaRepository;
 import com.Kairos.Backend.service.FotografiaService;
 import com.Kairos.Backend.service.PainelService;
 
-// Histórico de DEMONSTRAÇÃO: 24 meses de fotografias inventadas, para os gráficos de linha e as
+// Histórico de DEMONSTRAÇÃO: 27 meses de fotografias inventadas, para os gráficos de linha e as
 // previsões terem o que mostrar enquanto o histórico real (uma fotografia por dia) ainda é curto.
 //
-// Só roda com kairos.dados-exemplo = true, só se os clientes de exemplo existem e só uma vez.
+// Só roda com kairos.dados-exemplo = true e se os clientes de exemplo existem. Se o histórico já existe
+// mas não chega até MESES atrás (foi criado em outro mês, ou com outro tamanho), ele é refeito.
 // Toda linha gravada aqui tem exemplo = true: as telas e o pipeline sabem que não é dado real.
 //
 // Como os números são inventados (de trás para frente, a partir da carteira de hoje):
 //   - tendência: a carteira cresce ~2% ao mês, então N meses atrás ela valia hoje / 1,02^N;
 //   - sazonalidade: dezembro e janeiro são mais fracos (festas e férias);
 //   - ruído: ±3% aleatório, para a curva não ficar artificialmente lisa;
-//   - um segmento caiu ~5% ao mês nos últimos 4 meses, para o sinal de tendência ter o que achar.
+//   - um segmento caiu ~10% ao mês nos últimos 4 meses, para o sinal de tendência ter o que achar
+//     (o sinal compara os últimos 3 meses com os 3 anteriores e só aparece a partir de 20% de diferença);
 //     É o SEGUNDO segmento em receita hoje (segmentoEmQueda): a carteira total continua crescendo,
 //     e a queda aparece num segmento que tem receita de verdade (queda sobre zero continuaria zero).
 // Random com semente fixa (42): a mesma "invenção" sempre que o banco é recriado.
@@ -42,10 +44,12 @@ public class HistoricoExemplo implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(HistoricoExemplo.class);
 
-    static final int MESES = 24;
+    // 27 = 24 meses para treinar o Holt-Winters (ele exige 2 ciclos de 12 meses) + 3 meses para o
+    // teste que compara os métodos de previsão (data-python/previsao.py).
+    static final int MESES = 27;
     static final double CRESCIMENTO_MENSAL = 0.02;
     static final int MESES_DE_QUEDA = 4;
-    static final double QUEDA_MENSAL = 0.05;
+    static final double QUEDA_MENSAL = 0.10;
 
     private final FotografiaRepository repository;
     private final ClienteRepository clienteRepository;
@@ -61,11 +65,16 @@ public class HistoricoExemplo implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (repository.existsByExemploTrue() || !clienteRepository.existsByEmailEndingWith(PainelService.DOMINIO_EXEMPLO)) {
+        YearMonth atual = YearMonth.now();
+        if (!clienteRepository.existsByEmailEndingWith(PainelService.DOMINIO_EXEMPLO)) {
             return;
         }
+        if (repository.existsByExemploTrueAndData(atual.minusMonths(MESES).atEndOfMonth())) {
+            return; // já está completo
+        }
+        repository.deleteByExemploTrue();
+        repository.flush(); // apaga antes de gravar (mesmo motivo do FotografiaService.registrarHoje)
         Random aleatorio = new Random(42);
-        YearMonth atual = YearMonth.now();
         Map<FotografiaService.Chave, Double> hoje = fotografiaService.calcular(LocalDate.now());
         String emQueda = segmentoEmQueda(hoje);
 
@@ -79,9 +88,12 @@ public class HistoricoExemplo implements CommandLineRunner {
                 double base = e.getValue();
                 double valor;
                 if (k.metrica().equals(Fotografia.NOVOS_CONTRATOS)) {
-                    // Novos contratos não "crescem" como estoque: oscilam em torno de 1/6 dos contratos ativos.
+                    // Novos contratos são uma CONTAGEM de eventos do mês: oscilam bem mais que um estoque.
+                    // Média em torno de 1/3 dos contratos ativos (acompanhando o crescimento da carteira),
+                    // e variação de ±√média, como em contagens do tipo "quantos chegaram no mês" (Poisson).
                     double ativos = hoje.getOrDefault(new FotografiaService.Chave(k.recorte(), k.chave(), Fotografia.CONTRATOS_ATIVOS), 0.0);
-                    valor = Math.max(ativos / 6, k.recorte().equals(Fotografia.CARTEIRA) ? 1 : 0) * sazonal * ruido(aleatorio);
+                    double media = Math.max(ativos / 3, k.recorte().equals(Fotografia.CARTEIRA) ? 1 : 0) * tendencia(k, m, emQueda) * sazonal;
+                    valor = media + aleatorio.nextGaussian() * Math.sqrt(media);
                 } else {
                     valor = base * tendencia(k, m, emQueda) * sazonal * ruido(aleatorio);
                 }

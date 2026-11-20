@@ -4,17 +4,26 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import com.Kairos.Backend.model.Fotografia;
 
 public interface FotografiaRepository extends JpaRepository<Fotografia, Integer> {
 
     // A fotografia do dia é substituída inteira: apaga a do dia e grava a nova.
-    void deleteByData(LocalDate data);
+    // Um DELETE só no banco (@Modifying + @Query), em vez do deleteBy... do Spring, que carrega
+    // cada linha e apaga uma por uma (e reclama se outra requisição apagou a linha antes).
+    @Modifying
+    @Query("delete from Fotografia f where f.data = :data")
+    int apagarDoDia(LocalDate data);
 
     // Todas, em ordem de data: o service agrupa em séries mensais.
     List<Fotografia> findAllByOrderByDataAsc();
 
-    // Já existe histórico de demonstração? (para não gerar duas vezes)
-    boolean existsByExemploTrue();
+    // O histórico de demonstração já chega até esta data? (HistoricoExemplo)
+    boolean existsByExemploTrueAndData(LocalDate data);
+
+    // Apaga o histórico de demonstração (para refazê-lo).
+    void deleteByExemploTrue();
 }

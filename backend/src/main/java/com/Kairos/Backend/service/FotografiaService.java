@@ -14,7 +14,9 @@ import java.util.stream.Collectors;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.Kairos.Backend.dto.SerieDTO;
 import com.Kairos.Backend.model.Cliente;
@@ -40,35 +42,38 @@ public class FotografiaService {
     private final FotografiaRepository repository;
     private final ClienteRepository clienteRepository;
     private final ContratoRepository contratoRepository;
+    private final TransactionTemplate transacao;
 
     public FotografiaService(FotografiaRepository repository, ClienteRepository clienteRepository,
-                             ContratoRepository contratoRepository) {
+                             ContratoRepository contratoRepository, PlatformTransactionManager transacoes) {
         this.repository = repository;
         this.clienteRepository = clienteRepository;
         this.contratoRepository = contratoRepository;
+        this.transacao = new TransactionTemplate(transacoes);
     }
 
     // ApplicationReadyEvent: o Spring avisa quando o backend terminou de subir (depois dos CommandLineRunner,
     // ou seja, depois dos dados de exemplo). Assim o dia de hoje sempre tem fotografia.
-    // @Transactional aqui também: chamar registrarHoje() de dentro da própria classe não passa pelo
-    // "proxy" do Spring, e a transação de lá não seria aberta.
     @EventListener(ApplicationReadyEvent.class)
-    @Transactional
     public void aoIniciar() {
         registrarHoje();
     }
 
-    // Apaga a fotografia de hoje e grava a nova, tudo numa transação.
-    @Transactional
-    public void registrarHoje() {
-        LocalDate hoje = LocalDate.now();
-        repository.deleteByData(hoje);
-        // flush = manda o DELETE para o banco AGORA. Sem isso o Hibernate faria os INSERTs antes
-        // do DELETE (é a ordem padrão dele) e a regra de linha única do dia recusaria a gravação.
-        repository.flush();
-        List<Fotografia> novas = new ArrayList<>();
-        calcular(hoje).forEach((k, valor) -> novas.add(new Fotografia(hoje, k.recorte(), k.chave(), k.metrica(), valor, false)));
-        repository.saveAll(novas);
+    // Apaga a fotografia de hoje e grava a nova.
+    //
+    // synchronized + transação DENTRO do método: duas chamadas ao mesmo tempo (uma alteração na tela
+    // e a análise automática em segundo plano, por exemplo) rodam uma depois da outra, e a segunda só
+    // começa depois que a primeira GRAVOU (commit). Com @Transactional no método, o commit aconteceria
+    // depois de sair do synchronized, e as duas ainda poderiam se atropelar.
+    // ponytail: trava só dentro desta instância do backend; com várias instâncias, usar trava no banco.
+    public synchronized void registrarHoje() {
+        transacao.executeWithoutResult(status -> {
+            LocalDate hoje = LocalDate.now();
+            repository.apagarDoDia(hoje);
+            List<Fotografia> novas = new ArrayList<>();
+            calcular(hoje).forEach((k, valor) -> novas.add(new Fotografia(hoje, k.recorte(), k.chave(), k.metrica(), valor, false)));
+            repository.saveAll(novas);
+        });
     }
 
     // Os números da carteira num dia, por recorte. Não grava nada: o HistoricoExemplo também usa
@@ -124,6 +129,7 @@ public class FotografiaService {
 
     // GET /api/fotografias/mensal: as fotografias viram séries com UM ponto por mês.
     // O ponto do mês é a ÚLTIMA fotografia daquele mês (como a carteira terminou o mês).
+    // Se o mês tem fotografia real e de exemplo, vale a real, mesmo que a de exemplo tenha data maior.
     // O mês atual entra com a fotografia mais recente, então ainda está "em andamento".
     @Transactional(readOnly = true)
     public List<SerieDTO> mensal() {
@@ -132,8 +138,12 @@ public class FotografiaService {
         Map<Chave, TreeMap<YearMonth, Fotografia>> series = new TreeMap<>(
             Comparator.comparing(Chave::recorte).thenComparing(Chave::chave).thenComparing(Chave::metrica));
         for (Fotografia f : repository.findAllByOrderByDataAsc()) {
-            series.computeIfAbsent(new Chave(f.getRecorte(), f.getChave(), f.getMetrica()), k -> new TreeMap<>())
-                  .put(YearMonth.from(f.getData()), f);
+            TreeMap<YearMonth, Fotografia> meses = series.computeIfAbsent(
+                new Chave(f.getRecorte(), f.getChave(), f.getMetrica()), k -> new TreeMap<>());
+            Fotografia jaNoMes = meses.get(YearMonth.from(f.getData()));
+            if (jaNoMes == null || jaNoMes.isExemplo() || !f.isExemplo()) {
+                meses.put(YearMonth.from(f.getData()), f);
+            }
         }
         return series.entrySet().stream()
             .map(e -> new SerieDTO(e.getKey().recorte(), e.getKey().chave(), e.getKey().metrica(),
