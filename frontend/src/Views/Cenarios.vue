@@ -289,8 +289,9 @@ const controles = computed(() => {
 }
 .aviso {
   padding: 0.75rem 1rem;
-  border-left: 2px solid var(--blush);
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(254, 200, 200, 0.35);
+  border-radius: 0.25rem;
+  background: rgba(254, 200, 200, 0.04);
   font-size: 0.875rem;
   color: var(--muted);
 }
