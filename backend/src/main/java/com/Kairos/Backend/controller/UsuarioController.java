@@ -9,7 +9,7 @@ import com.Kairos.Backend.service.UsuarioService;
 @RequestMapping("/")
 public class UsuarioController {
     private final UsuarioService service;
-    public UsuarioControler(UsuarioService service){
+    public UsuarioController(UsuarioService service){
         this.service=service;
     }
 

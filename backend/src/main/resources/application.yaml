@@ -2,8 +2,55 @@ spring:
   application:
     name: Backend
   config:
+    # Lê o arquivo backend/.env (se existir) como se fosse um .properties.
+    # É ali que ficam os segredos: JWT_SECRET, DB_URL, DB_USER e DB_PASSWORD.
     import: "optional:file:.env[.properties]"
+
+  # Banco de dados.
+  # ${VARIAVEL:padrao} = usa a variável do .env; se ela não existir, usa o valor depois dos dois-pontos.
+  # Produção (Azure): no .env, coloque
+  #   DB_URL=jdbc:postgresql://SEU-SERVIDOR.postgres.database.azure.com:5432/kairos?sslmode=require
+  #   DB_USER=...
+  #   DB_PASSWORD=...
+  # Sem DB_URL, o projeto usa um H2 salvo no arquivo backend/data/kairos (só para desenvolver).
+  # MODE=PostgreSQL faz o H2 imitar o PostgreSQL, para o SQL gerado ser o mesmo nos dois.
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/kairos;MODE=PostgreSQL}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+
+  jpa:
+    hibernate:
+      # "update" cria e altera as tabelas a partir das classes @Entity, sem apagar dados.
+      # Bom para o projeto agora; em produção madura se usa migração (Flyway).
+      ddl-auto: update
+    # Fecha a conexão com o banco ao fim do service, não da requisição inteira.
+    open-in-view: false
+
+  docker:
+    compose:
+      # A dependência spring-boot-docker-compose está no pom, mas o projeto não tem compose.yaml.
+      # Desligado para o backend não falhar ao subir procurando o arquivo.
+      enabled: false
+
 jwt:
   secret: ${JWT_SECRET}
 
+kairos:
+  # Popula clientes, contratos e serviços de exemplo quando o banco está vazio.
+  # Para desligar: KAIROS_DADOS_EXEMPLO=false no .env.
+  dados-exemplo: ${KAIROS_DADOS_EXEMPLO:true}
+  # Pipeline de insights em Python, chamado pelo botão "Recalcular sinais" (POST /api/insights/recalcular).
+  # A pasta é relativa a onde o backend roda (backend/). No Windows, troque o comando por:
+  #   KAIROS_PIPELINE_COMANDO=.venv\Scripts\python.exe main.py
+  # Na Azure, o Python precisa estar instalado no mesmo servidor do backend.
+  pipeline:
+    comando: ${KAIROS_PIPELINE_COMANDO:.venv/bin/python main.py}
+    pasta: ${KAIROS_PIPELINE_PASTA:../data-python}
 
+server:
+  error:
+    # Mostra a mensagem do erro ("Cliente 9 não encontrado.") para o frontend exibir,
+    # mas NUNCA o stack trace: ele revela detalhes internos do servidor para quem chama a API.
+    include-message: always
+    include-stacktrace: never
