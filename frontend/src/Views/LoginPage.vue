@@ -1,30 +1,31 @@
 <!--
 THESIS: O acesso ao Kairos acontece no limiar entre sinal e decisão; recusa o cartão de login genérico isolado.
 OWN-WORLD: Preto profundo, branco aquecido, linhas técnicas finas, dados monocromáticos e um único sinal rosado.
-STORY: A pessoa reconhece o Kairos, informa as credenciais e entende que a autenticação ainda é demonstrativa.
+STORY: A pessoa reconhece o Kairos, informa as credenciais e entra no painel.
 FIRST VIEWPORT: Um frame 46/54 ocupa a tela; campo de sinais e mensagem à esquerda, marca e formulário centrado à direita.
 FORM: Split Signal, 1º de três estudos; composição A aprovada pelo usuário; staging e seed: reference-pinned.
 -->
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import KairosMark from '../Components/KairosMark.vue'
 import { useAuthStore } from '../Stores/authStore.js'
 import WebThreads from '../Components/WebThreads.vue'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const submitState = ref('idle')
-const statusMessage = ref('')
+// Chegou aqui porque o token venceu (api.js manda para /login?expirou=1).
+const statusMessage = ref(route.query.expirou ? 'Sua sessão expirou. Entre de novo para continuar.' : '')
 const reduceMotion = ref(true)
 const emailInput = ref(null)
 const passwordInput = ref(null)
 const errors = reactive({ email: '', password: '' })
 
-let submitTimer
 let motionQuery
 let previousTitle = ''
 
@@ -51,7 +52,7 @@ function onPasswordInput() {
   if (errors.password) validatePassword()
 }
 
-function submitLogin() {
+async function submitLogin() {
   statusMessage.value = ''
   const isEmailValid = validateEmail()
   const isPasswordValid = validatePassword()
@@ -65,18 +66,25 @@ function submitLogin() {
   }
 
   submitState.value = 'submitting'
-  window.clearTimeout(submitTimer)
-  submitTimer = window.setTimeout(() => {
+  try {
+    // POST /api/auth/login. Senha errada = erro com a mensagem do backend.
+    await auth.login(email.value.trim(), password.value)
+    // Volta para a tela que a pessoa tentou abrir antes do login (router/index.js), ou o painel.
+    // Só aceita caminho interno ("/..."), nunca um endereço de outro site.
+    const volta = String(route.query.volta || '')
+    router.push(volta.startsWith('/') && !volta.startsWith('//') ? volta : '/painel')
+  } catch (erro) {
+    statusMessage.value = erro.message
+    password.value = ''
+    nextTick(() => passwordInput.value?.focus())
+  } finally {
     submitState.value = 'idle'
-    // Acesso demonstrativo: qualquer e-mail e senha válidos entram.
-    // TODO: quando o /auth/login do backend existir, chamar a API aqui e guardar o token.
-    auth.login(email.value.trim(), password.value)
-    router.push('/painel')
-  }, reduceMotion.value ? 0 : 700)
+  }
 }
 
 function announcePendingFlow(flow) {
-  statusMessage.value = `${flow} estará disponível quando o backend de autenticação estiver conectado.`
+  // Contas são criadas por um consultor (POST /api/auth/cadastro), não pela própria pessoa.
+  statusMessage.value = `${flow} é feita por um consultor do Kairos. Fale com o responsável pela sua conta.`
 }
 
 function syncMotionPreference(event) {
@@ -92,7 +100,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  window.clearTimeout(submitTimer)
   motionQuery?.removeEventListener('change', syncMotionPreference)
   document.title = previousTitle
 })
