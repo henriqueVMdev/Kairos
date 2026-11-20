@@ -4,10 +4,34 @@ import { RouterLink } from 'vue-router'
 import { Upload as UploadIcon, RotateCw } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
 import GraficoXY from '../Components/GraficoXY.vue'
+import GraficoLinha from '../Components/GraficoLinha.vue'
 import { usePainelStore } from '../Stores/painelStore.js'
+import { useSeriesStore } from '../Stores/seriesStore.js'
+import { nomeMes, ultimoMesExemplo } from '../lib/series.js'
 
 const store = usePainelStore()
-onMounted(() => store.carregar())
+const seriesStore = useSeriesStore()
+onMounted(() => {
+  store.carregar()
+  seriesStore.carregar({ forcar: true }) // a carteira pode ter mudado desde a última visita
+})
+
+// ---------- Receita mensal: histórico e previsão ----------
+const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 })
+const receita = computed(() => seriesStore.serie({ recorte: 'carteira', metrica: 'receita_ativa' }))
+const receitaPrincipal = computed(() => receita.value?.metodos[0] ?? null)
+const receitaResumo = computed(() => {
+  const r = receita.value
+  if (!r?.historico.length) return null
+  const atual = r.historico.at(-1).valor
+  const fim = receitaPrincipal.value?.pontos.at(-1)
+  return {
+    atual,
+    fim,
+    variacao: fim && atual ? Math.round((fim.valor / atual - 1) * 100) : null,
+    exemploAte: ultimoMesExemplo(r.historico),
+  }
+})
 
 const d = computed(() => store.dados)
 
@@ -154,6 +178,42 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
 
       <!-- Bento -->
       <div v-else class="bento mt-6" :aria-busy="store.carregando && !d">
+        <!-- Receita mensal: histórico e previsão -->
+        <section v-if="receita?.historico.length" class="modulo m-receita" aria-labelledby="t-receita">
+          <header class="modulo-topo">
+            <h2 id="t-receita">Receita mensal: histórico e previsão</h2>
+            <p v-if="receitaResumo" class="text-sm text-kairos-muted">
+              <span class="valor-topo text-kairos-white">{{ moeda.format(receitaResumo.atual) }}</span>
+              <template v-if="receitaResumo.fim">
+                <span class="mx-2" aria-hidden="true">→</span>
+                <span class="mono text-kairos-white">{{ moeda.format(receitaResumo.fim.valor) }}</span>
+                em {{ nomeMes(receitaResumo.fim.mes) }}
+                <span class="mono" :class="receitaResumo.variacao < 0 ? 'text-kairos-blush' : ''">
+                  ({{ receitaResumo.variacao > 0 ? '+' : '' }}{{ receitaResumo.variacao }}%)
+                </span>
+              </template>
+            </p>
+          </header>
+          <GraficoLinha
+            titulo="Receita mensal em contratos ativos: histórico e previsão de 6 meses"
+            :linhas="[{ nome: 'Receita mensal', ...receita }]"
+            :formatar-valor="(v) => moeda.format(v)"
+            :formatar-eixo="(v) => moedaCurta.format(v)"
+            :altura="260"
+          />
+          <p class="mt-3 text-sm text-kairos-muted text-pretty">
+            <template v-if="receitaPrincipal">
+              Previsão por {{ receitaPrincipal.nome }}, o método que menos errou no teste com os últimos 3 meses
+              ({{ receitaPrincipal.erro?.toLocaleString('pt-BR') ?? '—' }}% de erro). A área sombreada é onde a receita fica em 80% dos casos.
+            </template>
+            <template v-else>
+              A previsão aparece com pelo menos 6 meses de histórico (hoje: {{ receita.historico.length }}).
+            </template>
+            <template v-if="receitaResumo?.exemploAte"> Até {{ nomeMes(receitaResumo.exemploAte) }}, o histórico é de demonstração.</template>
+            <RouterLink to="/inteligencia" class="link-acao ml-1">Ver todas as previsões</RouterLink>
+          </p>
+        </section>
+
         <!-- Insights -->
         <section class="modulo m-insights" aria-labelledby="t-insights">
           <header class="modulo-topo">
@@ -418,6 +478,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
   padding: 1.5rem;
   background: var(--black-soft);
 }
+.m-receita { grid-column: span 12; }
 .m-insights { grid-column: span 7; grid-row: span 2; }
 .m-niveis,
 .m-faturamento { grid-column: span 5; }
