@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ConsultorRepository extends JpaRepository<Consultor, Integer> {
 
     // findFirstBy...OrderByIdAsc -> o consultor de menor id (o primeiro cadastrado).
-    // TODO: quando o login (JWT) estiver pronto, trocar pelo consultor do usuário logado.
+    // Reserva do envio de planilha: usado só quando o usuário logado não está ligado a um consultor.
     Optional<Consultor> findFirstByOrderByIdAsc();
 
     // "Consultor responsável" da planilha: acha pelo nome, sem diferenciar maiúsculas.

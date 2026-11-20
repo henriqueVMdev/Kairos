@@ -20,7 +20,7 @@ import com.Kairos.Backend.service.InsightService;
 
 
 @RestController 
-// Todas as rotas da API ficam em /api/... (é o caminho liberado provisoriamente no SecurityConfig).
+// Todas as rotas da API ficam em /api/... (exigem login; regras de acesso no SecurityConfig).
 @RequestMapping("/api/insights")
 public class InsightController {
 

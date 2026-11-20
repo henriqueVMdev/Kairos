@@ -25,7 +25,7 @@ import com.Kairos.Backend.service.ContratoService;
 import com.Kairos.Backend.service.PainelService;
 
 @RestController
-// Todas as rotas da API ficam em /api/... (é o caminho liberado provisoriamente no SecurityConfig).
+// Todas as rotas da API ficam em /api/... (exigem login; regras de acesso no SecurityConfig).
 @RequestMapping("/api/clientes")        //controller e quem e recebe as requisições HTTP (JSON, URL, Verbo) repassa para o service
 
 public class ClienteController {

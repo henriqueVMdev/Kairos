@@ -16,7 +16,7 @@ import com.Kairos.Backend.service.ServicoService;
 
 
 @RestController 
-// Todas as rotas da API ficam em /api/... (é o caminho liberado provisoriamente no SecurityConfig).
+// Todas as rotas da API ficam em /api/... (exigem login; regras de acesso no SecurityConfig).
 @RequestMapping("/api/servicos")
 public class ServicoController {
 

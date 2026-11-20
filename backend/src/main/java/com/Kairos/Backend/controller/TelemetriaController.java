@@ -17,7 +17,7 @@ import com.Kairos.Backend.service.TelemetriaService;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController 
-// Todas as rotas da API ficam em /api/... (é o caminho liberado provisoriamente no SecurityConfig).
+// Todas as rotas da API ficam em /api/... (exigem login; regras de acesso no SecurityConfig).
 @RequestMapping("/api/telemetria")
 public class TelemetriaController {
     
