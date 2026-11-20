@@ -88,3 +88,12 @@ export function simular(base, premissas) {
     quantidades: { cParaB, bParaA, pendentes: fechados, ativar: novos, perda: perdidos },
   }
 }
+
+// Trajetória de 6 meses COM o cenário, sem sorteio (a linha que atualiza na hora na tela).
+// base: os valores previstos sem mudanças (previsão principal), mês a mês.
+// O efeito do cenário entra aos poucos e por igual: no mês h de n, h/n do efeito total.
+// É a média do que o Monte Carlo sorteia (cada evento num mês qualquer, todos com a mesma chance).
+export function trajetoria(base, variacao) {
+  const n = base.length
+  return base.map((valor, i) => Math.max(0, valor + (variacao * (i + 1)) / n))
+}

@@ -1,13 +1,18 @@
 <script setup>
 import { computed, onMounted } from 'vue'
-import { RotateCw } from 'lucide-vue-next'
+import { RotateCw, LoaderCircle, Shuffle } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
+import GraficoCenario from '../Components/GraficoCenario.vue'
 import { useCenariosStore } from '../Stores/cenariosStore.js'
-import { NIVEIS } from '../lib/cenarios.js'
+import { useSeriesStore } from '../Stores/seriesStore.js'
+import { NIVEIS, trajetoria } from '../lib/cenarios.js'
+import { nomeMes } from '../lib/series.js'
 
 const store = useCenariosStore()
+const seriesStore = useSeriesStore()
 onMounted(() => {
   if (!store.carregado) store.carregar()
+  seriesStore.carregar({ forcar: true })
 })
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -19,6 +24,43 @@ const b = computed(() => store.base)
 const r = computed(() => store.resultado)
 const variacaoPct = computed(() =>
   b.value?.ativos.valor ? Math.round((r.value.variacao / b.value.ativos.valor) * 100) : null
+)
+
+// ---------- Próximos 6 meses ----------
+const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 })
+const pct = (fracao) => `${Math.round(fracao * 100)}%`
+
+// "2026-11" + 2 -> "2027-01"
+function somarMeses(mes, n) {
+  const [ano, m] = mes.split('-').map(Number)
+  const total = ano * 12 + (m - 1) + n
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`
+}
+
+// Série de receita do recorte escolhido (carteira toda ou um segmento) e a previsão principal dela.
+const serieBase = computed(() =>
+  seriesStore.serie({ recorte: store.segmento ? 'segmento' : 'carteira', chave: store.segmento, metrica: 'receita_ativa' })
+)
+const historico = computed(() => serieBase.value?.historico.slice(-12) ?? [])
+const principal = computed(() => serieBase.value?.metodos[0] ?? null)
+const meses = computed(() => {
+  if (principal.value) return principal.value.pontos.map((p) => p.mes)
+  const ultimo = historico.value.at(-1)?.mes
+  return ultimo ? Array.from({ length: 6 }, (_, i) => somarMeses(ultimo, i + 1)) : []
+})
+// Sem previsão (histórico curto): "sem mudanças" é a receita de hoje parada.
+const semMudancas = computed(() =>
+  principal.value ? principal.value.pontos.map((p) => p.valor) : meses.value.map(() => historico.value.at(-1)?.valor ?? 0)
+)
+const comCenario = computed(() => (r.value ? trajetoria(semMudancas.value, r.value.variacao) : semMudancas.value))
+
+const mc = computed(() => store.simulacao.resultado)
+// O leque só aparece se for destas premissas (desatualizado = some do gráfico, para não contradizer
+// a linha do cenário) e dos mesmos meses do gráfico (trocar o recorte muda a série).
+const leque = computed(() =>
+  mc.value && !store.simulacaoDesatualizada && mc.value.meses.join() === meses.value.join()
+    ? { p10: mc.value.p10, p50: mc.value.p50, p90: mc.value.p90 }
+    : null
 )
 
 // Um controle por premissa. "sobre" diz a quantos itens de hoje a % se aplica, para o arredondamento ficar visível.
@@ -43,7 +85,7 @@ const controles = computed(() => {
         <div>
           <h1 class="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1] font-medium tracking-[-0.035em]">Cenários</h1>
           <p class="mt-2 max-w-[64ch] text-kairos-muted text-pretty">
-            E se parte da carteira mudasse? Mexa nas premissas e veja o efeito no valor em contratos ativos.
+            E se parte da carteira mudasse? Mexa nas premissas e veja o efeito na receita mensal em contratos ativos.
           </p>
         </div>
         <label v-if="store.carregado" class="w-full sm:w-56">
@@ -119,7 +161,7 @@ const controles = computed(() => {
           <h2 id="t-resultado" class="sr-only">Resultado da simulação</h2>
           <template v-if="b">
             <div class="painel destaque">
-              <p class="text-sm text-kairos-muted">Valor em contratos ativos</p>
+              <p class="text-sm text-kairos-muted">Receita mensal em contratos ativos</p>
               <div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <p class="mono text-kairos-muted line-through decoration-1">{{ moeda.format(b.ativos.valor) }}</p>
                 <p class="mono text-[clamp(1.75rem,3.5vw,2.5rem)] leading-none text-kairos-white">{{ moeda.format(r.ativos.valor) }}</p>
@@ -129,6 +171,62 @@ const controles = computed(() => {
                 <template v-if="variacaoPct !== null"> ({{ variacaoPct > 0 ? '+' : '' }}{{ variacaoPct }}%)</template>
                 · contratos ativos <span class="mono">{{ b.ativos.quantidade }} → {{ r.ativos.quantidade }}</span>
               </p>
+            </div>
+
+            <div v-if="historico.length" class="painel">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 class="text-sm font-medium">Próximos 6 meses</h3>
+                <p v-if="principal" class="text-[0.8rem] text-kairos-muted">base: previsão por {{ principal.nome }}</p>
+              </div>
+              <GraficoCenario
+                class="mt-3"
+                titulo="Receita mensal nos próximos 6 meses: sem mudanças, com o cenário e o leque das simulações"
+                :historico="historico"
+                :meses="meses"
+                :sem-mudancas="semMudancas"
+                :com-cenario="comCenario"
+                :leque="leque"
+                :meta="store.meta || null"
+                :formatar-valor="(v) => moeda.format(v)"
+                :formatar-eixo="(v) => moedaCurta.format(v)"
+              />
+
+              <!-- Monte Carlo -->
+              <div class="monte-carlo mt-4">
+                <label class="w-full sm:w-52">
+                  <span class="rotulo">Meta de receita mensal (opcional)</span>
+                  <input v-model.number="store.meta" type="number" min="0" step="1000" class="campo" placeholder="ex.: 100000" />
+                </label>
+                <button type="button" class="botao-secundario" :disabled="store.simulacao.estado === 'rodando'" @click="store.simularIncerteza()">
+                  <LoaderCircle v-if="store.simulacao.estado === 'rodando'" class="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  <Shuffle v-else class="size-4" aria-hidden="true" />
+                  {{ store.simulacao.estado === 'rodando' ? 'Simulando…' : 'Simular incerteza' }}
+                </button>
+              </div>
+              <p class="mt-2 text-[0.8rem] text-kairos-muted text-pretty">
+                Simular incerteza sorteia 2.000 futuros: cada evento acontece ou não com a chance escolhida, num mês sorteado,
+                e a previsão base pode errar para cima ou para baixo como errou no passado.
+              </p>
+
+              <p v-if="store.simulacao.estado === 'erro'" role="alert" class="mt-3 text-sm text-kairos-blush">{{ store.simulacao.mensagem }}</p>
+              <div v-else-if="mc" class="mt-3 grid gap-1 text-sm" :class="{ 'opacity-50': store.simulacaoDesatualizada }">
+                <p v-if="store.simulacaoDesatualizada" class="text-kairos-blush">
+                  As premissas mudaram depois desta simulação. Clique em Simular incerteza de novo.
+                </p>
+                <p class="text-kairos-muted">
+                  Em 80% das {{ mc.simulacoes.toLocaleString('pt-BR') }} simulações, a receita em {{ nomeMes(mc.meses.at(-1)) }} fica entre
+                  <span class="mono text-kairos-white">{{ moeda.format(mc.p10.at(-1)) }}</span> e
+                  <span class="mono text-kairos-white">{{ moeda.format(mc.p90.at(-1)) }}</span>
+                  (mediana <span class="mono text-kairos-white">{{ moeda.format(mc.p50.at(-1)) }}</span>).
+                </p>
+                <p class="text-kairos-muted">
+                  Chance de terminar acima da receita de hoje: <span class="mono text-kairos-white">{{ pct(mc.chanceAcimaDeHoje) }}</span>.
+                  <template v-if="mc.chanceMeta != null">
+                    Chance de atingir a meta de {{ moeda.format(mc.meta) }} em {{ nomeMes(mc.meses.at(-1)) }}:
+                    <span class="mono" :class="mc.chanceMeta < 0.5 ? 'text-kairos-blush' : 'text-kairos-white'">{{ pct(mc.chanceMeta) }}</span>.
+                  </template>
+                </p>
+              </div>
             </div>
 
             <div class="painel">
@@ -219,6 +317,12 @@ const controles = computed(() => {
 }
 .destaque {
   padding-block: 1.5rem;
+}
+.monte-carlo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
 }
 .controle {
   display: grid;

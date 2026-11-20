@@ -15,6 +15,9 @@ export const useCenariosStore = defineStore('cenarios', {
     erro: '',
     segmento: '', // '' = carteira toda
     premissas: { ...PREMISSAS_PADRAO },
+    meta: null, // receita mensal desejada (opcional), em R$
+    // Monte Carlo (POST /api/cenarios/monte-carlo). chave = as premissas usadas, para saber se ficou velho.
+    simulacao: { estado: 'parado', resultado: null, chave: '', mensagem: '' }, // estado: parado | rodando | pronto | erro
   }),
 
   getters: {
@@ -26,6 +29,12 @@ export const useCenariosStore = defineStore('cenarios', {
       if (!this.carregado) return null
       const clientes = state.segmento ? state.clientes.filter((c) => c.segmento === state.segmento) : state.clientes
       return montarBase(clientes, state.contratos)
+    },
+
+    // Tudo o que muda o resultado do Monte Carlo, num texto só: se mudar, a simulação ficou velha.
+    chaveSimulacao: (state) => JSON.stringify([state.premissas, state.segmento, state.meta]),
+    simulacaoDesatualizada() {
+      return this.simulacao.estado === 'pronto' && this.simulacao.chave !== this.chaveSimulacao
     },
 
     // O "depois". Os controles trabalham em % (0 a 100); a conta, em fração (0 a 1).
@@ -49,6 +58,22 @@ export const useCenariosStore = defineStore('cenarios', {
         this.erro = e.message
       } finally {
         this.carregando = false
+      }
+    },
+
+    // O Python sorteia 2.000 futuros com estas premissas (pode levar alguns segundos).
+    async simularIncerteza() {
+      const chave = this.chaveSimulacao
+      this.simulacao = { ...this.simulacao, estado: 'rodando', mensagem: '' }
+      try {
+        const premissas = Object.fromEntries(Object.entries(this.premissas).map(([k, pct]) => [k, pct / 100]))
+        const resultado = await api('/cenarios/monte-carlo', {
+          method: 'POST',
+          body: { premissas, segmento: this.segmento, meta: this.meta || null },
+        })
+        this.simulacao = { estado: 'pronto', resultado, chave, mensagem: '' }
+      } catch (e) {
+        this.simulacao = { estado: 'erro', resultado: null, chave: '', mensagem: e.message }
       }
     },
 

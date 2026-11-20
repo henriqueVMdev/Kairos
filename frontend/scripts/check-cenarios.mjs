@@ -1,7 +1,7 @@
 // Confere as contas da simulação de cenários (src/lib/cenarios.js):
 //   node scripts/check-cenarios.mjs   (imprime "ok" se tudo passar)
 import assert from 'node:assert'
-import { montarBase, simular } from '../src/lib/cenarios.js'
+import { montarBase, simular, trajetoria } from '../src/lib/cenarios.js'
 
 // Carteira pequena, fácil de conferir de cabeça.
 const clientes = [
@@ -52,5 +52,9 @@ assert.strictEqual(simular(base, { perda: 0.1 }).variacao, 0)
 
 // Perda total não deixa valor negativo.
 assert.strictEqual(simular(base, { perda: 1 }).ativos.valor, 0)
+
+// Trajetória: o efeito entra aos poucos (1/3, 2/3, 3/3 em 3 meses) e nunca fica negativa.
+assert.deepStrictEqual(trajetoria([100, 100, 100], 30), [110, 120, 130])
+assert.deepStrictEqual(trajetoria([10, 10], -40), [0, 0])
 
 console.log('ok')
