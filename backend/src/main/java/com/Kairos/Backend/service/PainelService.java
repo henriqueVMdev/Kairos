@@ -72,7 +72,7 @@ public class PainelService {
             porCategoria(servicos),
             resumoInsights(insights),
             telemetriaRepository.findTop5ByOrderByIdDesc().stream()
-                .map(t -> new PainelDTO.Envio(t.getNomeArquivo(), t.getDataUpload(), t.getRegistrosProcessados(), t.getStatus()))
+                .map(PainelDTO.Envio::de)
                 .toList(),
             resumos(clientes, contratos, insights).stream().limit(10).toList()   // só os 10 maiores no painel
         );

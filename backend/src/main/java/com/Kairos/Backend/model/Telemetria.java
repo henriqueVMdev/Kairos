@@ -72,5 +72,12 @@ public class Telemetria {
     public void setConsultor(Consultor consultor){
         this.consultor = consultor;
     }
+
+    // Leitura do consultor para o histórico de envios (PainelDTO.Envio.de).
+    // Sem "get" no nome de propósito, como o Cliente.valorComparavel(): o Jackson só vira em JSON
+    // métodos getX(), então o consultor continua fora do JSON da entidade.
+    public Consultor consultor(){
+        return consultor;
+    }
     
 }

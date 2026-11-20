@@ -48,8 +48,14 @@ public record PainelDTO(
     // Bloco "Insights": contagem por tipo + os mais recentes.
     public record Insights(Map<String, Long> porTipo, List<InsightDTO> recentes) {}
 
-    // Bloco "Últimos envios" (vem da tabela Telemetria).
-    public record Envio(String nomeArquivo, LocalDateTime data, int registros, String status) {}
+    // Bloco "Últimos envios" (vem da tabela Telemetria). Também é o formato do histórico
+    // completo da tela de envio (GET /api/telemetria). consultor = quem enviou (o usuário logado).
+    public record Envio(int id, String nomeArquivo, LocalDateTime data, int registros, String status, String consultor) {
+        public static Envio de(com.Kairos.Backend.model.Telemetria t) {
+            return new Envio(t.getId(), t.getNomeArquivo(), t.getDataUpload(), t.getRegistrosProcessados(), t.getStatus(),
+                t.consultor() == null ? null : t.consultor().getNome());
+        }
+    }
 
     // Tabela "Maiores clientes".
     public record ClienteResumo(

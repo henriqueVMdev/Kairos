@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.Kairos.Backend.dto.PainelDTO;
 import com.Kairos.Backend.model.Telemetria;
 import com.Kairos.Backend.service.TelemetriaService;
 
@@ -31,9 +32,11 @@ public class TelemetriaController {
     }
 
     // Antes era @GetMapping("/{}"): "{}" não é um caminho válido. Sem caminho, a lista responde na raiz do controller (GET /api/...).
+    // GET /api/telemetria -> histórico de envios da tela /upload, mais recente primeiro.
+    // Antes devolvia a entidade Telemetria direto, sem ordem e sem dizer quem enviou.
     @GetMapping
-    public List<Telemetria> listarTelemetria(){
-        return service.buscaTelemetria();
+    public List<PainelDTO.Envio> listarTelemetria(){
+        return service.historico();
     }
 
     // Antes era @PostMapping("/{id}"): na criação ainda não existe id (o banco gera). O POST vai na raiz do controller.
