@@ -1,1 +1,8 @@
 node_modules
+
+# segredos do pipeline Python (URL da API, etc.)
+data-python/.env
+
+# ambiente virtual do Python
+data-python/.venv/
+__pycache__/
