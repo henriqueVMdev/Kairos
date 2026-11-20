@@ -14,12 +14,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.Kairos.Backend.dto.ClienteAnaliseDTO;
 import com.Kairos.Backend.dto.ClienteDetalheDTO;
 import com.Kairos.Backend.dto.ContratoDTO;
 import com.Kairos.Backend.dto.FormulariosDTO;
 import com.Kairos.Backend.dto.LoteClientesDTO;
 import com.Kairos.Backend.dto.PainelDTO;
 import com.Kairos.Backend.model.Cliente;
+import com.Kairos.Backend.service.ClienteAnaliseService;
 import com.Kairos.Backend.service.ClienteService;
 import com.Kairos.Backend.service.ContratoService;
 import com.Kairos.Backend.service.InsightService;
@@ -35,13 +37,15 @@ public class ClienteController {
     private final PainelService painelService;
     private final ContratoService contratoService;
     private final InsightService insightService;
+    private final ClienteAnaliseService analiseService;
 
         public ClienteController(ClienteService service, PainelService painelService, ContratoService contratoService,
-                                 InsightService insightService){
+                                 InsightService insightService, ClienteAnaliseService analiseService){
             this.service = service;
             this.painelService = painelService;
             this.contratoService = contratoService;
             this.insightService = insightService;
+            this.analiseService = analiseService;
         }
     @GetMapping ("/{id}")
     public Cliente buscarId(@PathVariable int id) {
@@ -81,6 +85,12 @@ public class ClienteController {
     }
 
     // GET /api/clientes/{id}/detalhe -> tela /clientes/:id
+    // GET /api/clientes/{id}/analise -> o negócio do cliente: resumo, pares, mapa de serviços e evolução.
+    @GetMapping("/{id}/analise")
+    public ClienteAnaliseDTO analise(@PathVariable int id){
+        return analiseService.analisar(id);
+    }
+
     @GetMapping("/{id}/detalhe")
     public ClienteDetalheDTO detalhe(@PathVariable int id){
         return service.detalhe(id);
