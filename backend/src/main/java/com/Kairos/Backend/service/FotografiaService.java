@@ -1,0 +1,145 @@
+package com.Kairos.Backend.service;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.Kairos.Backend.dto.SerieDTO;
+import com.Kairos.Backend.model.Cliente;
+import com.Kairos.Backend.model.Contrato;
+import com.Kairos.Backend.model.Fotografia;
+import com.Kairos.Backend.repository.ClienteRepository;
+import com.Kairos.Backend.repository.ContratoRepository;
+import com.Kairos.Backend.repository.FotografiaRepository;
+
+// Tira a "fotografia" diária da carteira (ver model/Fotografia) e monta as séries mensais.
+//
+// Quando a fotografia é tirada:
+//   - quando o backend sobe (aoIniciar, logo abaixo);
+//   - depois de qualquer alteração em clientes ou contratos (config/FotografiaAutomatica).
+// Uma por dia: a do dia é sempre substituída pela mais recente.
+@Service
+public class FotografiaService {
+
+    // Identifica uma série: recorte + chave + métrica. record = classe só de dados, com equals/hashCode prontos,
+    // então serve como chave de Map.
+    public record Chave(String recorte, String chave, String metrica) {}
+
+    private final FotografiaRepository repository;
+    private final ClienteRepository clienteRepository;
+    private final ContratoRepository contratoRepository;
+
+    public FotografiaService(FotografiaRepository repository, ClienteRepository clienteRepository,
+                             ContratoRepository contratoRepository) {
+        this.repository = repository;
+        this.clienteRepository = clienteRepository;
+        this.contratoRepository = contratoRepository;
+    }
+
+    // ApplicationReadyEvent: o Spring avisa quando o backend terminou de subir (depois dos CommandLineRunner,
+    // ou seja, depois dos dados de exemplo). Assim o dia de hoje sempre tem fotografia.
+    // @Transactional aqui também: chamar registrarHoje() de dentro da própria classe não passa pelo
+    // "proxy" do Spring, e a transação de lá não seria aberta.
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void aoIniciar() {
+        registrarHoje();
+    }
+
+    // Apaga a fotografia de hoje e grava a nova, tudo numa transação.
+    @Transactional
+    public void registrarHoje() {
+        LocalDate hoje = LocalDate.now();
+        repository.deleteByData(hoje);
+        // flush = manda o DELETE para o banco AGORA. Sem isso o Hibernate faria os INSERTs antes
+        // do DELETE (é a ordem padrão dele) e a regra de linha única do dia recusaria a gravação.
+        repository.flush();
+        List<Fotografia> novas = new ArrayList<>();
+        calcular(hoje).forEach((k, valor) -> novas.add(new Fotografia(hoje, k.recorte(), k.chave(), k.metrica(), valor, false)));
+        repository.saveAll(novas);
+    }
+
+    // Os números da carteira num dia, por recorte. Não grava nada: o HistoricoExemplo também usa
+    // este cálculo como ponto de partida do histórico de demonstração.
+    @Transactional(readOnly = true)
+    public Map<Chave, Double> calcular(LocalDate dia) {
+        List<Cliente> clientes = clienteRepository.findAll();
+        // id do cliente -> contratos dele (uma passada só pelos contratos)
+        Map<Integer, List<Contrato>> contratosPorCliente = contratoRepository.findAll().stream()
+            .filter(c -> c.getCliente() != null)
+            .collect(Collectors.groupingBy(c -> c.getCliente().getId()));
+
+        Map<Chave, Double> valores = new LinkedHashMap<>();
+        // Cada recorte = uma função que diz a qual grupo o cliente pertence (null = fica de fora daquele recorte).
+        Map<String, Function<Cliente, String>> recortes = new LinkedHashMap<>();
+        recortes.put(Fotografia.CARTEIRA, c -> "");
+        recortes.put(Fotografia.SEGMENTO, Cliente::getSegmento);
+        recortes.put(Fotografia.NIVEL, c -> c.getNivel() == null ? null : String.valueOf(c.getNivel()));
+        recortes.put(Fotografia.CONSULTOR, c -> c.getConsultor() == null ? null : c.getConsultor().getNome());
+
+        recortes.forEach((recorte, grupoDe) -> {
+            Map<String, List<Cliente>> grupos = clientes.stream()
+                .filter(c -> grupoDe.apply(c) != null)
+                .collect(Collectors.groupingBy(grupoDe, TreeMap::new, Collectors.toList()));
+            grupos.forEach((chave, doGrupo) -> {
+                List<Contrato> contratos = doGrupo.stream()
+                    .flatMap(c -> contratosPorCliente.getOrDefault(c.getId(), List.of()).stream())
+                    .toList();
+                List<Contrato> ativos = contratos.stream().filter(c -> c.getStatus() == Contrato.ATIVO).toList();
+                long clientesAtivos = doGrupo.stream()
+                    .filter(c -> contratosPorCliente.getOrDefault(c.getId(), List.of()).stream()
+                        .anyMatch(ct -> ct.getStatus() == Contrato.ATIVO))
+                    .count();
+                YearMonth mes = YearMonth.from(dia);
+
+                valores.put(new Chave(recorte, chave, Fotografia.CLIENTES), (double) doGrupo.size());
+                valores.put(new Chave(recorte, chave, Fotografia.CLIENTES_ATIVOS), (double) clientesAtivos);
+                valores.put(new Chave(recorte, chave, Fotografia.RECEITA_ATIVA), ativos.stream().mapToDouble(Contrato::getValue).sum());
+                valores.put(new Chave(recorte, chave, Fotografia.CONTRATOS_ATIVOS), (double) ativos.size());
+                valores.put(new Chave(recorte, chave, Fotografia.CONTRATOS_PENDENTES),
+                    (double) contratos.stream().filter(c -> c.getStatus() == Contrato.PENDENTE).count());
+                valores.put(new Chave(recorte, chave, Fotografia.CONTRATOS_ENCERRADOS),
+                    (double) contratos.stream().filter(c -> c.getStatus() == Contrato.ENCERRADO).count());
+                valores.put(new Chave(recorte, chave, Fotografia.NOVOS_CONTRATOS),
+                    (double) contratos.stream()
+                        .filter(c -> c.getDataInicio() != null && YearMonth.from(c.getDataInicio()).equals(mes)
+                                     && !c.getDataInicio().isAfter(dia))
+                        .count());
+            });
+        });
+        return valores;
+    }
+
+    // GET /api/fotografias/mensal: as fotografias viram séries com UM ponto por mês.
+    // O ponto do mês é a ÚLTIMA fotografia daquele mês (como a carteira terminou o mês).
+    // O mês atual entra com a fotografia mais recente, então ainda está "em andamento".
+    @Transactional(readOnly = true)
+    public List<SerieDTO> mensal() {
+        // série -> (mês -> última fotografia do mês). A lista vem em ordem de data, então o put
+        // de uma data mais nova sobrescreve a anterior do mesmo mês. TreeMap mantém os meses em ordem.
+        Map<Chave, TreeMap<YearMonth, Fotografia>> series = new TreeMap<>(
+            Comparator.comparing(Chave::recorte).thenComparing(Chave::chave).thenComparing(Chave::metrica));
+        for (Fotografia f : repository.findAllByOrderByDataAsc()) {
+            series.computeIfAbsent(new Chave(f.getRecorte(), f.getChave(), f.getMetrica()), k -> new TreeMap<>())
+                  .put(YearMonth.from(f.getData()), f);
+        }
+        return series.entrySet().stream()
+            .map(e -> new SerieDTO(e.getKey().recorte(), e.getKey().chave(), e.getKey().metrica(),
+                e.getValue().entrySet().stream()
+                    .map(p -> new SerieDTO.Ponto(p.getKey().toString(), p.getValue().getValor(), p.getValue().isExemplo()))
+                    .toList()))
+            .toList();
+    }
+}
