@@ -47,4 +47,17 @@ assert.deepStrictEqual(clientes.find((c) => c.codigo === '2001').servicos, ['Lin
 assert.strictEqual(clientes.length, 8)
 assert.deepStrictEqual(separarServicos('Link | TV ;  Wi-Fi corporativo'), ['Link', 'TV', 'Wi-Fi corporativo'])
 
+// Coluna opcional "Valor mensal": número brasileiro em CSV ("1.800", "900,50"), somado por cliente.
+// (Antes, o CSV era lido no formato americano: "1.800" virava 1,8.)
+setActivePinia(createPinia())
+const comValor = useUploadStore()
+await comValor.lerArquivo({ name: 'valor.csv', text: async () =>
+  'Código,Consultor,Segmento,Nível,Faixa de faturamento,Serviços,Valor mensal\n' +
+  '1,Ana,Indústria,A,Até 360 mil,Link,1.800\n1,Ana,Indústria,A,Até 360 mil,Firewall,"900,50"\n' +
+  '2,Ana,Indústria,B,Até 360 mil,Link,abc\n3,Ana,Comércio,C,Até 360 mil,Link,\n' })
+assert.deepStrictEqual(comValor.errosDadosPlanilha.filter((e) => e.campo === 'valor_mensal').map((e) => e.linha), [4])
+const agrupados = agruparPorCodigo(comValor.dadosTratados)
+assert.strictEqual(agrupados.find((c) => c.codigo === '1').valorMensal, 2700.5)
+assert.strictEqual(agrupados.find((c) => c.codigo === '3').valorMensal, null)
+
 console.log('ok')

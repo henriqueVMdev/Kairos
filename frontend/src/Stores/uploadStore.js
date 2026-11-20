@@ -5,7 +5,7 @@ import { api } from '../lib/api.js'
 // Colunas da planilha da empresa (ver AGENTS.md): consultor responsável, código do cliente, segmento,
 // nível, faixa de faturamento e serviços contratados. Nome, e-mail e telefone são opcionais.
 export const COLUNAS_ESPERADAS = ['consultor', 'codigo_cliente', 'segmento', 'nivel', 'faixa_faturamento', 'servicos']
-export const COLUNAS_OPCIONAIS = ['nome', 'email', 'telefone']
+export const COLUNAS_OPCIONAIS = ['nome', 'email', 'telefone', 'valor_mensal']
 const CAMPOS_OBRIGATORIOS = ['codigo_cliente', 'consultor', 'segmento', 'nivel']
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -19,7 +19,8 @@ export const TITULOS = {
   servicos: 'Serviços contratados',
   nome: 'Nome',
   email: 'E-mail',
-  telefone: 'Telefone'
+  telefone: 'Telefone',
+  valor_mensal: 'Valor mensal'
 }
 
 // A planilha é preenchida à mão por pessoas diferentes: o mesmo cabeçalho aparece escrito de vários jeitos.
@@ -35,7 +36,10 @@ const APELIDOS = {
   faixa_de_faturamento_anual: 'faixa_faturamento', faturamento_anual: 'faixa_faturamento', faturamento: 'faixa_faturamento',
   servicos: 'servicos', servicos_contratados: 'servicos', servico: 'servicos', servicos_contratado: 'servicos',
   nome: 'nome', nome_do_cliente: 'nome', razao_social: 'nome', empresa: 'nome', cliente: 'nome',
-  email: 'email', telefone: 'telefone', fone: 'telefone', celular: 'telefone'
+  email: 'email', telefone: 'telefone', fone: 'telefone', celular: 'telefone',
+  // Valor que o cliente paga por mês: vira a receita dele no Kairos (sem ele, a receita é estimada pelos preços).
+  valor_mensal: 'valor_mensal', valor: 'valor_mensal', mensalidade: 'valor_mensal', receita_mensal: 'valor_mensal',
+  valor_do_contrato: 'valor_mensal', valor_contrato: 'valor_mensal', valor_mensal_r: 'valor_mensal'
 }
 
 // Chave = texto sem acento e em maiúsculas; valor = forma padronizada.
@@ -113,13 +117,18 @@ export function agruparPorCodigo(linhas) {
   const porCodigo = new Map()
   for (const linha of linhas) {
     const codigo = String(linha.codigo_cliente ?? '').trim()
-    if (!porCodigo.has(codigo)) porCodigo.set(codigo, { linha, servicos: [] })
+    if (!porCodigo.has(codigo)) porCodigo.set(codigo, { linha, servicos: [], valor: null })
     const grupo = porCodigo.get(codigo)
+    // Valor mensal: cada linha pode trazer o valor de um serviço; as linhas do mesmo cliente se somam.
+    const valor = linha.valor_mensal
+    if (valor !== undefined && valor !== '' && valor !== null && ehNumero(valor) && !Number.isNaN(paraNumero(valor))) {
+      grupo.valor = (grupo.valor ?? 0) + paraNumero(valor)
+    }
     for (const servico of separarServicos(linha.servicos)) {
       if (!grupo.servicos.some((s) => chaveComparacao(s) === chaveComparacao(servico))) grupo.servicos.push(servico)
     }
   }
-  return [...porCodigo.entries()].map(([codigo, { linha, servicos }]) => {
+  return [...porCodigo.entries()].map(([codigo, { linha, servicos, valor }]) => {
     const texto = (campo) => String(linha[campo] ?? '').trim()
     const faixa = linha.faixa_faturamento
     const numerica = faixa !== '' && faixa != null && ehNumero(faixa)
@@ -133,7 +142,8 @@ export function agruparPorCodigo(linhas) {
       servicos,
       nome: texto('nome') || null,
       email: texto('email') || null,
-      telefone: texto('telefone') || null
+      telefone: texto('telefone') || null,
+      valorMensal: valor
     }
   })
 }
@@ -237,7 +247,9 @@ export const useUploadStore = defineStore('upload', {
       try {
         // CSV é lido como texto para manter os acentos (UTF-8).
         const workbook = extensao === 'csv'
-          ? XLSX.read(await file.text(), { type: 'string' })
+          // raw: true = cada célula do CSV fica como TEXTO. Sem isso a biblioteca lê números no formato
+          // americano ("1.800" viraria 1,8 e "900,50" viraria 90050); a conversão brasileira é o paraNumero.
+          ? XLSX.read(await file.text(), { type: 'string', raw: true })
           : XLSX.read(await file.arrayBuffer(), { type: 'array' })
 
         const worksheet = workbook.Sheets[workbook.SheetNames[0]]
@@ -317,6 +329,15 @@ export const useUploadStore = defineStore('upload', {
           const valor = paraNumero(faixa)
           if (Number.isNaN(valor) || valor < 0) {
             this.registrarErro(numeroLinha, 'faixa_faturamento', 'Faturamento não pode ser negativo.', 'padrao')
+          }
+        }
+
+        // Valor mensal (opcional): número positivo, no formato da planilha ("1.800", "1800,50", "R$ 1.800").
+        const valorMensal = linha.valor_mensal
+        if (valorMensal !== undefined && valorMensal !== '' && valorMensal !== null) {
+          const numero = ehNumero(valorMensal) ? paraNumero(valorMensal) : NaN
+          if (Number.isNaN(numero) || numero < 0) {
+            this.registrarErro(numeroLinha, 'valor_mensal', 'Valor mensal deve ser um número positivo, como 1.800 ou 1800,50.', 'padrao')
           }
         }
 

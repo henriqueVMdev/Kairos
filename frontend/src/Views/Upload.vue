@@ -236,6 +236,11 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
             Código, consultor, segmento e nível são obrigatórios. Nome, e-mail e telefone também são aceitos.
             Um cliente pode ocupar várias linhas, uma por serviço.
           </p>
+          <p class="mt-3 text-kairos-muted">
+            Com a coluna <span class="text-kairos-white">Valor mensal</span>, ela vira a receita do cliente (as linhas dele se somam).
+            Sem ela, a receita é estimada pelos
+            <RouterLink to="/precos" class="link-acao">preços dos serviços</RouterLink>.
+          </p>
           <div class="mt-6 flex flex-col items-start gap-3">
             <button type="button" class="link-acao" @click="store.baixarModelo()">
               <Download class="size-4" aria-hidden="true" /> Baixar modelo em branco
