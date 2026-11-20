@@ -508,7 +508,13 @@ watch(
         <section v-if="a" class="modulo m-resumo" aria-label="Resumo do negócio do cliente">
           <dl class="cotacao">
             <div class="cotacao-principal">
-              <dt>Receita mensal</dt>
+              <dt>
+                Receita mensal
+                <template v-if="a.resumo.origemReceita === 'estimada'">
+                  · <RouterLink to="/precos" class="origem-link">estimada pelos preços</RouterLink>
+                </template>
+                <template v-else-if="a.resumo.origemReceita === 'planilha'"> · valor da planilha</template>
+              </dt>
               <dd>
                 <span class="cotacao-valor">{{ moeda.format(a.resumo.receitaMensal) }}</span>
                 <span v-if="variacao3m !== null" class="variacao" :class="{ queda: variacao3m < 0 }">
@@ -538,6 +544,10 @@ watch(
               <dd class="mono">{{ a.resumo.posicaoSegmento }}º <span class="cotacao-ref">de {{ a.resumo.clientesSegmento }}</span></dd>
             </div>
           </dl>
+          <p v-if="!a.resumo.receitaMensal && !c.contratos.length" class="cotacao-nota">
+            Sem receita: a planilha não trouxe valor mensal e os serviços deste cliente ainda não têm preço.
+            <RouterLink to="/precos" class="link-acao">Definir preços dos serviços</RouterLink> ou cadastre um contrato abaixo.
+          </p>
           <p v-if="a.resumo.potencialMensal > 0 && !poucosPares" class="cotacao-nota">
             Fatia do faturamento: quanto do faturamento anual dele vira receita para nós. Potencial: quanto ele pagaria a mais
             por mês se a fatia fosse a mesma da mediana dos pares
@@ -766,17 +776,20 @@ watch(
               <div class="contrato-linha">
                 <label class="contrato-status">
                   <span class="sr-only">Status do contrato de {{ moeda.format(ct.valor) }}</span>
-                  <select class="campo" :value="ct.status" :disabled="statusSalvando === ct.id" @change="mudarStatus(ct, $event)">
+                  <select class="campo" :value="ct.status" :disabled="statusSalvando === ct.id || !!ct.origem" @change="mudarStatus(ct, $event)">
                     <option v-for="s in STATUS" :key="s.codigo" :value="s.codigo">{{ s.nome }}</option>
                   </select>
                 </label>
-                <p class="mono contrato-valor">{{ moeda.format(ct.valor) }}</p>
+                <p class="mono contrato-valor">
+                  {{ moeda.format(ct.valor) }}
+                  <span v-if="ct.origem" class="contrato-origem">{{ ct.origem === 'planilha' ? 'da planilha' : 'estimado pelos serviços' }}</span>
+                </p>
                 <p class="text-sm text-kairos-muted">desde <span class="mono">{{ dia(ct.dataInicio) }}</span></p>
                 <p class="text-sm text-kairos-muted contrato-qtd">
                   {{ ct.servicos.length }} {{ ct.servicos.length === 1 ? 'serviço' : 'serviços' }}
                 </p>
                 <button
-                  v-if="auth.podeEditar"
+                  v-if="auth.podeEditar && !ct.origem"
                   type="button"
                   class="botao-icone"
                   :disabled="excluindo === `contrato-${ct.id}`"
@@ -836,6 +849,10 @@ watch(
                 </div>
                 <p v-if="formServico.erro" role="alert" class="erro-campo col-span-full">{{ formServico.erro }}</p>
               </form>
+              <p v-else-if="ct.origem" class="mt-2 text-[0.8rem] text-kairos-muted">
+                Criado pelo Kairós a partir da planilha: muda sozinho a cada envio
+                <template v-if="ct.origem === 'estimado'">ou quando os <RouterLink to="/precos" class="link-acao">preços dos serviços</RouterLink> mudam</template>.
+              </p>
               <button v-else type="button" class="link-acao mt-3" @click="abrirServico(ct.id)">
                 <Plus class="size-4" aria-hidden="true" /> Adicionar serviço
               </button>
@@ -942,6 +959,24 @@ watch(
 .cotacao-ref {
   font-size: 0.8rem;
   color: var(--muted);
+}
+.origem-link {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.origem-link:hover {
+  color: var(--white);
+}
+.contrato-origem {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
 }
 .cotacao-nota {
   margin-top: 0.9rem;
