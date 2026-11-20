@@ -167,7 +167,10 @@ export const useUploadStore = defineStore('upload', {
       errosDadosPlanilha: [], // erros nos dados: { linha, campo, mensagem, tipo, corrigivel }
       // envio ao backend: estado 'parado' | 'enviando' | 'enviado' | 'erro'
       // Restaura só o envio concluído: assim, depois do F5, a planilha já enviada não pede um segundo envio.
-      envio: salvo?.envio?.estado === 'enviado' ? salvo.envio : { estado: 'parado', mensagem: '', resultado: null }
+      envio: salvo?.envio?.estado === 'enviado' ? salvo.envio : { estado: 'parado', mensagem: '', resultado: null },
+      // Histórico de envios (GET /api/telemetria): null = ainda não carregou. Não vai para o localStorage.
+      historico: null,
+      erroHistorico: ''
     }
   },
 
@@ -387,8 +390,19 @@ export const useUploadStore = defineStore('upload', {
         })
         this.envio = { estado: 'enviado', mensagem: '', resultado }
         this.salvarNoNavegador()
+        this.carregarHistorico() // o envio que acabou de acontecer entra no topo da lista
       } catch (e) {
         this.envio = { estado: 'erro', mensagem: e.message, resultado: null }
+      }
+    },
+
+    // GET /api/telemetria: cada planilha enviada, mais recente primeiro, com quem enviou.
+    async carregarHistorico() {
+      this.erroHistorico = ''
+      try {
+        this.historico = await api('/telemetria')
+      } catch (e) {
+        this.erroHistorico = e.message
       }
     },
 

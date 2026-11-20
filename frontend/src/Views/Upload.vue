@@ -99,7 +99,17 @@ watch(
 // Planilha restaurada do navegador (F5): os erros não são salvos, então valida de novo.
 onMounted(() => {
   if (store.dadosTratados.length && !store.validado) store.validarDados()
+  store.carregarHistorico()
 })
+
+// Histórico de envios: as 10 primeiras linhas, com opção de ver todas.
+const HISTORICO_INICIAL = 10
+const historicoCompleto = ref(false)
+const historicoVisivel = computed(() =>
+  historicoCompleto.value ? store.historico ?? [] : (store.historico ?? []).slice(0, HISTORICO_INICIAL)
+)
+const dataHora = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const formatarDataHora = (iso) => (iso ? dataHora.format(new Date(iso)).replace(',', '') : '—')
 
 function escolherArquivo(files) {
   store.lerArquivo(files[0])
@@ -235,6 +245,55 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
             </button>
           </div>
         </aside>
+      </section>
+
+      <!-- Histórico de envios (tabela Telemetria) -->
+      <section v-if="!temDados" class="mt-14" aria-labelledby="t-historico">
+        <h2 id="t-historico" class="text-lg font-medium">
+          Envios anteriores
+          <span v-if="store.historico?.length" class="ml-1 font-mono text-[0.95rem] font-normal text-kairos-muted">{{ store.historico.length }}</span>
+        </h2>
+        <p v-if="store.erroHistorico" role="alert" class="mt-3 text-sm text-kairos-blush">
+          {{ store.erroHistorico }}
+          <button type="button" class="link-acao ml-2" @click="store.carregarHistorico()">Tentar de novo</button>
+        </p>
+        <p v-else-if="store.historico && !store.historico.length" class="mt-3 text-sm text-kairos-muted">
+          Nenhuma planilha enviada ainda. Cada envio fica registrado aqui, com data, quantidade de registros e quem enviou.
+        </p>
+        <div v-else class="historico mt-4" :aria-busy="!store.historico">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th scope="col">Arquivo</th>
+                <th scope="col" class="col-larga">Enviado por</th>
+                <th scope="col" class="col-larga">Data</th>
+                <th scope="col" class="direita">Registros</th>
+              </tr>
+            </thead>
+            <tbody v-if="store.historico">
+              <tr v-for="e in historicoVisivel" :key="e.id">
+                <th scope="row" class="arquivo-nome">
+                  <span class="block max-w-[32ch] truncate">{{ e.nomeArquivo }}</span>
+                  <span class="sub">{{ e.consultor ?? '—' }} · {{ formatarDataHora(e.data) }}</span>
+                </th>
+                <td class="col-larga text-kairos-muted">{{ e.consultor ?? '—' }}</td>
+                <td class="col-larga font-mono text-[0.85rem] text-kairos-muted">{{ formatarDataHora(e.data) }}</td>
+                <td class="direita font-mono text-[0.85rem]">{{ e.registros }}</td>
+              </tr>
+            </tbody>
+            <tbody v-else aria-hidden="true">
+              <tr v-for="n in 3" :key="n"><td colspan="4"><span class="block h-5 rounded bg-white/5"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <button
+          v-if="!historicoCompleto && (store.historico?.length ?? 0) > HISTORICO_INICIAL"
+          type="button"
+          class="link-acao mt-3"
+          @click="historicoCompleto = true"
+        >
+          Ver todos os {{ store.historico.length }} envios
+        </button>
       </section>
 
       <!-- Planilha carregada -->
@@ -496,6 +555,35 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
 </template>
 
 <style scoped>
+/* Histórico de envios */
+.historico {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--black-soft);
+}
+.historico .arquivo-nome {
+  font-weight: 500;
+}
+.historico .direita {
+  text-align: right;
+}
+.historico .sub {
+  display: none;
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+@media (max-width: 599px) {
+  .historico .col-larga {
+    display: none;
+  }
+  .historico .sub {
+    display: block;
+  }
+}
+
 .upload-page {
   caret-color: var(--white);
   font-variant-numeric: tabular-nums;
