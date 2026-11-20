@@ -1,6 +1,0 @@
-spring:
-  application:
-    name: Backend
-jwt:
-  secret: ${JWT_SECRET}
-

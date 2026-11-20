@@ -10,3 +10,10 @@ __pycache__/
 # documentação local e de apoio (não vai para o repositório)
 *.md
 !README.md
+
+# saídas de build: geradas por ./mvnw e npm run build, não são código-fonte
+backend/target/
+frontend/dist/
+
+# treino pessoal de JS/Pinia (fica só na máquina)
+frontend/treino/
