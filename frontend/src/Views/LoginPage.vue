@@ -2,7 +2,7 @@
 THESIS: O acesso ao Kairos acontece no limiar entre sinal e decisão; recusa o cartão de login genérico isolado.
 OWN-WORLD: Preto profundo, branco aquecido, linhas técnicas finas, dados monocromáticos e um único sinal rosado.
 STORY: A pessoa reconhece o Kairos, informa as credenciais e entra no painel.
-FIRST VIEWPORT: Um frame 46/54 ocupa a tela; campo de sinais e mensagem à esquerda, marca e formulário centrado à direita.
+FIRST VIEWPORT: A divisão 46/54 ocupa a tela inteira, sem moldura; campo de sinais e mensagem à esquerda, marca e formulário centrado à direita.
 FORM: Split Signal, 1º de três estudos; composição A aprovada pelo usuário; staging e seed: reference-pinned.
 -->
 <script setup>
@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main
-    class="login-main grid min-h-dvh place-items-center overflow-x-hidden bg-[#19191d] p-[clamp(1rem,3vw,3rem)] text-[var(--white)] [--login-signal:#fec8c8] [&_:is(a,button,input):focus-visible]:outline-[2px] [&_:is(a,button,input):focus-visible]:outline-offset-[3px] [&_:is(a,button,input):focus-visible]:outline-[var(--white)] max-[680px]:p-4 max-[560px]:block max-[560px]:p-0 [@media(max-height:820px)_and_(min-width:681px)]:py-4 [@media(max-width:680px)_and_(max-height:640px)_and_(orientation:landscape)]:block [@media(max-width:680px)_and_(max-height:640px)_and_(orientation:landscape)]:p-3"
+    class="login-main min-h-dvh overflow-x-hidden bg-[var(--black-soft)] text-[var(--white)] [--login-signal:#fec8c8] [&_:is(a,button,input):focus-visible]:outline-[2px] [&_:is(a,button,input):focus-visible]:outline-offset-[3px] [&_:is(a,button,input):focus-visible]:outline-[var(--white)]"
   >
     <a class="fixed top-3 left-3 z-20 translate-y-[-160%] bg-[var(--white)] px-4 py-3 text-[0.75rem] text-[var(--black)] transition-transform duration-200 ease-[ease] [font-family:var(--font-mono)] focus:translate-y-0"
       href="#formulario-login">
@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
     </a>
 
     <section
-      class="login-frame grid min-h-[min(55rem,calc(100dvh-clamp(2rem,6vw,6rem)))] w-[min(75rem,100%)] grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] overflow-hidden rounded-[1rem] border border-[rgba(255,255,255,0.16)] bg-[var(--black-soft)] shadow-[0_2.4rem_7rem_rgba(0,0,0,0.42)] max-[680px]:min-h-[calc(100dvh-2rem)] max-[680px]:grid-cols-1 max-[560px]:min-h-dvh max-[560px]:rounded-none max-[560px]:border-0 max-[560px]:shadow-none [@media(max-height:820px)_and_(min-width:681px)]:min-h-[calc(100dvh-2rem)] [@media(max-width:680px)_and_(max-height:640px)_and_(orientation:landscape)]:min-h-[calc(100dvh-1.5rem)]"
+      class="login-frame grid min-h-dvh w-full grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] overflow-hidden bg-[var(--black-soft)] max-[680px]:grid-cols-1"
       aria-labelledby="login-title"
     >
       <aside
@@ -203,9 +203,9 @@ onBeforeUnmount(() => {
         </a>
 
         <div
-          class="login-content mx-auto grid w-full min-w-0 max-w-[27rem] content-center py-[clamp(3rem,7vh,6rem)] max-[680px]:py-14 max-[560px]:py-6 [@media(max-height:820px)_and_(min-width:681px)]:py-8 [@media(max-width:680px)_and_(max-height:640px)_and_(orientation:landscape)]:py-6"
+          class="login-content mx-auto grid w-full min-w-0 max-w-[27rem] content-center py-[clamp(3rem,7vh,6rem)] max-[680px]:py-14 max-[560px]:py-6 [@media(max-height:920px)_and_(min-width:681px)]:py-8 [@media(max-width:680px)_and_(max-height:640px)_and_(orientation:landscape)]:py-6"
         >
-          <div class="login-intro mb-10 max-[560px]:mb-7 [@media(max-height:820px)_and_(min-width:681px)]:mb-7">
+          <div class="login-intro mb-10 max-[560px]:mb-7 [@media(max-height:920px)_and_(min-width:681px)]:mb-7">
             <span
               class="inline-flex items-center gap-[0.55rem] text-[0.56rem] tracking-[0.1em] text-[var(--muted)] [font-family:var(--font-mono)]"
             >
@@ -214,13 +214,13 @@ onBeforeUnmount(() => {
             </span>
             <h1
               id="login-title"
-              class="mt-[1.15rem] mb-0 text-[clamp(2.3rem,4vw,3.6rem)] leading-none font-medium tracking-[-0.04em] max-[560px]:mt-3 max-[560px]:text-[2rem] [@media(max-height:820px)_and_(min-width:681px)]:text-[2.3rem]"
+              class="mt-[1.15rem] mb-0 text-[clamp(2.3rem,4vw,3.6rem)] leading-none font-medium tracking-[-0.04em] max-[560px]:mt-3 max-[560px]:text-[2rem] [@media(max-height:920px)_and_(min-width:681px)]:text-[2.3rem]"
             >
               Bem-vindo de
               <em class="font-normal text-[rgba(244,242,237,0.72)] [font-family:var(--font-display)]">volta.</em>
             </h1>
             <p
-              class="login-intro-copy mt-4 mb-0 max-w-[38ch] text-[0.85rem] leading-[1.65] text-[#b0afaa] max-[560px]:mt-3 max-[560px]:text-[0.8rem] max-[560px]:leading-[1.55] [@media(max-height:820px)_and_(min-width:681px)]:mt-3"
+              class="login-intro-copy mt-4 mb-0 max-w-[38ch] text-[0.85rem] leading-[1.65] text-[#b0afaa] max-[560px]:mt-3 max-[560px]:text-[0.8rem] max-[560px]:leading-[1.55] [@media(max-height:920px)_and_(min-width:681px)]:mt-3"
             >
               Acesse o Kairos para continuar sua jornada entre sinais, cenários e decisões.
             </p>
@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
 
           <form
             id="formulario-login"
-            class="login-form grid min-w-0 gap-[1.35rem] max-[560px]:gap-4 [@media(max-height:820px)_and_(min-width:681px)]:gap-4"
+            class="login-form grid min-w-0 gap-[1.35rem] max-[560px]:gap-4 [@media(max-height:920px)_and_(min-width:681px)]:gap-4"
             novalidate
             @submit.prevent="submitLogin"
           >
@@ -385,13 +385,7 @@ onBeforeUnmount(() => {
 @keyframes login-spin { to { transform: rotate(360deg); } }
 
 @media (min-width: 681px) and (max-width: 960px) and (max-height: 600px) and (orientation: landscape) {
-  .login-main {
-    display: block;
-    padding: 0.75rem;
-  }
-
   .login-frame {
-    min-height: calc(100dvh - 1.5rem);
     grid-template-columns: minmax(0, 1fr);
   }
 
