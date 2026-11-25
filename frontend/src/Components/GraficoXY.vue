@@ -232,8 +232,11 @@ const rotuloAcessivel = (b) =>
       </div>
     </div>
 
-    <!-- A mesma informação em tabela, para leitores de tela. -->
-    <table class="sr-only">
+    <!-- A mesma informação em tabela, para leitores de tela.
+         O sr-only fica num div: numa <table>, a largura de 1px é ignorada e a tabela invisível
+         alargava a página no celular (rolagem lateral no Painel). -->
+    <div class="sr-only">
+    <table>
       <caption>{{ titulo }}</caption>
       <thead>
         <tr>
@@ -248,6 +251,7 @@ const rotuloAcessivel = (b) =>
         </tr>
       </tbody>
     </table>
+    </div>
   </figure>
 </template>
 

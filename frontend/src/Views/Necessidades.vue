@@ -191,7 +191,7 @@ async function excluir(n) {
             <thead>
               <tr>
                 <th scope="col">Necessidade</th>
-                <th scope="col">Segmento</th>
+                <th scope="col" class="col-media">Segmento</th>
                 <th scope="col" class="col-larga">Porte</th>
                 <th scope="col" class="col-larga">Atendida por</th>
                 <th v-if="auth.podeEditar" scope="col"><span class="sr-only">Ações</span></th>
@@ -204,8 +204,12 @@ async function excluir(n) {
                   <span class="etiqueta" :class="{ essencial: n.importancia === 'essencial' }">{{ n.importancia }}</span>
                   <span v-if="n.referenciaInicial" class="etiqueta">referência inicial</span>
                   <span class="mt-1 block text-sm font-normal text-kairos-muted text-pretty">{{ n.motivo }}</span>
+                  <!-- Em telas estreitas as colunas Segmento e Porte somem; a informação desce para cá. -->
+                  <span class="so-celular mt-1 text-sm font-normal">
+                    {{ segmentoTexto(n.segmento) }} · a partir de {{ PORTE_CURTO[n.porteMinimo]?.toLowerCase() }}
+                  </span>
                 </th>
-                <td>{{ segmentoTexto(n.segmento) }}</td>
+                <td class="col-media">{{ segmentoTexto(n.segmento) }}</td>
                 <td class="col-larga text-kairos-muted">a partir de {{ PORTE_CURTO[n.porteMinimo]?.toLowerCase() }}</td>
                 <td class="col-larga text-kairos-muted">{{ n.atendidaPor.split(';').map((s) => s.trim()).join(' ou ') }}</td>
                 <td v-if="auth.podeEditar" class="acoes">
@@ -232,7 +236,10 @@ async function excluir(n) {
 </template>
 
 <style scoped>
+/* position: relative segura o "Ações" sr-only (position: absolute) dentro da placa;
+   sem isso ele escapava da rolagem da tabela e alargava a página no celular. */
 .placa {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 0.7rem;
@@ -317,6 +324,9 @@ input[type='radio'] {
 .icone.perigo:hover {
   color: var(--blush);
 }
+.so-celular {
+  display: none;
+}
 .esqueleto {
   display: block;
   height: 2.5rem;
@@ -330,11 +340,21 @@ input[type='radio'] {
   .campos .col-span-3 {
     grid-column: span 2;
   }
-  .col-larga {
+  .col-larga,
+  .col-media {
     display: none;
+  }
+  .so-celular {
+    display: block;
   }
 }
 @media (max-width: 599px) {
+  /* Editar e excluir um embaixo do outro: lado a lado, o excluir saía da tela. */
+  .acoes {
+    width: 2.5rem;
+    padding-inline-start: 0;
+    white-space: normal;
+  }
   .campos {
     grid-template-columns: 1fr;
   }
