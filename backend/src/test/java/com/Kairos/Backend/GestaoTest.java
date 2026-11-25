@@ -127,4 +127,27 @@ class GestaoTest {
         // Sem token não apaga nada.
         mvc.perform(delete("/api/clientes/1")).andExpect(status().isUnauthorized());
     }
+
+    // Planilha suja: dois clientes (códigos diferentes) com o mesmo e-mail de contato.
+    // O e-mail é único no banco; sem a checagem no service, o envio inteiro virava erro 500 sem explicação.
+    @Test
+    void emailRepetidoNaPlanilhaDa409ComMensagem() throws Exception {
+        String auth = token();
+        mvc.perform(post("/api/clientes/lote").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"nomeArquivo": "x.csv", "clientes": [
+                      {"codigo": "701", "consultor": "Ana Teste", "segmento": "Indústria", "email": "compras@empresa.com"},
+                      {"codigo": "702", "consultor": "Ana Teste", "segmento": "Indústria", "email": "COMPRAS@empresa.com"}
+                    ]}"""))
+            .andExpect(status().isConflict())
+            // No MockMvc a mensagem fica no "reason" (o corpo { message } é montado pela rota /error do servidor real).
+            .andExpect(status().reason(org.hamcrest.Matchers.containsString("702")));
+
+        // Reenviar o mesmo cliente com o mesmo e-mail não é conflito (é ele mesmo).
+        for (int n = 0; n < 2; n++) {
+            mvc.perform(post("/api/clientes/lote").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"clientes\": [{\"codigo\": \"703\", \"consultor\": \"Ana Teste\", \"segmento\": \"Serviços\", \"email\": \"ti@outra.com\"}]}"))
+                .andExpect(status().isOk());
+        }
+    }
 }

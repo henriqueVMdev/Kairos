@@ -150,7 +150,20 @@ public class ClienteService {
             cliente.setNivel(vazio(linha.nivel()) ? null : Character.toUpperCase(linha.nivel().trim().charAt(0)));
             cliente.setFaixaFaturamento(vazio(linha.faixaFaturamento()) ? null : linha.faixaFaturamento().trim());
             cliente.setFaturamento(linha.faturamento());
-            if (!vazio(linha.email())) cliente.setEmail(linha.email().trim().toLowerCase());
+            if (!vazio(linha.email())) {
+                String email = linha.email().trim().toLowerCase();
+                // O e-mail é único no banco (Cliente.email). Planilha suja costuma repetir o mesmo e-mail de contato
+                // em dois clientes; sem esta checagem o banco recusaria e o envio inteiro viraria erro 500 sem explicação.
+                // Mesma regra do editar(): 409 com a mensagem dizendo qual cliente e qual e-mail.
+                int idAtual = cliente.getId();   // 0 para cliente novo; a lambda precisa de uma variável "final"
+                repository.findByEmailIgnoreCase(email)
+                    .filter(outro -> outro.getId() != idAtual)
+                    .ifPresent(outro -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Cliente " + codigo + ": o e-mail " + email
+                            + " já é do cliente " + outro.getCodigo() + ". Cada cliente precisa de um e-mail diferente (ou deixe em branco).");
+                    });
+                cliente.setEmail(email);
+            }
             if (!vazio(linha.telefone())) cliente.setTelefone(linha.telefone().trim());
 
             String nomeConsultor = linha.consultor().trim();

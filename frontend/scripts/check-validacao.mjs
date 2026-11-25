@@ -60,4 +60,13 @@ const agrupados = agruparPorCodigo(comValor.dadosTratados)
 assert.strictEqual(agrupados.find((c) => c.codigo === '1').valorMensal, 2700.5)
 assert.strictEqual(agrupados.find((c) => c.codigo === '3').valorMensal, null)
 
+// E-mail repetido: em outro cliente é erro (o banco recusaria); no mesmo cliente (uma linha por serviço), não.
+setActivePinia(createPinia())
+const comEmail = useUploadStore()
+await comEmail.lerArquivo({ name: 'email.csv', text: async () =>
+  'Código,Consultor,Segmento,Nível,Faixa de faturamento,Serviços,E-mail\n' +
+  '1,Ana,Indústria,A,Até 360 mil,Link,ti@a.com\n1,Ana,Indústria,A,Até 360 mil,Firewall,ti@a.com\n' +
+  '2,Ana,Indústria,B,Até 360 mil,Link,ti@a.com\n' })
+assert.deepStrictEqual(comEmail.errosDadosPlanilha.filter((e) => e.campo === 'email').map((e) => e.linha), [4])
+
 console.log('ok')

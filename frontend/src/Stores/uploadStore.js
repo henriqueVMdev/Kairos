@@ -286,6 +286,7 @@ export const useUploadStore = defineStore('upload', {
     validarDados() {
       this.errosDadosPlanilha = []
       const vistos = new Map() // código -> { linha, consultor, segmento, nivel, faixa }
+      const emails = new Map() // e-mail (minúsculo) -> { linha, codigo }: o banco não aceita o mesmo e-mail em dois clientes
 
       this.dadosTratados.forEach((linha, indice) => {
         const numeroLinha = linhaDaPlanilha(indice)
@@ -357,6 +358,18 @@ export const useUploadStore = defineStore('upload', {
         // Só é erro quando as duas linhas discordam sobre o cliente (consultor, segmento, nível ou faixa).
         const codigo = texto('codigo_cliente')
         if (!codigo) return
+
+        // Mesmo e-mail em clientes diferentes: o backend recusaria o envio inteiro (409).
+        // Mesmo código com o mesmo e-mail é o mesmo cliente (uma linha por serviço), então não é erro.
+        if (email && REGEX_EMAIL.test(email)) {
+          const dono = emails.get(email.toLowerCase())
+          if (!dono) emails.set(email.toLowerCase(), { linha: numeroLinha, codigo })
+          else if (dono.codigo !== codigo) {
+            this.registrarErro(numeroLinha, 'email',
+              `O e-mail ${email} já aparece na linha ${dono.linha}, no cliente ${dono.codigo}. Cada cliente precisa de um e-mail diferente (ou deixe em branco).`, 'email')
+          }
+        }
+
         const dados = {
           consultor: chaveComparacao(consultor),
           segmento: chaveComparacao(segmentoPadrao || segmento),
