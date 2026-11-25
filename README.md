@@ -10,9 +10,10 @@ A empresa mantém a carteira comercial em planilhas Excel preenchidas à mão po
 |---|---|
 | `/` | Apresentação do produto |
 | `/login` | Entrada com e-mail e senha (JWT) |
-| `/painel` | Visão geral da carteira: níveis, segmentos, faturamento, contratos, sinais e últimos envios |
+| `/painel` | Visão geral da carteira: retornos combinados nos atendimentos, níveis, segmentos, faturamento, contratos, sinais e últimos envios |
 | `/upload` | Envio da planilha (.xlsx, .xls, .csv), relatório de erros por célula, correção e histórico de envios |
-| `/clientes` e `/clientes/:id` | Lista com filtros e ficha do cliente: edição, contratos, serviços, sinais e exclusão |
+| `/clientes` e `/clientes/:id` | Lista com filtros e ficha do cliente: briefing da conversa (perfil, roteiro e necessidades que faltam), registro de atendimentos com retorno, edição, contratos, serviços, sinais e exclusão |
+| `/necessidades` | Referência do que cada segmento e porte de empresa precisa; é a base do briefing da ficha |
 | `/inteligencia` | Todos os sinais gerados pela análise (anomalia, risco, oportunidade) e as previsões |
 | `/cenarios` | Simulação: "e se X% dos clientes C virassem B?", trajetória de 6 meses e Monte Carlo com chance de bater a meta, sem gravar nada |
 | `/consultores` | Carteira de cada consultor e criação de acesso ao sistema |
@@ -45,6 +46,10 @@ KAIROS_USUARIO_SENHA=uma-senha-com-8-ou-mais
 # DB_USER=...
 # DB_PASSWORD=...
 
+# Opcional: endereços do front publicado que podem chamar a API (CORS), separados por vírgula.
+# Só precisa quando front e API ficam em endereços diferentes. Padrão: http://localhost:5173
+# KAIROS_CORS_ORIGENS=https://endereco-do-front
+
 # Opcional: dados de exemplo quando o banco está vazio (padrão: true).
 # KAIROS_DADOS_EXEMPLO=false
 ```
@@ -76,7 +81,7 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173 e entre com o usuário do `backend/.env`. Em desenvolvimento, o Vite repassa `/api` para o backend (`vite.config.js`). No build de produção, defina `VITE_API_URL` com o endereço da API publicada.
+Abra http://localhost:5173 e entre com o usuário do `backend/.env`. Em desenvolvimento, o Vite repassa `/api` para o backend (`vite.config.js`). No build de produção, defina `VITE_API_URL` com o endereço da API publicada terminando em `/api` (ex.: `https://api.exemplo.com/api`) e coloque o endereço do front em `KAIROS_CORS_ORIGENS` no `backend/.env`.
 
 ## Perfis de acesso
 
@@ -88,7 +93,7 @@ Não existe cadastro aberto: novos acessos são criados por um consultor já log
 ## Testes
 
 ```bash
-cd backend && ./mvnw test                         # login, permissões, telemetria, consultores, exclusão, histórico
+cd backend && ./mvnw test                         # login, CORS, permissões, envio, consultores, exclusão, histórico, briefing
 cd frontend && node scripts/check-validacao.mjs   # validação da planilha de exemplo
 cd frontend && node scripts/check-cenarios.mjs    # contas da simulação de cenários
 cd data-python && .venv/bin/python teste_insights.py   # regras de insights
