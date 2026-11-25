@@ -12,6 +12,7 @@ const Inteligencia = () => import('../Views/Inteligencia.vue')
 const Consultores = () => import('../Views/Consultores.vue')
 const Cenarios = () => import('../Views/Cenarios.vue')
 const Precos = () => import('../Views/Precos.vue')
+const Necessidades = () => import('../Views/Necessidades.vue')
 import { useAuthStore } from '../Stores/authStore.js'
 
 const routes = [ 
@@ -27,6 +28,7 @@ const routes = [
     {path: '/consultores', name: 'consultores', component: Consultores, meta: {requerLogin: true}},
     {path: '/cenarios', name: 'cenarios', component: Cenarios, meta: {requerLogin: true}},
     {path: '/precos', name: 'precos', component: Precos, meta: {requerLogin: true}},
+    {path: '/necessidades', name: 'necessidades', component: Necessidades, meta: {requerLogin: true}},
 ]
 
 const router = createRouter({
