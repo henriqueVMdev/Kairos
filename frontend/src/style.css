@@ -359,6 +359,14 @@ a {
 .link-acao:hover {
   text-decoration-color: var(--white);
 }
+/* Área de toque: 24px no mínimo (WCAG 2.5.8) para o link, que às vezes fica no meio de uma frase,
+   e 40px para o botão, que é sempre uma ação sozinha ("Adicionar serviço", "Zerar"). */
+.link-acao {
+  min-height: 1.5rem;
+}
+button.link-acao {
+  min-height: 2.5rem;
+}
 .campo {
   width: 100%;
   min-height: 2.5rem;

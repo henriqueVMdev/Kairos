@@ -148,8 +148,8 @@ function alternarTipo(tipo) {
                 {{ a.rotulo }}
               </button>
             </div>
-            <label v-if="aba !== 'segmentos'" class="flex items-center gap-2 text-sm text-kairos-muted">
-              <input v-model="comparar" type="checkbox" class="accent-[var(--white)]" />
+            <label v-if="aba !== 'segmentos'" class="flex min-h-10 items-center gap-2 text-sm text-kairos-muted">
+              <input v-model="comparar" type="checkbox" class="size-[1.1rem] accent-[var(--white)]" />
               Comparar com os outros métodos
             </label>
           </div>

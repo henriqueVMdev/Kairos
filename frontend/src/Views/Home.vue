@@ -485,7 +485,7 @@ onBeforeUnmount(() => {
         <KairosMark />
         <p class="m-0 text-center font-display text-[1.15rem] text-kairos-muted italic max-[640px]:text-left">Inteligência para o momento de decidir.</p>
         <nav class="flex justify-end gap-6 max-[640px]:flex-wrap max-[640px]:justify-start" aria-label="Navegação do rodapé">
-          <a class="text-[.68rem] text-kairos-muted [transition:color_.25s_ease] hover:text-kairos-white" href="#capacidades">Capacidades</a>
+          <a class="inline-flex min-h-6 items-center text-[.68rem] text-kairos-muted [transition:color_.25s_ease] hover:text-kairos-white" href="#capacidades">Capacidades</a>
         </nav>
       </div>
       <div class="kairos-container grid grid-cols-[1fr_auto_1fr] items-center border-t border-white/14 py-[1.2rem] font-mono text-[.55rem] tracking-[.06em] text-[#858585] max-[640px]:grid-cols-[1fr_auto] max-[640px]:gap-y-3">
