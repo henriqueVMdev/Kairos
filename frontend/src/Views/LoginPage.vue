@@ -168,11 +168,11 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="relative z-2 mt-auto max-w-[25rem]">
-          <p class="m-0 text-[clamp(1.55rem,3vw,2.35rem)] leading-[1.15] font-medium tracking-[-0.035em] max-[35em]:text-[1.15rem]">
+          <p class="m-0 text-[clamp(1.55rem,3vw,2.35rem)] leading-[1.15] font-medium tracking-[-0.035em] max-[35em]:text-[1.3rem]">
             Transformamos sinais complexos<br />em direção clara.
           </p>
           <em
-            class="mt-[0.55rem] block text-[clamp(1.25rem,2.3vw,1.85rem)] font-normal text-[rgba(244,242,237,0.62)] [font-family:var(--font-display)] max-[42.5em]:text-[1.3rem] max-[35em]:mt-[0.25rem] max-[35em]:text-[0.95rem]"
+            class="mt-[0.55rem] block text-[clamp(1.25rem,2.3vw,1.85rem)] font-normal text-[rgba(244,242,237,0.62)] [font-family:var(--font-display)] max-[42.5em]:text-[1.3rem] max-[35em]:mt-[0.25rem] max-[35em]:text-[1rem]"
           >
             Decisões no tempo certo.
           </em>

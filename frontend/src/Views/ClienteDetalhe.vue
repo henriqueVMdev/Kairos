@@ -954,7 +954,7 @@ watch(
   align-items: baseline;
   gap: 0.25rem 0.5rem;
   margin-top: 0.35rem;
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 .cotacao-valor {
   font-family: var(--font-mono);
@@ -1074,13 +1074,13 @@ watch(
   display: inline-flex;
   padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 0.3rem;
+  border-radius: 0.25rem;
 }
 .alternador button {
   min-width: 2.75rem;
   min-height: 2rem;
   padding-inline: 0.6rem;
-  border-radius: 0.2rem;
+  border-radius: 0.25rem;
   font-family: var(--font-mono);
   font-size: 0.8rem;
   color: var(--muted);
@@ -1169,7 +1169,7 @@ watch(
   min-height: 2.5rem;
   padding-inline: 0.75rem;
   overflow: hidden;
-  border-radius: 0.2rem;
+  border-radius: 0.25rem;
   font-size: 0.875rem;
 }
 /* A barra de fundo cresce da direita, como a profundidade num livro de ofertas. */

@@ -256,7 +256,7 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
       <section v-if="!temDados" class="mt-14" aria-labelledby="t-historico">
         <h2 id="t-historico" class="text-lg font-medium">
           Envios anteriores
-          <span v-if="store.historico?.length" class="ml-1 font-mono text-[0.95rem] font-normal text-kairos-muted">{{ store.historico.length }}</span>
+          <span v-if="store.historico?.length" class="ml-1 font-mono text-[1rem] font-normal text-kairos-muted">{{ store.historico.length }}</span>
         </h2>
         <p v-if="store.erroHistorico" role="alert" class="mt-3 text-sm text-kairos-blush">
           {{ store.erroHistorico }}

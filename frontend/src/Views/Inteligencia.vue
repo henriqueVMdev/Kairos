@@ -267,7 +267,7 @@ function alternarTipo(tipo) {
             <span class="flex items-center gap-2 text-sm">
               <span class="ponto" aria-hidden="true"></span>{{ t.rotulo }}
             </span>
-            <span class="mt-2 block font-mono text-[1.75rem] leading-none">{{ store.lista ? store.porTipo[tipo] : '–' }}</span>
+            <span class="mt-2 block font-mono text-[clamp(1.5rem,2.6vw,1.9rem)] leading-none">{{ store.lista ? store.porTipo[tipo] : '–' }}</span>
             <span class="mt-2 block text-[0.85rem] text-kairos-muted text-pretty">{{ t.descricao }}</span>
           </button>
         </div>

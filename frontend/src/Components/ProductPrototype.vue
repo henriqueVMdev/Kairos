@@ -254,13 +254,13 @@ onBeforeUnmount(() => {
         <button
           v-for="page in navItems"
           :key="page.id"
-          class="flex min-h-[2.7rem] w-full cursor-pointer items-center gap-3 rounded-[.3rem] border-0 bg-transparent px-[.7rem] text-left text-[.68rem] text-kairos-muted transition-[color,background] duration-200 ease-[ease] hover:bg-white/[.045] hover:text-[var(--white)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[73.75em]:text-[.6rem]"
+          class="flex min-h-[2.7rem] w-full cursor-pointer items-center gap-3 rounded-[.3rem] border-0 bg-transparent px-[.7rem] text-left text-[.68rem] text-kairos-muted transition-[color,background] duration-200 ease-[ease] hover:bg-white/[.045] hover:text-[var(--white)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[73.75em]:text-[.68rem]"
           :class="activePage === page.id ? 'bg-white/[.08] text-[var(--white)]' : ''"
           type="button"
           :aria-current="activePage === page.id ? 'page' : undefined"
           @click="selectPage(page)"
         >
-          <i class="w-4 text-[.9rem] font-normal not-italic text-[#8e8e8e]" aria-hidden="true">{{ page.icon }}</i> {{ page.label }}
+          <i class="w-4 text-[1rem] font-normal not-italic text-[#8e8e8e]" aria-hidden="true">{{ page.icon }}</i> {{ page.label }}
         </button>
         <div class="mt-auto flex flex-col gap-[.45rem] border-t border-[var(--line)] px-[.7rem] pt-4 font-mono text-[.5rem]">
           <span class="text-kairos-muted">PIPELINE</span>
@@ -454,7 +454,7 @@ onBeforeUnmount(() => {
                 <div class="flex flex-col p-5">
                   <span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">IMPACTO PROJETADO</span>
                   <strong class="mt-[1.4rem] font-display text-[clamp(3.5rem,6vw,5.5rem)] font-normal leading-[.9]">{{ projectedImpact }}</strong>
-                  <p class="mt-4 mb-6 text-[.62rem] leading-[1.6] text-[#888]">Confiança do cenário em {{ projectedConfidence }}% para {{ activeFilterLabel.toLowerCase() }}.</p>
+                  <p class="mt-4 mb-6 text-[.68rem] leading-[1.6] text-[#888]">Confiança do cenário em {{ projectedConfidence }}% para {{ activeFilterLabel.toLowerCase() }}.</p>
                   <button class="mt-auto flex min-h-[2.8rem] w-full cursor-pointer items-center justify-between rounded-[.25rem] border border-white/[.24] bg-transparent px-[.85rem] font-mono text-[.5rem] tracking-[.06em] text-[var(--white)] transition-[background,color] duration-200 ease-[ease] hover:not-disabled:bg-[var(--white)] hover:not-disabled:text-[var(--black)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] disabled:cursor-wait disabled:opacity-55" type="button" :disabled="simulating" @click="runSimulation">
                     {{ simulating ? 'CALCULANDO…' : 'RODAR SIMULAÇÃO' }} <span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]" aria-hidden="true">↗</span>
                   </button>

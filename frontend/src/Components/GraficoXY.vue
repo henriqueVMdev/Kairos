@@ -341,7 +341,7 @@ svg {
 .amostra {
   width: 0.7rem;
   height: 0.7rem;
-  border-radius: 2px;
+  border-radius: 0.25rem;
 }
 .mono {
   font-family: var(--font-mono);
@@ -382,7 +382,7 @@ svg {
   display: inline-block;
   width: 0.7rem;
   height: 2px;
-  border-radius: 1px;
+  border-radius: 100px;
 }
 
 @media (prefers-reduced-motion: reduce) {

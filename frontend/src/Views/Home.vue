@@ -228,12 +228,12 @@ onBeforeUnmount(() => {
       >
         <a
           class="flex items-start gap-5 border-b border-white/14 py-[.45rem] text-[clamp(2.6rem,12vw,5rem)] leading-[1.15] 
-          font-medium [@media(max-width:56.25em)_and_(max-height:38.75em)_and_(orientation:landscape)]:text-[2rem] [&_span]:pt-[.7rem] [&_span]:font-mono [&_span]:text-[.62rem] [&_span]:text-kairos-muted"
+          font-medium [@media(max-width:56.25em)_and_(max-height:38.75em)_and_(orientation:landscape)]:text-[2rem] [&_span]:pt-[.7rem] [&_span]:font-mono [&_span]:text-[.68rem] [&_span]:text-kairos-muted"
           href="/login"
           @click="closeMenu()"
         ><span>01</span>Entrar</a>
         <a
-          class="flex items-start gap-5 border-b border-white/14 py-[.45rem] text-[clamp(2.6rem,12vw,5rem)] leading-[1.15] font-medium [@media(max-width:56.25em)_and_(max-height:38.75em)_and_(orientation:landscape)]:text-[2rem] [&_span]:pt-[.7rem] [&_span]:font-mono [&_span]:text-[.62rem] [&_span]:text-kairos-muted"
+          class="flex items-start gap-5 border-b border-white/14 py-[.45rem] text-[clamp(2.6rem,12vw,5rem)] leading-[1.15] font-medium [@media(max-width:56.25em)_and_(max-height:38.75em)_and_(orientation:landscape)]:text-[2rem] [&_span]:pt-[.7rem] [&_span]:font-mono [&_span]:text-[.68rem] [&_span]:text-kairos-muted"
           href="#contato"
           @click="closeMenu()"
         ><span>02</span>Contato</a>
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="kairos-container relative grid min-h-[max(48rem,100svh)] grid-cols-[minmax(0,1.1fr)_minmax(24rem,.9fr)] items-center pt-[7.8rem] pb-16 max-[73.75em]:grid-cols-[minmax(0,1.25fr)_minmax(18rem,.75fr)] max-[56.25em]:flex max-[56.25em]:min-h-[max(47rem,100svh)] max-[56.25em]:flex-col max-[56.25em]:items-stretch max-[56.25em]:pt-[8.2rem] max-[40em]:min-h-[max(46rem,100svh)] max-[40em]:pt-[7.5rem] max-[40em]:pb-20 [@media(max-width:56.25em)_and_(max-height:38.75em)_and_(orientation:landscape)]:min-h-[44rem]">
           <div class="relative z-2 self-center">
-            <div class="hero-intro mb-[clamp(1.6rem,3vh,2.8rem)] flex items-center gap-[.7rem] font-mono text-[.64rem] tracking-[.12em] text-white/62 uppercase [animation-delay:.15s] max-[40em]:max-w-64 max-[40em]:leading-[1.45]">
+            <div class="hero-intro mb-[clamp(1.6rem,3vh,2.8rem)] flex items-center gap-[.7rem] font-mono text-[.68rem] tracking-[.12em] text-white/62 uppercase [animation-delay:.15s] max-[40em]:max-w-64 max-[40em]:leading-[1.45]">
               <span class="status-dot inline-block size-[.42rem] shrink-0 rounded-full bg-kairos-white" />
               Inteligência de dados para decisões reais
             </div>
@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
 
       <section id="plataforma" class="bg-kairos-black py-[clamp(7rem,11vw,11rem)] pb-[clamp(6rem,10vw,9rem)] text-kairos-white">
         <div class="kairos-container">
-          <div class="flex items-center justify-between gap-[.7rem] border-b border-white/14 pb-[1.15rem] font-mono text-[.64rem] tracking-[.12em] text-kairos-muted uppercase" data-reveal>
+          <div class="flex items-center justify-between gap-[.7rem] border-b border-white/14 pb-[1.15rem] font-mono text-[.68rem] tracking-[.12em] text-kairos-muted uppercase" data-reveal>
             <span>01</span>
             <span>INTELIGÊNCIA EM MOVIMENTO</span>
           </div>
@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
 
       <section id="capacidades" class="bg-kairos-black py-[clamp(7rem,11vw,11rem)] text-kairos-white">
         <div class="kairos-container">
-          <div class="flex items-center justify-between gap-[.7rem] border-b border-white/14 pb-[1.15rem] font-mono text-[.64rem] tracking-[.12em] text-kairos-muted uppercase" data-reveal>
+          <div class="flex items-center justify-between gap-[.7rem] border-b border-white/14 pb-[1.15rem] font-mono text-[.68rem] tracking-[.12em] text-kairos-muted uppercase" data-reveal>
             <span>02</span>
             <span>CAPACIDADES</span>
           </div>
@@ -398,9 +398,9 @@ onBeforeUnmount(() => {
             <article class="relative col-span-full flex min-h-116 flex-col overflow-hidden rounded-[.55rem] border border-white/14 bg-kairos-black-soft p-[clamp(1.25rem,2.5vw,2.1rem)] [transition:border-color_.35s_ease,transform_.55s_var(--ease-out)] hover:-translate-y-[.3rem] hover:border-white/35 max-[40em]:col-auto max-[40em]:min-h-[31rem]" data-reveal>
               <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-kairos-muted"><span>04</span><span>DECISÃO</span></div>
               <div class="grid flex-1 grid-cols-[1fr_auto_1fr_auto_1.2fr] items-center gap-[.8rem] py-8 max-[40em]:grid-cols-[1fr_auto_1fr] max-[26.25em]:gap-[.45rem]" aria-hidden="true">
-                <div class="rounded-[.3rem] border border-white/14 p-4 max-[40em]:hidden max-[26.25em]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted">CONTEXTO</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[26.25em]:text-[1.6rem]">82</strong></div><i class="h-px w-[1.2rem] bg-[#444] max-[40em]:hidden" />
-                <div class="rounded-[.3rem] border border-white/14 p-4 max-[26.25em]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted">RISCO</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[26.25em]:text-[1.6rem]">14</strong></div><i class="h-px w-[1.2rem] bg-[#444]" />
-                <div class="rounded-[.3rem] border border-white/14 bg-kairos-white p-4 text-kairos-black max-[26.25em]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted-dark">OPORTUNIDADE</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[26.25em]:text-[1.6rem]">94</strong></div>
+                <div class="rounded-[.3rem] border border-white/14 p-4 max-[40em]:hidden max-[26.25em]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted">CONTEXTO</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[26.25em]:text-[1.55rem]">82</strong></div><i class="h-px w-[1.2rem] bg-[#444] max-[40em]:hidden" />
+                <div class="rounded-[.3rem] border border-white/14 p-4 max-[26.25em]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted">RISCO</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[26.25em]:text-[1.55rem]">14</strong></div><i class="h-px w-[1.2rem] bg-[#444]" />
+                <div class="rounded-[.3rem] border border-white/14 bg-kairos-white p-4 text-kairos-black max-[26.25em]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted-dark">OPORTUNIDADE</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[26.25em]:text-[1.55rem]">94</strong></div>
               </div>
               <div class="relative z-2 mt-auto">
                 <h3 class="m-0 text-[clamp(1.65rem,2.8vw,2.65rem)] font-medium tracking-[-.055em]">Inteligência contextualizada</h3>
@@ -414,12 +414,12 @@ onBeforeUnmount(() => {
       <section class="border-t border-white/14 bg-kairos-black py-[clamp(7rem,11vw,11rem)] text-kairos-white">
         <div class="kairos-container grid grid-cols-[minmax(18rem,.68fr)_minmax(0,1.32fr)] items-center gap-[clamp(3rem,8vw,8rem)] max-[56.25em]:grid-cols-1">
           <div class="max-[56.25em]:max-w-[42rem]" data-reveal>
-            <div class="mb-[clamp(3rem,5vw,5rem)] flex items-center justify-between gap-[.7rem] border-b border-white/14 pb-[1.15rem] font-mono text-[.64rem] tracking-[.12em] text-kairos-muted uppercase">
+            <div class="mb-[clamp(3rem,5vw,5rem)] flex items-center justify-between gap-[.7rem] border-b border-white/14 pb-[1.15rem] font-mono text-[.68rem] tracking-[.12em] text-kairos-muted uppercase">
               <span>03</span>
               <span>CENÁRIO INTERATIVO</span>
             </div>
             <h2 class="m-0 text-[clamp(3rem,5.5vw,5.8rem)] leading-[.93] font-medium tracking-[-.07em] max-[40em]:text-[clamp(2.8rem,13.5vw,4.4rem)] [&_em]:font-display [&_em]:font-normal [&_em]:text-white/68">E se a demanda<br />mudar <em>amanhã?</em></h2>
-            <p class="mt-8 mb-0 text-[.95rem] leading-[1.7] text-kairos-muted">
+            <p class="mt-8 mb-0 text-[1rem] leading-[1.7] text-kairos-muted">
               Teste uma variável. O Kairos reorganiza os sinais e transforma uma hipótese
               em impacto, risco e recomendação.
             </p>
@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
           aria-hidden="true"
         />
         <div class="kairos-container relative z-2 flex min-h-[min(58rem,100svh)] flex-col items-center justify-center py-32 text-center max-[40em]:min-h-[45rem]">
-          <div class="flex items-center gap-[.7rem] font-mono text-[.64rem] tracking-[.12em] text-kairos-muted uppercase" data-reveal><span class="status-dot inline-block size-[.42rem] shrink-0 rounded-full bg-kairos-white" /> O MOMENTO CERTO COMEÇA AQUI</div>
+          <div class="flex items-center gap-[.7rem] font-mono text-[.68rem] tracking-[.12em] text-kairos-muted uppercase" data-reveal><span class="status-dot inline-block size-[.42rem] shrink-0 rounded-full bg-kairos-white" /> O MOMENTO CERTO COMEÇA AQUI</div>
           <h2 class="mt-[clamp(2rem,4vw,3.5rem)] mb-0 max-w-304 text-[clamp(3.5rem,7.8vw,8rem)] leading-[.93] font-medium tracking-[-.07em] max-[40em]:max-w-92 max-[40em]:text-[clamp(2.95rem,13vw,4.5rem)] max-[40em]:leading-[.95] [&_em]:font-display [&_em]:font-normal [&_em]:text-white/65 max-[40em]:[&_em]:block" data-reveal>O próximo movimento<br />pode estar nos <em>seus dados.</em></h2>
           <p class="mt-8 mb-0 max-w-140 text-[clamp(.95rem,1.3vw,1.1rem)] leading-[1.7] text-kairos-muted" data-reveal>Encontre os padrões que importam e transforme informação em uma vantagem para decidir.</p>
           <a class="button-sweep relative isolate mt-[2.8rem] inline-flex min-h-[4.2rem] min-w-64 items-center justify-between overflow-hidden rounded-full border border-kairos-white bg-kairos-white py-0 pr-[.9rem] pl-[1.65rem] text-xs font-semibold tracking-[.02em] text-kairos-black hover:text-kairos-white [&_svg]:size-[1.2rem] [&_svg]:[transition:transform_.35s_var(--ease-out)] hover:[&_svg]:translate-x-1" href="mailto:contato@kairos.dev" data-reveal>
@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
     <footer class="border-t border-white/14 bg-kairos-black text-kairos-white">
       <div class="kairos-container grid grid-cols-3 items-start pt-14 pb-20 max-[40em]:grid-cols-1 max-[40em]:gap-8 max-[40em]:pb-12">
         <KairosMark />
-        <p class="m-0 text-center font-display text-[1.15rem] text-kairos-muted italic max-[40em]:text-left">Inteligência para o momento de decidir.</p>
+        <p class="m-0 text-center font-display text-[1.3rem] text-kairos-muted italic max-[40em]:text-left">Inteligência para o momento de decidir.</p>
         <nav class="flex justify-end gap-6 max-[40em]:flex-wrap max-[40em]:justify-start" aria-label="Navegação do rodapé">
           <a class="inline-flex min-h-6 items-center text-[.68rem] text-kairos-muted [transition:color_.25s_ease] hover:text-kairos-white" href="#capacidades">Capacidades</a>
         </nav>
