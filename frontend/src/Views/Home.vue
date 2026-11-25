@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
 
           <div class="mt-[clamp(4rem,7vw,7rem)] grid grid-cols-2 gap-3 max-[640px]:grid-cols-1 [&>[data-reveal]:nth-child(2)]:[transition-delay:.1s] [&>[data-reveal]:nth-child(3)]:[transition-delay:.2s] [&>[data-reveal]:nth-child(4)]:[transition-delay:.3s]">
             <article class="group relative row-span-2 flex min-h-[58.75rem] flex-col overflow-hidden rounded-[.55rem] border border-white/14 bg-kairos-black-soft p-[clamp(1.25rem,2.5vw,2.1rem)] [transition:border-color_.35s_ease,transform_.55s_var(--ease-out)] hover:-translate-y-[.3rem] hover:border-white/35 max-[900px]:min-h-[56rem] max-[640px]:row-auto max-[640px]:min-h-[31rem]" data-reveal>
-              <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-[#666]"><span>01</span><span>ESCALA</span></div>
+              <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-kairos-muted"><span>01</span><span>ESCALA</span></div>
               <PixelCard class="pointer-events-none absolute! top-4 right-0 bottom-[clamp(14rem,20vw,17rem)] left-0 z-0 h-auto! w-auto! overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_7%,black_88%,transparent)] max-[640px]:bottom-[12.5rem]" active />
               <div class="relative z-2 mt-auto">
                 <h3 class="m-0 text-[clamp(1.65rem,2.8vw,2.65rem)] font-medium tracking-[-.055em]">Processamento em massa</h3>
@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
             </article>
 
             <article class="relative flex min-h-116 flex-col overflow-hidden rounded-[.55rem] border border-white/14 bg-kairos-black-soft p-[clamp(1.25rem,2.5vw,2.1rem)] [transition:border-color_.35s_ease,transform_.55s_var(--ease-out)] hover:-translate-y-[.3rem] hover:border-white/35 max-[640px]:min-h-[31rem]" data-reveal>
-              <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-[#666]"><span>02</span><span>MODELOS</span></div>
+              <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-kairos-muted"><span>02</span><span>MODELOS</span></div>
               <div class="relative grid min-h-56 flex-1 place-items-center" aria-hidden="true">
                 <i class="absolute size-52 rounded-full border border-white/12" />
                 <i class="absolute size-36 animate-[ring-rotate_15s_linear_infinite] rounded-full border border-dashed border-white/12" />
@@ -370,7 +370,7 @@ onBeforeUnmount(() => {
             </article>
 
             <article class="relative flex min-h-116 flex-col overflow-hidden rounded-[.55rem] border border-white/14 bg-kairos-black-soft p-[clamp(1.25rem,2.5vw,2.1rem)] [transition:border-color_.35s_ease,transform_.55s_var(--ease-out)] hover:-translate-y-[.3rem] hover:border-white/35 max-[640px]:min-h-[31rem]" data-reveal>
-              <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-[#666]"><span>03</span><span>PADRÕES</span></div>
+              <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-kairos-muted"><span>03</span><span>PADRÕES</span></div>
               <ReactiveGrid class="my-6 min-h-52 flex-1" />
               <div class="relative z-2 mt-auto">
                 <h3 class="m-0 text-[clamp(1.65rem,2.8vw,2.65rem)] font-medium tracking-[-.055em]">Detecção de anomalias</h3>
@@ -379,11 +379,11 @@ onBeforeUnmount(() => {
             </article>
 
             <article class="relative col-span-full flex min-h-116 flex-col overflow-hidden rounded-[.55rem] border border-white/14 bg-kairos-black-soft p-[clamp(1.25rem,2.5vw,2.1rem)] [transition:border-color_.35s_ease,transform_.55s_var(--ease-out)] hover:-translate-y-[.3rem] hover:border-white/35 max-[640px]:col-auto max-[640px]:min-h-[31rem]" data-reveal>
-              <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-[#666]"><span>04</span><span>DECISÃO</span></div>
+              <div class="relative z-2 flex justify-between font-mono text-[.55rem] tracking-[.1em] text-kairos-muted"><span>04</span><span>DECISÃO</span></div>
               <div class="grid flex-1 grid-cols-[1fr_auto_1fr_auto_1.2fr] items-center gap-[.8rem] py-8 max-[640px]:grid-cols-[1fr_auto_1fr] max-[420px]:gap-[.45rem]" aria-hidden="true">
-                <div class="rounded-[.3rem] border border-white/14 p-4 max-[640px]:hidden max-[420px]:p-[.7rem]"><span class="block font-mono text-[.46rem] text-[#666]">CONTEXTO</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[420px]:text-[1.6rem]">82</strong></div><i class="h-px w-[1.2rem] bg-[#444] max-[640px]:hidden" />
-                <div class="rounded-[.3rem] border border-white/14 p-4 max-[420px]:p-[.7rem]"><span class="block font-mono text-[.46rem] text-[#666]">RISCO</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[420px]:text-[1.6rem]">14</strong></div><i class="h-px w-[1.2rem] bg-[#444]" />
-                <div class="rounded-[.3rem] border border-white/14 bg-kairos-white p-4 text-kairos-black max-[420px]:p-[.7rem]"><span class="block font-mono text-[.46rem] text-[#555]">OPORTUNIDADE</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[420px]:text-[1.6rem]">94</strong></div>
+                <div class="rounded-[.3rem] border border-white/14 p-4 max-[640px]:hidden max-[420px]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted">CONTEXTO</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[420px]:text-[1.6rem]">82</strong></div><i class="h-px w-[1.2rem] bg-[#444] max-[640px]:hidden" />
+                <div class="rounded-[.3rem] border border-white/14 p-4 max-[420px]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted">RISCO</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[420px]:text-[1.6rem]">14</strong></div><i class="h-px w-[1.2rem] bg-[#444]" />
+                <div class="rounded-[.3rem] border border-white/14 bg-kairos-white p-4 text-kairos-black max-[420px]:p-[.7rem]"><span class="block font-mono text-[.5rem] text-kairos-muted-dark">OPORTUNIDADE</span><strong class="mt-[.45rem] block font-display text-[2rem] font-normal max-[420px]:text-[1.6rem]">94</strong></div>
               </div>
               <div class="relative z-2 mt-auto">
                 <h3 class="m-0 text-[clamp(1.65rem,2.8vw,2.65rem)] font-medium tracking-[-.055em]">Inteligência contextualizada</h3>
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div id="cenario" class="rounded-[.55rem] border border-white/24 bg-[#0d0d0d] text-kairos-white shadow-[0_2rem_6rem_rgba(0,0,0,.45)]" data-reveal>
-            <header class="flex min-h-[3.4rem] items-center justify-between border-b border-white/14 px-4 font-mono text-[.48rem] tracking-[.07em] text-kairos-muted">
+            <header class="flex min-h-[3.4rem] items-center justify-between border-b border-white/14 px-4 font-mono text-[.5rem] tracking-[.07em] text-kairos-muted">
               <div class="flex items-center gap-2"><span class="status-dot inline-block size-[.32rem] shrink-0 rounded-full bg-kairos-white" /> SIMULAÇÃO CONCEITUAL / DADOS ILUSTRATIVOS</div>
               <span class="max-[420px]:hidden">KRS / SCN-001</span>
             </header>
@@ -426,17 +426,17 @@ onBeforeUnmount(() => {
                   class="relative z-1 min-h-[1%] flex-1 border border-b-0 border-white/42 [transition:height_.22s_var(--ease-out),background_.22s_ease]"
                   :class="index >= 5 ? 'bg-kairos-white' : 'bg-white/8'"
                   :style="{ height: `${bar}%` }"
-                ><span v-if="index === chartBars.length - 1" class="absolute -top-6 right-0 font-mono text-[.48rem] not-italic">+{{ scenario }}%</span></i>
+                ><span v-if="index === chartBars.length - 1" class="absolute -top-6 right-0 font-mono text-[.5rem] not-italic">+{{ scenario }}%</span></i>
               </div>
-              <div class="mt-[.7rem] flex justify-between font-mono text-[.48rem] text-kairos-muted"><span>HISTÓRICO</span><span>PROJEÇÃO →</span></div>
+              <div class="mt-[.7rem] flex justify-between font-mono text-[.5rem] text-kairos-muted"><span>HISTÓRICO</span><span>PROJEÇÃO →</span></div>
             </div>
             <div class="grid grid-cols-3 border-b border-white/14 max-[640px]:grid-cols-1">
-              <article class="flex flex-col border-r border-white/14 p-[1.2rem] max-[640px]:grid max-[640px]:grid-cols-[1fr_auto] max-[640px]:items-center max-[640px]:border-r-0 max-[640px]:border-b"><span class="font-mono text-[.45rem] tracking-[.06em] text-kairos-muted">PRESSÃO PROJETADA</span><strong class="my-[.7rem] mb-[.35rem] font-display text-[clamp(1.7rem,3vw,2.5rem)] leading-none font-normal max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:m-0">{{ impact }}</strong><small class="font-mono text-[.4rem] text-kairos-muted">ÍNDICE RELATIVO / BASE 100</small></article>
-              <article class="flex flex-col border-r border-white/14 p-[1.2rem] max-[640px]:grid max-[640px]:grid-cols-[1fr_auto] max-[640px]:items-center max-[640px]:border-r-0 max-[640px]:border-b"><span class="font-mono text-[.45rem] tracking-[.06em] text-kairos-muted">NÍVEL DE RISCO</span><strong class="my-[.7rem] mb-[.35rem] font-display text-[clamp(1.7rem,3vw,2.5rem)] leading-none font-normal max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:m-0">{{ risk.code }} <em class="ml-1 font-sans text-[.55rem] font-medium not-italic uppercase">{{ risk.label }}</em></strong><small class="font-mono text-[.4rem] text-kairos-muted">JANELA DE 30 DIAS</small></article>
-              <article class="flex flex-col p-[1.2rem] max-[640px]:grid max-[640px]:grid-cols-[1fr_auto] max-[640px]:items-center"><span class="font-mono text-[.45rem] tracking-[.06em] text-kairos-muted">COERÊNCIA DO CENÁRIO</span><strong class="my-[.7rem] mb-[.35rem] font-display text-[clamp(1.7rem,3vw,2.5rem)] leading-none font-normal max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:m-0">{{ confidence }}%</strong><small class="font-mono text-[.4rem] text-kairos-muted">CÁLCULO DEMONSTRATIVO</small></article>
+              <article class="flex flex-col border-r border-white/14 p-[1.2rem] max-[640px]:grid max-[640px]:grid-cols-[1fr_auto] max-[640px]:items-center max-[640px]:border-r-0 max-[640px]:border-b"><span class="font-mono text-[.5rem] tracking-[.06em] text-kairos-muted">PRESSÃO PROJETADA</span><strong class="my-[.7rem] mb-[.35rem] font-display text-[clamp(1.7rem,3vw,2.5rem)] leading-none font-normal max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:m-0">{{ impact }}</strong><small class="font-mono text-[.5rem] text-kairos-muted">ÍNDICE RELATIVO / BASE 100</small></article>
+              <article class="flex flex-col border-r border-white/14 p-[1.2rem] max-[640px]:grid max-[640px]:grid-cols-[1fr_auto] max-[640px]:items-center max-[640px]:border-r-0 max-[640px]:border-b"><span class="font-mono text-[.5rem] tracking-[.06em] text-kairos-muted">NÍVEL DE RISCO</span><strong class="my-[.7rem] mb-[.35rem] font-display text-[clamp(1.7rem,3vw,2.5rem)] leading-none font-normal max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:m-0">{{ risk.code }} <em class="ml-1 font-sans text-[.55rem] font-medium not-italic uppercase">{{ risk.label }}</em></strong><small class="font-mono text-[.5rem] text-kairos-muted">JANELA DE 30 DIAS</small></article>
+              <article class="flex flex-col p-[1.2rem] max-[640px]:grid max-[640px]:grid-cols-[1fr_auto] max-[640px]:items-center"><span class="font-mono text-[.5rem] tracking-[.06em] text-kairos-muted">COERÊNCIA DO CENÁRIO</span><strong class="my-[.7rem] mb-[.35rem] font-display text-[clamp(1.7rem,3vw,2.5rem)] leading-none font-normal max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:m-0">{{ confidence }}%</strong><small class="font-mono text-[.5rem] text-kairos-muted">CÁLCULO DEMONSTRATIVO</small></article>
             </div>
             <div class="relative min-h-[8.2rem] py-5 pr-18 pl-5">
-              <span class="font-mono text-[.48rem] tracking-[.07em] text-kairos-muted">LEITURA DO CENÁRIO</span>
+              <span class="font-mono text-[.5rem] tracking-[.07em] text-kairos-muted">LEITURA DO CENÁRIO</span>
               <p class="mt-3 mb-0 max-w-140 text-[clamp(.95rem,1.5vw,1.18rem)] leading-[1.45] font-semibold">{{ recommendation }}</p>
               <ArrowIcon class="absolute top-1/2 right-[1.4rem] w-[1.7rem] -translate-y-1/2" />
             </div>

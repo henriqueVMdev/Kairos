@@ -250,11 +250,11 @@ onBeforeUnmount(() => {
 
     <div class="grid min-h-[43rem] grid-cols-[11.5rem_1fr] max-[1180px]:grid-cols-[9.5rem_1fr] max-[900px]:grid-cols-1">
       <nav class="flex flex-col border-r border-[var(--line)] px-[.7rem] pt-[1.7rem] pb-4 max-[900px]:hidden" aria-label="Telas do protótipo">
-        <span class="mx-[.7rem] mb-4 font-mono text-[.5rem] tracking-[.08em] text-[#666]">ESPAÇO DE TRABALHO</span>
+        <span class="mx-[.7rem] mb-4 font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">ESPAÇO DE TRABALHO</span>
         <button
           v-for="page in navItems"
           :key="page.id"
-          class="flex min-h-[2.7rem] w-full cursor-pointer items-center gap-3 rounded-[.3rem] border-0 bg-transparent px-[.7rem] text-left text-[.68rem] text-[#777] transition-[color,background] duration-200 ease-[ease] hover:bg-white/[.045] hover:text-[var(--white)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[1180px]:text-[.6rem]"
+          class="flex min-h-[2.7rem] w-full cursor-pointer items-center gap-3 rounded-[.3rem] border-0 bg-transparent px-[.7rem] text-left text-[.68rem] text-kairos-muted transition-[color,background] duration-200 ease-[ease] hover:bg-white/[.045] hover:text-[var(--white)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[1180px]:text-[.6rem]"
           :class="activePage === page.id ? 'bg-white/[.08] text-[var(--white)]' : ''"
           type="button"
           :aria-current="activePage === page.id ? 'page' : undefined"
@@ -262,8 +262,8 @@ onBeforeUnmount(() => {
         >
           <i class="w-4 text-[.9rem] font-normal not-italic text-[#8e8e8e]" aria-hidden="true">{{ page.icon }}</i> {{ page.label }}
         </button>
-        <div class="mt-auto flex flex-col gap-[.45rem] border-t border-[var(--line)] px-[.7rem] pt-4 font-mono text-[.48rem]">
-          <span class="text-[#666]">PIPELINE</span>
+        <div class="mt-auto flex flex-col gap-[.45rem] border-t border-[var(--line)] px-[.7rem] pt-4 font-mono text-[.5rem]">
+          <span class="text-kairos-muted">PIPELINE</span>
           <strong class="flex items-center gap-[.4rem] font-normal"><i class="status-dot inline-block size-[.3rem] flex-none rounded-full bg-[var(--white)]" /> FLUXO CONCEITUAL</strong>
         </div>
       </nav>
@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
             <span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">{{ activeHeader.eyebrow }} / {{ activeFilterLabel }}</span>
             <h3 class="mt-[.4rem] text-[clamp(1.25rem,2vw,1.8rem)] font-medium tracking-[-.04em] outline-none">{{ activeHeader.title }}</h3>
           </div>
-          <label class="relative flex min-h-[2.15rem] items-center rounded-[.25rem] border border-[var(--line)] bg-transparent p-0 font-mono text-[.48rem] tracking-[.07em] text-[#999] max-[640px]:w-full">
+          <label class="relative flex min-h-[2.15rem] items-center rounded-[.25rem] border border-[var(--line)] bg-transparent p-0 font-mono text-[.5rem] tracking-[.07em] text-[#999] max-[640px]:w-full">
             <span class="sr-only">Filtrar {{ activeHeader.eyebrow.toLowerCase() }}</span>
             <select class="min-h-[2.15rem] cursor-pointer appearance-none border-0 bg-transparent py-0 pr-8 pl-[.65rem] font-[inherit] tracking-[inherit] text-inherit outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[640px]:w-full [&>option]:bg-[#111] [&>option]:text-[var(--white)]" v-model="activeFilter" @change="announceFilter">
               <option v-for="option in activeFilterOptions" :key="option.value" :value="option.value">
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
                   </div>
                   <div class="mt-[2.3rem] flex items-end gap-[.8rem] max-[640px]:mt-[1.7rem]">
                     <strong class="font-display text-[clamp(2.6rem,5vw,4.4rem)] font-normal leading-[.9]">+{{ formatPercent(overview.metric) }}%</strong>
-                    <span class="pb-[.4rem] text-[.58rem] text-[#777]">vs. período anterior</span>
+                    <span class="pb-[.4rem] text-[.58rem] text-kairos-muted">vs. período anterior</span>
                   </div>
                   <div class="relative mt-[1.2rem] h-[15.5rem] max-[640px]:h-[13rem]" role="img" :aria-label="`Gráfico mostrando tendência crescente de ${formatPercent(overview.metric)} por cento no período`">
                     <div class="absolute inset-x-0 top-0 bottom-[1.6rem] bg-[linear-gradient(rgba(255,255,255,.055)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.055)_1px,transparent_1px)] [background-size:25%_25%]" />
@@ -331,19 +331,19 @@ onBeforeUnmount(() => {
                         stroke-dashoffset="1200"
                       />
                     </svg>
-                    <span class="absolute top-[4%] right-0 flex items-center gap-[.35rem] bg-[var(--white)] px-[.38rem] py-[.28rem] font-mono text-[.48rem] text-[var(--black)]"><i class="size-[.27rem] rounded-full bg-[var(--black)]" />{{ formatPercent(overview.metric) }}%</span>
-                    <div class="absolute inset-x-0 bottom-0 flex justify-between font-mono text-[.43rem] text-[#777]"><span v-for="axis in overview.axes" :key="axis" class="max-[640px]:even:hidden">{{ axis }}</span></div>
+                    <span class="absolute top-[4%] right-0 flex items-center gap-[.35rem] bg-[var(--white)] px-[.38rem] py-[.28rem] font-mono text-[.5rem] text-[var(--black)]"><i class="size-[.27rem] rounded-full bg-[var(--black)]" />{{ formatPercent(overview.metric) }}%</span>
+                    <div class="absolute inset-x-0 bottom-0 flex justify-between font-mono text-[.5rem] text-kairos-muted"><span v-for="axis in overview.axes" :key="axis" class="max-[640px]:even:hidden">{{ axis }}</span></div>
                   </div>
                 </article>
 
                 <article class="flex flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-[1.1rem] max-[900px]:min-h-[24rem] max-[640px]:min-h-[22rem]">
-                  <header class="flex items-center justify-between border-b border-[var(--line)] pb-4"><span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">SINAIS DETECTADOS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.48rem] font-normal">{{ String(overview.signals.length).padStart(2, '0') }}</b></header>
+                  <header class="flex items-center justify-between border-b border-[var(--line)] pb-4"><span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">SINAIS DETECTADOS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(overview.signals.length).padStart(2, '0') }}</b></header>
                   <div v-for="(signal, index) in overview.signals" :key="signal.title" class="grid grid-cols-[auto_1fr_auto] items-start gap-[.7rem] border-b border-[var(--line)] py-[1.3rem]">
-                    <span class="font-mono text-[.46rem] text-[#555]">{{ String(index + 1).padStart(2, '0') }}</span>
+                    <span class="font-mono text-[.5rem] text-kairos-muted">{{ String(index + 1).padStart(2, '0') }}</span>
                     <div class="flex flex-col gap-[.32rem]"><strong class="text-[.67rem] font-medium">{{ signal.title }}</strong><span class="text-[.52rem] text-[#858585]">{{ signal.detail }}</span></div>
                     <em class="font-mono text-[.5rem] not-italic">{{ signal.value }}</em>
                   </div>
-                  <footer class="mt-auto flex justify-between pt-4 font-mono text-[.43rem] text-[#797979]"><span>SIMULAÇÃO / KRS-04</span><span>ADERÊNCIA {{ overview.adherence }}</span></footer>
+                  <footer class="mt-auto flex justify-between pt-4 font-mono text-[.5rem] text-kairos-muted"><span>SIMULAÇÃO / KRS-04</span><span>ADERÊNCIA {{ overview.adherence }}</span></footer>
                 </article>
               </div>
             </template>
@@ -351,7 +351,7 @@ onBeforeUnmount(() => {
             <template v-else-if="activePage === 'sources'">
               <div class="grid min-h-[31.25rem] grid-cols-[minmax(0,1.35fr)_minmax(17rem,.65fr)] gap-3 max-[1180px]:grid-cols-[minmax(0,1fr)_14.5rem] max-[900px]:min-h-0 max-[900px]:grid-cols-1">
                 <section class="min-w-0 overflow-hidden rounded-[.3rem] border border-[var(--line)] bg-white/[.015]" aria-label="Lista de fontes">
-                  <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">FONTES DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.48rem] font-normal">{{ String(filteredSources.length).padStart(2, '0') }}</b></header>
+                  <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">FONTES DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(filteredSources.length).padStart(2, '0') }}</b></header>
                   <button
                     v-for="source in filteredSources"
                     :key="source.id"
@@ -361,15 +361,15 @@ onBeforeUnmount(() => {
                     @click="selectSource(source)"
                   >
                     <span class="grid size-8 place-items-center rounded-full border border-[var(--line)] font-mono text-[#aaa]" aria-hidden="true">◌</span>
-                    <span class="flex min-w-0 flex-col gap-[.35rem]"><strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[.72rem] font-medium">{{ source.name }}</strong><small class="overflow-hidden text-ellipsis whitespace-nowrap text-[.52rem] text-[#777]">{{ source.type }} · {{ source.volume }}% do volume</small></span>
-                    <em class="font-mono text-[.45rem] not-italic tracking-[.05em] max-[640px]:hidden" :class="source.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ source.statusLabel }}</em>
+                    <span class="flex min-w-0 flex-col gap-[.35rem]"><strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[.72rem] font-medium">{{ source.name }}</strong><small class="overflow-hidden text-ellipsis whitespace-nowrap text-[.52rem] text-kairos-muted">{{ source.type }} · {{ source.volume }}% do volume</small></span>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[640px]:hidden" :class="source.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ source.statusLabel }}</em>
                   </button>
                 </section>
 
                 <article v-if="activeSource" class="flex min-w-0 flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-5 max-[900px]:min-h-[25rem]">
                   <div class="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
                     <div><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">FONTE SELECIONADA</span><h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">{{ activeSource.name }}</h4></div>
-                    <em class="font-mono text-[.45rem] not-italic tracking-[.05em]" :class="activeSource.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ activeSource.statusLabel }}</em>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em]" :class="activeSource.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ activeSource.statusLabel }}</em>
                   </div>
                   <dl class="mt-[1.2rem] grid gap-0">
                     <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">ÚLTIMA SINCRONIZAÇÃO</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ sourceSyncTimes[activeSource.id] ?? activeSource.freshness }}</dd></div>
@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
             <template v-else-if="activePage === 'models'">
               <div class="grid min-h-[31.25rem] grid-cols-[minmax(0,1.35fr)_minmax(17rem,.65fr)] gap-3 max-[1180px]:grid-cols-[minmax(0,1fr)_14.5rem] max-[900px]:min-h-0 max-[900px]:grid-cols-1">
                 <section class="min-w-0 overflow-hidden rounded-[.3rem] border border-[var(--line)] bg-white/[.015]" aria-label="Lista de modelos">
-                  <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">MODELOS DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.48rem] font-normal">{{ String(filteredModels.length).padStart(2, '0') }}</b></header>
+                  <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">MODELOS DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(filteredModels.length).padStart(2, '0') }}</b></header>
                   <button
                     v-for="model in filteredModels"
                     :key="model.id"
@@ -400,15 +400,15 @@ onBeforeUnmount(() => {
                     @click="selectModel(model)"
                   >
                     <span class="grid size-8 place-items-center rounded-full border border-[var(--line)] font-mono text-[#aaa]" aria-hidden="true">⌇</span>
-                    <span class="flex min-w-0 flex-col gap-[.35rem]"><strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[.72rem] font-medium">{{ model.name }}</strong><small class="overflow-hidden text-ellipsis whitespace-nowrap text-[.52rem] text-[#777]">{{ model.family }} · {{ model.features }} variáveis</small></span>
-                    <em class="font-mono text-[.45rem] not-italic tracking-[.05em] max-[640px]:hidden" :class="model.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ model.statusLabel }}</em>
+                    <span class="flex min-w-0 flex-col gap-[.35rem]"><strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[.72rem] font-medium">{{ model.name }}</strong><small class="overflow-hidden text-ellipsis whitespace-nowrap text-[.52rem] text-kairos-muted">{{ model.family }} · {{ model.features }} variáveis</small></span>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[640px]:hidden" :class="model.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ model.statusLabel }}</em>
                   </button>
                 </section>
 
                 <article v-if="activeModel" class="flex min-w-0 flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-5 max-[900px]:min-h-[25rem]">
                   <div class="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
                     <div><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">MODELO SELECIONADO</span><h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">{{ activeModel.name }}</h4></div>
-                    <em class="font-mono text-[.45rem] not-italic tracking-[.05em]" :class="activeModel.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ activeModel.statusLabel }}</em>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em]" :class="activeModel.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ activeModel.statusLabel }}</em>
                   </div>
                   <div class="mt-6 flex items-end gap-3"><strong class="font-display text-[clamp(2.5rem,4vw,3.8rem)] font-normal leading-[.9]">{{ formatPercent(activeModel.score) }}%</strong><span class="pb-[.35rem] font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">ADERÊNCIA ATUAL</span></div>
                   <dl class="mt-[1.2rem] grid gap-0">
@@ -416,7 +416,7 @@ onBeforeUnmount(() => {
                     <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">ÚLTIMA ATUALIZAÇÃO</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ activeModel.updated }}</dd></div>
                     <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">VARIÁVEIS</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ activeModel.features }}</dd></div>
                   </dl>
-                  <p v-if="diagnosedAt[activeModel.id]" class="mt-4 flex items-center gap-[.45rem] font-mono text-[.48rem] text-[#aaa]"><i class="status-dot inline-block size-[.3rem] flex-none rounded-full bg-[var(--white)]" /> {{ diagnosedAt[activeModel.id] }}</p>
+                  <p v-if="diagnosedAt[activeModel.id]" class="mt-4 flex items-center gap-[.45rem] font-mono text-[.5rem] text-[#aaa]"><i class="status-dot inline-block size-[.3rem] flex-none rounded-full bg-[var(--white)]" /> {{ diagnosedAt[activeModel.id] }}</p>
                   <button class="mt-auto flex min-h-[2.8rem] w-full cursor-pointer items-center justify-between rounded-[.25rem] border border-white/[.24] bg-transparent px-[.85rem] font-mono text-[.5rem] tracking-[.06em] text-[var(--white)] transition-[background,color] duration-200 ease-[ease] hover:not-disabled:bg-[var(--white)] hover:not-disabled:text-[var(--black)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] disabled:cursor-wait disabled:opacity-55" type="button" :disabled="diagnosingModelId === activeModel.id" @click="diagnoseModel">
                     {{ diagnosingModelId === activeModel.id ? 'DIAGNOSTICANDO…' : 'EXECUTAR DIAGNÓSTICO' }} <span aria-hidden="true">→</span>
                   </button>
@@ -466,7 +466,7 @@ onBeforeUnmount(() => {
               <article class="flex flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] px-[1.1rem] py-4 max-[640px]:grid max-[640px]:grid-cols-[1fr_auto] max-[640px]:items-center" v-for="metric in pageMetrics" :key="`${activePage}-${activeFilter}-${metric.label}-${metric.value}`">
                 <span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">{{ metric.label }}</span>
                 <strong class="my-[.55rem] mb-[.3rem] font-display text-[clamp(1.75rem,3vw,2.6rem)] font-normal leading-none max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:row-start-1 max-[640px]:m-0"><CountUp :value="metric.value" :decimals="metric.decimals ?? 0" :suffix="metric.suffix" /></strong>
-                <small class="font-mono text-[.43rem] tracking-[.06em] text-[#777]">{{ metric.caption }}</small>
+                <small class="font-mono text-[.5rem] tracking-[.06em] text-kairos-muted">{{ metric.caption }}</small>
               </article>
             </div>
           </div>
