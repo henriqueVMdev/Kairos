@@ -161,15 +161,15 @@ onBeforeUnmount(() => {
     role="group"
     :aria-label="sentence.split(separator).join(' ')"
   >
+    <!-- As palavras são efeito visual (mouse e toque); não entram no Tab. O nome do grupo
+         (aria-label acima) já entrega a frase inteira ao leitor de tela. -->
     <template v-for="(word, index) in words" :key="`${word}-${index}`">
       <span
         :ref="(element) => setWordRef(element, index)"
-        class="true-focus-word relative flex-none cursor-pointer text-[clamp(1.1rem,1.8vw,1.65rem)] leading-none font-medium tracking-[-0.03em] text-inherit whitespace-nowrap outline-none transition-[filter] [transition-timing-function:ease] focus-visible:[outline:1px_solid_rgba(255,255,255,0.45)] focus-visible:outline-offset-[0.65rem] max-[40em]:text-[clamp(0.62rem,2.6vw,0.82rem)] max-[40em]:tracking-[-0.02em]"
+        class="true-focus-word relative flex-none cursor-pointer text-[clamp(1.1rem,1.8vw,1.65rem)] leading-none font-medium tracking-[-0.03em] text-inherit whitespace-nowrap transition-[filter] [transition-timing-function:ease] max-[40em]:text-[clamp(0.62rem,2.6vw,0.82rem)] max-[40em]:tracking-[-0.02em]"
         :style="wordStyle(index)"
-        tabindex="0"
         @mouseenter="activateWord(index)"
         @mouseleave="retainLastWord"
-        @focus="activateWord(index)"
         @click="activateWord(index)"
       >
         {{ word }}
