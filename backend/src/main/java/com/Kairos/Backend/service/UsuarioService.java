@@ -102,7 +102,7 @@ public class UsuarioService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não encontrado."));
     }
 
-    // " Ana@CTI.com " e "ana@cti.com" são o mesmo e-mail: grava e procura sempre do mesmo jeito.
+    // " Ana@Empresa.com " e "ana@empresa.com" são o mesmo e-mail: grava e procura sempre do mesmo jeito.
     private static String normalizarEmail(String email){
         return email == null ? "" : email.trim().toLowerCase();
     }

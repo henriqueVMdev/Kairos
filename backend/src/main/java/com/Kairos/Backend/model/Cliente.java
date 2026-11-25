@@ -24,7 +24,7 @@ public class Cliente {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
 
-    // Código interno do cliente na planilha ("Cliente CTI"). É o que identifica o cliente:
+    // Código interno do cliente na planilha (coluna "Código do cliente"). É o que identifica o cliente:
     // reenviar a planilha atualiza pelo código em vez de criar outro cliente.
     @Column (unique = true)
     private String codigo;
