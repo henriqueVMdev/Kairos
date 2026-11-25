@@ -256,6 +256,12 @@ onMounted(() => {
   mesh = new Mesh(gl, { geometry, program })
   updateUniforms()
 
+  // Movimento reduzido (preferência do sistema): os fios aparecem num quadro parado, sem animar.
+  // QUADRO_PARADO é um instante da animação em que os fios já estão abertos.
+  const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const QUADRO_PARADO = 6
+  if (movimentoReduzido.matches) program.uniforms.iTime.value = QUADRO_PARADO
+
   const setSize = () => {
     const rect = element.getBoundingClientRect()
     renderer.setSize(Math.max(1, Math.floor(rect.width)), Math.max(1, Math.floor(rect.height)))
@@ -303,7 +309,7 @@ onMounted(() => {
 
   const startedAt = performance.now()
   const loop = (time) => {
-    program.uniforms.iTime.value = (time - startedAt) * 0.001
+    program.uniforms.iTime.value = movimentoReduzido.matches ? QUADRO_PARADO : (time - startedAt) * 0.001
     currentMouse[0] += 0.05 * (targetMouse[0] - currentMouse[0])
     currentMouse[1] += 0.05 * (targetMouse[1] - currentMouse[1])
     currentActive += 0.05 * (targetActive - currentActive)
@@ -311,7 +317,8 @@ onMounted(() => {
     program.uniforms.uMouse.value[1] = currentMouse[1]
     program.uniforms.uMouseActive.value = currentActive
     renderer.render({ scene: mesh })
-    frame = requestAnimationFrame(loop)
+    // Com movimento reduzido, desenha uma vez e para; volta a desenhar só quando a tela reaparece.
+    frame = movimentoReduzido.matches ? 0 : requestAnimationFrame(loop)
   }
 
   const tryStart = () => {
