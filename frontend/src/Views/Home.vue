@@ -294,7 +294,7 @@ onBeforeUnmount(() => {
           </div>
 
           <a class="absolute right-(--gutter) bottom-20 flex flex-col items-center gap-[.7rem] font-mono text-[.51rem] tracking-[.12em] text-white/45 max-[900px]:hidden" href="#plataforma" aria-label="Rolar para a próxima seção">
-            <span>SCROLL</span>
+            <span>ROLAR</span>
             <i class="scroll-line relative block h-[2.6rem] w-px overflow-hidden bg-white/18" />
           </a>
         </div>

@@ -90,7 +90,8 @@ const opcoes = computed(() => {
 </script>
 
 <template>
-  <div class="relative" :style="{ height: `${altura}px` }" role="img" :aria-label="titulo">
-    <Line :data="dados" :options="opcoes" />
+  <!-- O vue-chartjs já desenha o <canvas role="img">; o título vai nele (aria-label). -->
+  <div class="relative" :style="{ height: `${altura}px` }">
+    <Line :data="dados" :options="opcoes" :aria-label="titulo" />
   </div>
 </template>

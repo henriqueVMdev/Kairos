@@ -148,7 +148,7 @@ const rotuloAcessivel = (b) =>
     </ul>
 
     <div ref="caixa" class="caixa" @pointerleave="ativa = null">
-      <svg :width="largura" :height="altura" :viewBox="`0 0 ${largura} ${altura}`" role="img" :aria-label="titulo">
+      <svg :width="largura" :height="altura" :viewBox="`0 0 ${largura} ${altura}`" role="group" :aria-label="titulo">
         <g :transform="`translate(${margem.left},${margem.top})`">
           <!-- grade + marcas do eixo de valores -->
           <g v-for="m in escala.marcas" :key="m" class="grade">
@@ -173,6 +173,7 @@ const rotuloAcessivel = (b) =>
               :width="faixa"
               :height="area.h"
               tabindex="0"
+              role="img"
               :aria-label="rotuloAcessivel(b)"
               @pointerenter="ativa = b.i"
               @focus="ativa = b.i"
@@ -187,6 +188,7 @@ const rotuloAcessivel = (b) =>
               :width="area.w + margem.left"
               :height="faixa"
               tabindex="0"
+              role="img"
               :aria-label="rotuloAcessivel(b)"
               @pointerenter="ativa = b.i"
               @focus="ativa = b.i"

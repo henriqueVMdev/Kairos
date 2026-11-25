@@ -1,5 +1,5 @@
 <template>
-  <span class="inline-flex items-center gap-[0.72rem] text-inherit" aria-label="Kairos">
+  <span class="inline-flex items-center gap-[0.72rem] text-inherit" role="img" aria-label="Kairos">
     <svg
       :class="compact ? 'size-[1.65rem]' : 'size-8'"
       viewBox="0 0 34 34"
