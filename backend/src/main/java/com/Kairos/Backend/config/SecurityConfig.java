@@ -1,6 +1,7 @@
 package com.Kairos.Backend.config;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -20,6 +21,9 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
@@ -57,6 +61,10 @@ public class SecurityConfig {
             )
             .csrf(csrf -> csrf.disable()
             )
+            // CORS: deixa o front publicado em OUTRO endereço chamar a API (ver corsConfigurationSource lá embaixo).
+            // Vem antes da checagem de login: a pergunta "posso?" do navegador (OPTIONS) não leva token.
+            .cors(Customizer.withDefaults()
+            )
             // Resource server: em toda requisição, lê o "Authorization: Bearer <token>",
             // confere a assinatura com o JwtDecoder lá embaixo e descobre quem é o usuário.
             // Sem token ou com token inválido/vencido -> 401. Token válido mas sem permissão -> 403.
@@ -67,6 +75,30 @@ public class SecurityConfig {
         @Value("${jwt.secret}")
         private String secret;
 
+
+        // CORS (Cross-Origin Resource Sharing).
+        // O navegador só deixa uma página de https://front.exemplo chamar https://api.exemplo se a API disser
+        // que aceita aquela origem. Em desenvolvimento não precisa: o proxy do Vite faz front e API parecerem
+        // o mesmo endereço. Em produção (VITE_API_URL apontando para outro endereço), precisa.
+        //
+        // KAIROS_CORS_ORIGENS no .env: endereços do front separados por vírgula, sem barra no fim.
+        //   KAIROS_CORS_ORIGENS=https://kairos.azurestaticapps.net,http://localhost:5173
+        // Origem fora da lista: o Spring responde 403 e o navegador bloqueia.
+        @Value("${kairos.cors.origens}")
+        private List<String> origensCors;
+
+        @Bean
+        CorsConfigurationSource corsConfigurationSource(){
+            CorsConfiguration config = new CorsConfiguration();
+            config.setAllowedOrigins(origensCors);
+            config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+            // Os dois cabeçalhos que o api.js manda: o token e o tipo do corpo (JSON).
+            config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+            // Sem cookies: o login vai no cabeçalho Authorization, então não precisa de allowCredentials.
+            UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+            source.registerCorsConfiguration("/api/**", config);
+            return source;
+        }
 
         @Bean
         PasswordEncoder passwordEncoder(){

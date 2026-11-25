@@ -1,7 +1,9 @@
 package com.Kairos.Backend;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -102,5 +104,23 @@ class AutenticacaoTest {
         mvc.perform(post("/api/auth/cadastro").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(corpo))
             .andExpect(status().isConflict());
+    }
+
+    // CORS: o front publicado em outro endereço (VITE_API_URL) só consegue chamar a API se ela liberar a origem.
+    // Antes de um POST com JSON e token, o navegador pergunta com OPTIONS ("preflight"), sem token.
+    // Origem padrão liberada: http://localhost:5173 (KAIROS_CORS_ORIGENS no .env troca a lista).
+    @Test
+    void corsLiberaAOrigemConfiguradaERecusaAsOutras() throws Exception {
+        mvc.perform(options("/api/clientes/resumo")
+                .header("Origin", "http://localhost:5173")
+                .header("Access-Control-Request-Method", "GET")
+                .header("Access-Control-Request-Headers", "authorization"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+
+        mvc.perform(options("/api/clientes/resumo")
+                .header("Origin", "https://site-estranho.example")
+                .header("Access-Control-Request-Method", "GET"))
+            .andExpect(status().isForbidden());
     }
 }

@@ -37,6 +37,10 @@ jwt:
   secret: ${JWT_SECRET}
 
 kairos:
+  # CORS: endereços do front que podem chamar a API, separados por vírgula (config/SecurityConfig.java).
+  # Só importa quando o front publicado fica em outro endereço (VITE_API_URL). Em desenvolvimento o proxy do Vite resolve.
+  cors:
+    origens: ${KAIROS_CORS_ORIGENS:http://localhost:5173}
   # Popula clientes, contratos e serviços de exemplo quando o banco está vazio.
   # Para desligar: KAIROS_DADOS_EXEMPLO=false no .env.
   dados-exemplo: ${KAIROS_DADOS_EXEMPLO:true}
