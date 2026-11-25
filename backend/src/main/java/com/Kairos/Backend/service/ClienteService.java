@@ -22,6 +22,7 @@ import com.Kairos.Backend.model.Contrato;
 import com.Kairos.Backend.model.Servico;
 import com.Kairos.Backend.model.Telemetria;
 import com.Kairos.Backend.model.Usuario;
+import com.Kairos.Backend.repository.AtendimentoRepository;
 import com.Kairos.Backend.repository.ClienteRepository;
 import com.Kairos.Backend.repository.ConsultorRepository;
 import com.Kairos.Backend.repository.ContratoRepository;
@@ -43,12 +44,14 @@ public class ClienteService {
     private final InsightsRepository insightsRepository;
     private final UsuarioRepository usuarioRepository;
     private final ReceitaPlanilhaService receitaPlanilha;
+    private final AtendimentoRepository atendimentoRepository;
 
         // Injeção de dependência pelo construtor: o Spring cria os repositories e entrega aqui.
         public ClienteService(ClienteRepository repository, ConsultorRepository consultorRepository,
                               TelemetriaRepository telemetriaRepository, ContratoRepository contratoRepository,
                               ServicoRepository servicoRepository, InsightsRepository insightsRepository,
-                              UsuarioRepository usuarioRepository, ReceitaPlanilhaService receitaPlanilha){
+                              UsuarioRepository usuarioRepository, ReceitaPlanilhaService receitaPlanilha,
+                              AtendimentoRepository atendimentoRepository){
             this.repository = repository;
             this.consultorRepository = consultorRepository;
             this.telemetriaRepository = telemetriaRepository;
@@ -57,6 +60,7 @@ public class ClienteService {
             this.insightsRepository = insightsRepository;
             this.usuarioRepository = usuarioRepository;
             this.receitaPlanilha = receitaPlanilha;
+            this.atendimentoRepository = atendimentoRepository;
         }
 
     public List<Cliente> listarCliente(){
@@ -83,6 +87,7 @@ public class ClienteService {
     public void excluir(int id){
         Cliente cliente = buscaClienteId(id);   // 404 se não existir
         insightsRepository.deleteByClienteId(id);
+        atendimentoRepository.deleteByClienteId(id);
         servicoRepository.deleteByClienteId(id);
         contratoRepository.deleteByClienteId(id);
         repository.delete(cliente);
