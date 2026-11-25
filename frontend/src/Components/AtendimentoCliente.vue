@@ -412,7 +412,7 @@ function excluir(a) {
   background: rgba(255, 255, 255, 0.05);
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 68.6875em) {
   .colunas {
     grid-template-columns: minmax(0, 1fr);
   }

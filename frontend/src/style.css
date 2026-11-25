@@ -269,7 +269,7 @@ a {
   100% { opacity: 0; transform: translateY(28%); }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 56.25em) {
   :root {
     --gutter: clamp(1.15rem, 5vw, 2.5rem);
   }
@@ -279,7 +279,7 @@ a {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   html {
     scroll-padding-top: 4.5rem;
   }

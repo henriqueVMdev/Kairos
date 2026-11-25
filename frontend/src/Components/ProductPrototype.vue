@@ -241,20 +241,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="prototype-shell mt-[clamp(4rem,8vw,8rem)] overflow-hidden rounded-[.7rem] border border-white/[.22] bg-[#0b0b0b] shadow-[0_2rem_8rem_rgba(0,0,0,.55)] max-[640px]:mx-[-.75rem]">
-    <div class="grid min-h-[3.9rem] grid-cols-[1fr_auto_1fr] items-center border-b border-[var(--line)] px-[1.15rem] font-mono text-[.55rem] tracking-[.08em] max-[640px]:grid-cols-[1fr_auto] max-[640px]:px-[.8rem]">
-      <div class="flex items-center gap-[.6rem]"><KairosMark compact /> <span class="text-[var(--muted)] max-[640px]:hidden">KAIROS / SIGNAL ROOM</span></div>
+  <div class="prototype-shell mt-[clamp(4rem,8vw,8rem)] overflow-hidden rounded-[.7rem] border border-white/[.22] bg-[#0b0b0b] shadow-[0_2rem_8rem_rgba(0,0,0,.55)] max-[40em]:mx-[-.75rem]">
+    <div class="grid min-h-[3.9rem] grid-cols-[1fr_auto_1fr] items-center border-b border-[var(--line)] px-[1.15rem] font-mono text-[.55rem] tracking-[.08em] max-[40em]:grid-cols-[1fr_auto] max-[40em]:px-[.8rem]">
+      <div class="flex items-center gap-[.6rem]"><KairosMark compact /> <span class="text-[var(--muted)] max-[40em]:hidden">KAIROS / SIGNAL ROOM</span></div>
       <div class="flex items-center gap-[.6rem]"><span class="status-dot inline-block size-[.42rem] flex-none rounded-full bg-[var(--white)]" /> PROTÓTIPO INTERATIVO</div>
-      <div class="justify-self-end text-[var(--muted)] max-[640px]:hidden">CONCEITO / V0.2</div>
+      <div class="justify-self-end text-[var(--muted)] max-[40em]:hidden">CONCEITO / V0.2</div>
     </div>
 
-    <div class="grid min-h-[43rem] grid-cols-[11.5rem_1fr] max-[1180px]:grid-cols-[9.5rem_1fr] max-[900px]:grid-cols-1">
-      <nav class="flex flex-col border-r border-[var(--line)] px-[.7rem] pt-[1.7rem] pb-4 max-[900px]:hidden" aria-label="Telas do protótipo">
+    <div class="grid min-h-[43rem] grid-cols-[11.5rem_1fr] max-[73.75em]:grid-cols-[9.5rem_1fr] max-[56.25em]:grid-cols-1">
+      <nav class="flex flex-col border-r border-[var(--line)] px-[.7rem] pt-[1.7rem] pb-4 max-[56.25em]:hidden" aria-label="Telas do protótipo">
         <span class="mx-[.7rem] mb-4 font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">ESPAÇO DE TRABALHO</span>
         <button
           v-for="page in navItems"
           :key="page.id"
-          class="flex min-h-[2.7rem] w-full cursor-pointer items-center gap-3 rounded-[.3rem] border-0 bg-transparent px-[.7rem] text-left text-[.68rem] text-kairos-muted transition-[color,background] duration-200 ease-[ease] hover:bg-white/[.045] hover:text-[var(--white)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[1180px]:text-[.6rem]"
+          class="flex min-h-[2.7rem] w-full cursor-pointer items-center gap-3 rounded-[.3rem] border-0 bg-transparent px-[.7rem] text-left text-[.68rem] text-kairos-muted transition-[color,background] duration-200 ease-[ease] hover:bg-white/[.045] hover:text-[var(--white)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[73.75em]:text-[.6rem]"
           :class="activePage === page.id ? 'bg-white/[.08] text-[var(--white)]' : ''"
           type="button"
           :aria-current="activePage === page.id ? 'page' : undefined"
@@ -268,8 +268,8 @@ onBeforeUnmount(() => {
         </div>
       </nav>
 
-      <div class="relative min-w-0 p-[clamp(1.25rem,2vw,2rem)] max-[640px]:p-3">
-        <nav class="hidden max-[900px]:mb-[1.1rem] max-[900px]:mt-[-.25rem] max-[900px]:flex max-[900px]:gap-[.35rem] max-[900px]:overflow-x-auto max-[900px]:pb-1 max-[900px]:[scrollbar-width:thin]" aria-label="Telas do protótipo">
+      <div class="relative min-w-0 p-[clamp(1.25rem,2vw,2rem)] max-[40em]:p-3">
+        <nav class="hidden max-[56.25em]:mb-[1.1rem] max-[56.25em]:mt-[-.25rem] max-[56.25em]:flex max-[56.25em]:gap-[.35rem] max-[56.25em]:overflow-x-auto max-[56.25em]:pb-1 max-[56.25em]:[scrollbar-width:thin]" aria-label="Telas do protótipo">
           <button
             v-for="page in navItems"
             :key="page.id"
@@ -283,14 +283,14 @@ onBeforeUnmount(() => {
           </button>
         </nav>
 
-        <header class="flex items-end justify-between pb-[1.6rem] max-[640px]:flex-wrap max-[640px]:items-start max-[640px]:gap-4">
+        <header class="flex items-end justify-between pb-[1.6rem] max-[40em]:flex-wrap max-[40em]:items-start max-[40em]:gap-4">
           <div>
             <span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">{{ activeHeader.eyebrow }} / {{ activeFilterLabel }}</span>
             <h3 class="mt-[.4rem] text-[clamp(1.25rem,2vw,1.8rem)] font-medium tracking-[-.04em] outline-none">{{ activeHeader.title }}</h3>
           </div>
-          <label class="relative flex min-h-[2.15rem] items-center rounded-[.25rem] border border-[var(--line)] bg-transparent p-0 font-mono text-[.5rem] tracking-[.07em] text-[#999] max-[640px]:w-full">
+          <label class="relative flex min-h-[2.15rem] items-center rounded-[.25rem] border border-[var(--line)] bg-transparent p-0 font-mono text-[.5rem] tracking-[.07em] text-[#999] max-[40em]:w-full">
             <span class="sr-only">Filtrar {{ activeHeader.eyebrow.toLowerCase() }}</span>
-            <select class="min-h-[2.15rem] cursor-pointer appearance-none border-0 bg-transparent py-0 pr-8 pl-[.65rem] font-[inherit] tracking-[inherit] text-inherit outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[640px]:w-full [&>option]:bg-[#111] [&>option]:text-[var(--white)]" v-model="activeFilter" @change="announceFilter">
+            <select class="min-h-[2.15rem] cursor-pointer appearance-none border-0 bg-transparent py-0 pr-8 pl-[.65rem] font-[inherit] tracking-[inherit] text-inherit outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[40em]:w-full [&>option]:bg-[#111] [&>option]:text-[var(--white)]" v-model="activeFilter" @change="announceFilter">
               <option v-for="option in activeFilterOptions" :key="option.value" :value="option.value">
                 {{ option.label }}
               </option>
@@ -302,17 +302,17 @@ onBeforeUnmount(() => {
         <Transition name="prototype-page" mode="out-in">
           <div :key="activePage" class="min-w-0" role="region" :aria-label="activeHeader.title">
             <template v-if="activePage === 'overview'">
-              <div class="grid grid-cols-[minmax(0,1.65fr)_minmax(15rem,.7fr)] gap-3 max-[1180px]:grid-cols-[1fr_14.5rem] max-[900px]:grid-cols-1">
-                <article class="min-w-0 rounded-[.3rem] border border-[var(--line)] bg-white/[.015] px-[1.1rem] pt-[1.1rem] pb-[.9rem] max-[640px]:px-[.8rem] max-[640px]:pt-[.9rem] max-[640px]:pb-[.7rem]">
+              <div class="grid grid-cols-[minmax(0,1.65fr)_minmax(15rem,.7fr)] gap-3 max-[73.75em]:grid-cols-[1fr_14.5rem] max-[56.25em]:grid-cols-1">
+                <article class="min-w-0 rounded-[.3rem] border border-[var(--line)] bg-white/[.015] px-[1.1rem] pt-[1.1rem] pb-[.9rem] max-[40em]:px-[.8rem] max-[40em]:pt-[.9rem] max-[40em]:pb-[.7rem]">
                   <div class="flex items-start justify-between">
                     <div class="flex flex-col gap-[.3rem]"><span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">SINAL PRIORITÁRIO</span><strong class="text-[.75rem] font-medium">{{ overview.label }}</strong></div>
-                    <span class="rounded-[.2rem] border border-white/[.18] px-[.45rem] py-[.3rem] font-mono text-[.56rem] tracking-[.08em] text-[#bbb] max-[640px]:hidden">{{ overview.badge }}</span>
+                    <span class="rounded-[.2rem] border border-white/[.18] px-[.45rem] py-[.3rem] font-mono text-[.56rem] tracking-[.08em] text-[#bbb] max-[40em]:hidden">{{ overview.badge }}</span>
                   </div>
-                  <div class="mt-[2.3rem] flex items-end gap-[.8rem] max-[640px]:mt-[1.7rem]">
+                  <div class="mt-[2.3rem] flex items-end gap-[.8rem] max-[40em]:mt-[1.7rem]">
                     <strong class="font-display text-[clamp(2.6rem,5vw,4.4rem)] font-normal leading-[.9]">+{{ formatPercent(overview.metric) }}%</strong>
                     <span class="pb-[.4rem] text-[.58rem] text-kairos-muted">vs. período anterior</span>
                   </div>
-                  <div class="relative mt-[1.2rem] h-[15.5rem] max-[640px]:h-[13rem]" role="img" :aria-label="`Gráfico mostrando tendência crescente de ${formatPercent(overview.metric)} por cento no período`">
+                  <div class="relative mt-[1.2rem] h-[15.5rem] max-[40em]:h-[13rem]" role="img" :aria-label="`Gráfico mostrando tendência crescente de ${formatPercent(overview.metric)} por cento no período`">
                     <div class="absolute inset-x-0 top-0 bottom-[1.6rem] bg-[linear-gradient(rgba(255,255,255,.055)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.055)_1px,transparent_1px)] [background-size:25%_25%]" />
                     <svg class="absolute inset-x-0 top-0 bottom-[1.6rem] h-[calc(100%-1.6rem)] w-full overflow-visible" :key="filters.overview" viewBox="0 0 760 210" preserveAspectRatio="none" aria-hidden="true">
                       <defs>
@@ -332,11 +332,11 @@ onBeforeUnmount(() => {
                       />
                     </svg>
                     <span class="absolute top-[4%] right-0 flex items-center gap-[.35rem] bg-[var(--white)] px-[.38rem] py-[.28rem] font-mono text-[.5rem] text-[var(--black)]"><i class="size-[.27rem] rounded-full bg-[var(--black)]" />{{ formatPercent(overview.metric) }}%</span>
-                    <div class="absolute inset-x-0 bottom-0 flex justify-between font-mono text-[.5rem] text-kairos-muted"><span v-for="axis in overview.axes" :key="axis" class="max-[640px]:even:hidden">{{ axis }}</span></div>
+                    <div class="absolute inset-x-0 bottom-0 flex justify-between font-mono text-[.5rem] text-kairos-muted"><span v-for="axis in overview.axes" :key="axis" class="max-[40em]:even:hidden">{{ axis }}</span></div>
                   </div>
                 </article>
 
-                <article class="flex flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-[1.1rem] max-[900px]:min-h-[24rem] max-[640px]:min-h-[22rem]">
+                <article class="flex flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-[1.1rem] max-[56.25em]:min-h-[24rem] max-[40em]:min-h-[22rem]">
                   <header class="flex items-center justify-between border-b border-[var(--line)] pb-4"><span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">SINAIS DETECTADOS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(overview.signals.length).padStart(2, '0') }}</b></header>
                   <div v-for="(signal, index) in overview.signals" :key="signal.title" class="grid grid-cols-[auto_1fr_auto] items-start gap-[.7rem] border-b border-[var(--line)] py-[1.3rem]">
                     <span class="font-mono text-[.5rem] text-kairos-muted">{{ String(index + 1).padStart(2, '0') }}</span>
@@ -349,24 +349,24 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else-if="activePage === 'sources'">
-              <div class="grid min-h-[31.25rem] grid-cols-[minmax(0,1.35fr)_minmax(17rem,.65fr)] gap-3 max-[1180px]:grid-cols-[minmax(0,1fr)_14.5rem] max-[900px]:min-h-0 max-[900px]:grid-cols-1">
+              <div class="grid min-h-[31.25rem] grid-cols-[minmax(0,1.35fr)_minmax(17rem,.65fr)] gap-3 max-[73.75em]:grid-cols-[minmax(0,1fr)_14.5rem] max-[56.25em]:min-h-0 max-[56.25em]:grid-cols-1">
                 <section class="min-w-0 overflow-hidden rounded-[.3rem] border border-[var(--line)] bg-white/[.015]" aria-label="Lista de fontes">
                   <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">FONTES DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(filteredSources.length).padStart(2, '0') }}</b></header>
                   <button
                     v-for="source in filteredSources"
                     :key="source.id"
-                    class="grid min-h-[5.25rem] w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[.8rem] border-0 border-b border-[var(--line)] bg-transparent px-[1.1rem] py-[.85rem] text-left text-inherit transition-[background] duration-200 ease-[ease] last:border-b-0 hover:bg-white/[.035] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[640px]:grid-cols-[auto_minmax(0,1fr)]"
+                    class="grid min-h-[5.25rem] w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[.8rem] border-0 border-b border-[var(--line)] bg-transparent px-[1.1rem] py-[.85rem] text-left text-inherit transition-[background] duration-200 ease-[ease] last:border-b-0 hover:bg-white/[.035] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[40em]:grid-cols-[auto_minmax(0,1fr)]"
                     :class="activeSource?.id === source.id ? 'bg-white/[.075] hover:bg-white/[.075]' : ''"
                     type="button"
                     @click="selectSource(source)"
                   >
                     <span class="grid size-8 place-items-center rounded-full border border-[var(--line)] font-mono text-[#aaa]" aria-hidden="true">◌</span>
                     <span class="flex min-w-0 flex-col gap-[.35rem]"><strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[.72rem] font-medium">{{ source.name }}</strong><small class="overflow-hidden text-ellipsis whitespace-nowrap text-[.52rem] text-kairos-muted">{{ source.type }} · {{ source.volume }}% do volume</small></span>
-                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[640px]:hidden" :class="source.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ source.statusLabel }}</em>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[40em]:hidden" :class="source.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ source.statusLabel }}</em>
                   </button>
                 </section>
 
-                <article v-if="activeSource" class="flex min-w-0 flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-5 max-[900px]:min-h-[25rem]">
+                <article v-if="activeSource" class="flex min-w-0 flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-5 max-[56.25em]:min-h-[25rem]">
                   <div class="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
                     <div><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">FONTE SELECIONADA</span><h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">{{ activeSource.name }}</h4></div>
                     <em class="font-mono text-[.5rem] not-italic tracking-[.05em]" :class="activeSource.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ activeSource.statusLabel }}</em>
@@ -388,24 +388,24 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else-if="activePage === 'models'">
-              <div class="grid min-h-[31.25rem] grid-cols-[minmax(0,1.35fr)_minmax(17rem,.65fr)] gap-3 max-[1180px]:grid-cols-[minmax(0,1fr)_14.5rem] max-[900px]:min-h-0 max-[900px]:grid-cols-1">
+              <div class="grid min-h-[31.25rem] grid-cols-[minmax(0,1.35fr)_minmax(17rem,.65fr)] gap-3 max-[73.75em]:grid-cols-[minmax(0,1fr)_14.5rem] max-[56.25em]:min-h-0 max-[56.25em]:grid-cols-1">
                 <section class="min-w-0 overflow-hidden rounded-[.3rem] border border-[var(--line)] bg-white/[.015]" aria-label="Lista de modelos">
                   <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">MODELOS DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(filteredModels.length).padStart(2, '0') }}</b></header>
                   <button
                     v-for="model in filteredModels"
                     :key="model.id"
-                    class="grid min-h-[5.25rem] w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[.8rem] border-0 border-b border-[var(--line)] bg-transparent px-[1.1rem] py-[.85rem] text-left text-inherit transition-[background] duration-200 ease-[ease] last:border-b-0 hover:bg-white/[.035] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[640px]:grid-cols-[auto_minmax(0,1fr)]"
+                    class="grid min-h-[5.25rem] w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[.8rem] border-0 border-b border-[var(--line)] bg-transparent px-[1.1rem] py-[.85rem] text-left text-inherit transition-[background] duration-200 ease-[ease] last:border-b-0 hover:bg-white/[.035] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[40em]:grid-cols-[auto_minmax(0,1fr)]"
                     :class="activeModel?.id === model.id ? 'bg-white/[.075] hover:bg-white/[.075]' : ''"
                     type="button"
                     @click="selectModel(model)"
                   >
                     <span class="grid size-8 place-items-center rounded-full border border-[var(--line)] font-mono text-[#aaa]" aria-hidden="true">⌇</span>
                     <span class="flex min-w-0 flex-col gap-[.35rem]"><strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[.72rem] font-medium">{{ model.name }}</strong><small class="overflow-hidden text-ellipsis whitespace-nowrap text-[.52rem] text-kairos-muted">{{ model.family }} · {{ model.features }} variáveis</small></span>
-                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[640px]:hidden" :class="model.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ model.statusLabel }}</em>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[40em]:hidden" :class="model.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ model.statusLabel }}</em>
                   </button>
                 </section>
 
-                <article v-if="activeModel" class="flex min-w-0 flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-5 max-[900px]:min-h-[25rem]">
+                <article v-if="activeModel" class="flex min-w-0 flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-5 max-[56.25em]:min-h-[25rem]">
                   <div class="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
                     <div><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">MODELO SELECIONADO</span><h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">{{ activeModel.name }}</h4></div>
                     <em class="font-mono text-[.5rem] not-italic tracking-[.05em]" :class="activeModel.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ activeModel.statusLabel }}</em>
@@ -425,11 +425,11 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else>
-              <div class="grid grid-cols-3 gap-3 max-[640px]:grid-cols-1" aria-label="Cenários disponíveis">
+              <div class="grid grid-cols-3 gap-3 max-[40em]:grid-cols-1" aria-label="Cenários disponíveis">
                 <button
                   v-for="scenario in scenarios"
                   :key="scenario.id"
-                  class="flex min-h-40 min-w-0 cursor-pointer flex-col items-start rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-4 text-left text-inherit transition-[border-color,background] duration-200 ease-[ease] hover:border-white/[.42] hover:bg-white/[.055] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[640px]:min-h-[8.5rem]"
+                  class="flex min-h-40 min-w-0 cursor-pointer flex-col items-start rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-4 text-left text-inherit transition-[border-color,background] duration-200 ease-[ease] hover:border-white/[.42] hover:bg-white/[.055] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[40em]:min-h-[8.5rem]"
                   :class="activeScenario.id === scenario.id ? 'border-white/[.42] bg-white/[.055]' : ''"
                   type="button"
                   @click="selectScenario(scenario)"
@@ -440,8 +440,8 @@ onBeforeUnmount(() => {
                   <em class="mt-auto pt-[.8rem] font-mono text-[.5rem] not-italic tracking-[.08em] text-[#8c8c8c]">{{ Math.round(scenario.probability * horizonMultiplier) }}% PROB.</em>
                 </button>
               </div>
-              <section class="mt-3 grid min-h-[20.5rem] grid-cols-[minmax(0,1.3fr)_minmax(15rem,.7fr)] rounded-[.3rem] border border-[var(--line)] bg-white/[.015] max-[640px]:grid-cols-1">
-                <div class="flex flex-col border-r border-[var(--line)] p-5 max-[640px]:border-r-0 max-[640px]:border-b">
+              <section class="mt-3 grid min-h-[20.5rem] grid-cols-[minmax(0,1.3fr)_minmax(15rem,.7fr)] rounded-[.3rem] border border-[var(--line)] bg-white/[.015] max-[40em]:grid-cols-1">
+                <div class="flex flex-col border-r border-[var(--line)] p-5 max-[40em]:border-r-0 max-[40em]:border-b">
                   <span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">SIMULADOR / {{ activeScenario.name.toUpperCase() }}</span>
                   <h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">Variação de demanda</h4>
                   <div class="mt-[2.2rem] font-display text-[clamp(2.8rem,5vw,4.2rem)] leading-none">+{{ scenarioDemand }}%</div>
@@ -462,10 +462,10 @@ onBeforeUnmount(() => {
               </section>
             </template>
 
-            <div class="mt-3 grid grid-cols-3 gap-3 max-[640px]:grid-cols-1">
-              <article class="flex flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] px-[1.1rem] py-4 max-[640px]:grid max-[640px]:grid-cols-[1fr_auto] max-[640px]:items-center" v-for="metric in pageMetrics" :key="`${activePage}-${activeFilter}-${metric.label}-${metric.value}`">
+            <div class="mt-3 grid grid-cols-3 gap-3 max-[40em]:grid-cols-1">
+              <article class="flex flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] px-[1.1rem] py-4 max-[40em]:grid max-[40em]:grid-cols-[1fr_auto] max-[40em]:items-center" v-for="metric in pageMetrics" :key="`${activePage}-${activeFilter}-${metric.label}-${metric.value}`">
                 <span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">{{ metric.label }}</span>
-                <strong class="my-[.55rem] mb-[.3rem] font-display text-[clamp(1.75rem,3vw,2.6rem)] font-normal leading-none max-[640px]:col-start-2 max-[640px]:row-span-2 max-[640px]:row-start-1 max-[640px]:m-0"><CountUp :value="metric.value" :decimals="metric.decimals ?? 0" :suffix="metric.suffix" /></strong>
+                <strong class="my-[.55rem] mb-[.3rem] font-display text-[clamp(1.75rem,3vw,2.6rem)] font-normal leading-none max-[40em]:col-start-2 max-[40em]:row-span-2 max-[40em]:row-start-1 max-[40em]:m-0"><CountUp :value="metric.value" :decimals="metric.decimals ?? 0" :suffix="metric.suffix" /></strong>
                 <small class="font-mono text-[.5rem] tracking-[.06em] text-kairos-muted">{{ metric.caption }}</small>
               </article>
             </div>

@@ -1011,7 +1011,7 @@ watch(
   font-size: 0.7rem;
   opacity: 0.7;
 }
-@media (max-width: 1099px) {
+@media (max-width: 68.6875em) {
   .cotacao {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 1rem;
@@ -1218,7 +1218,7 @@ watch(
 .livro li.fraco .livro-barra {
   background: rgba(244, 242, 237, 0.04);
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .livro li {
     grid-template-columns: minmax(0, 1fr) 3rem 5.5rem;
   }
@@ -1231,7 +1231,7 @@ watch(
     transition: none;
   }
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .placa > .modulo { grid-column: span 12; }
   .modulo { padding: 1.25rem; }
 }
@@ -1267,12 +1267,12 @@ watch(
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .edicao-campos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .edicao-campos {
     grid-template-columns: 1fr;
   }
@@ -1433,7 +1433,7 @@ watch(
 .contrato-valor {
   font-size: 1rem;
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .contrato-linha {
     grid-template-columns: 1fr auto;
   }
@@ -1509,7 +1509,7 @@ watch(
   display: flex;
   gap: 0.5rem;
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .form-linha {
     grid-template-columns: 1fr 1fr;
   }
@@ -1517,7 +1517,7 @@ watch(
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .form-linha {
     grid-template-columns: 1fr;
   }

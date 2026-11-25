@@ -222,7 +222,7 @@ async function salvar() {
   grid-template-columns: repeat(2, minmax(0, 20rem));
   gap: 1rem;
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .campos {
     grid-template-columns: 1fr;
   }
@@ -284,7 +284,7 @@ async function salvar() {
     background: rgba(255, 255, 255, 0.09);
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .tabela .col-larga {
     display: none;
   }

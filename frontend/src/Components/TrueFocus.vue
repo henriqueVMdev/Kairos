@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="container"
-    class="relative flex w-full items-center justify-evenly gap-[clamp(0.75rem,2vw,2rem)] outline-none select-none max-[640px]:justify-between max-[640px]:gap-2"
+    class="relative flex w-full items-center justify-evenly gap-[clamp(0.75rem,2vw,2rem)] outline-none select-none max-[40em]:justify-between max-[40em]:gap-2"
     :style="componentStyle"
     role="group"
     :aria-label="sentence.split(separator).join(' ')"
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
     <template v-for="(word, index) in words" :key="`${word}-${index}`">
       <span
         :ref="(element) => setWordRef(element, index)"
-        class="true-focus-word relative flex-none cursor-pointer text-[clamp(1.1rem,1.8vw,1.65rem)] leading-none font-medium tracking-[-0.03em] text-inherit whitespace-nowrap outline-none transition-[filter] [transition-timing-function:ease] focus-visible:[outline:1px_solid_rgba(255,255,255,0.45)] focus-visible:outline-offset-[0.65rem] max-[640px]:text-[clamp(0.62rem,2.6vw,0.82rem)] max-[640px]:tracking-[-0.02em]"
+        class="true-focus-word relative flex-none cursor-pointer text-[clamp(1.1rem,1.8vw,1.65rem)] leading-none font-medium tracking-[-0.03em] text-inherit whitespace-nowrap outline-none transition-[filter] [transition-timing-function:ease] focus-visible:[outline:1px_solid_rgba(255,255,255,0.45)] focus-visible:outline-offset-[0.65rem] max-[40em]:text-[clamp(0.62rem,2.6vw,0.82rem)] max-[40em]:tracking-[-0.02em]"
         :style="wordStyle(index)"
         tabindex="0"
         @mouseenter="activateWord(index)"
@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
       </span>
       <i
         v-if="index < words.length - 1"
-        class="size-[0.4rem] flex-none rounded-full border border-solid border-white/70 max-[640px]:hidden"
+        class="size-[0.4rem] flex-none rounded-full border border-solid border-white/70 max-[40em]:hidden"
         aria-hidden="true"
       />
     </template>
@@ -188,16 +188,16 @@ onBeforeUnmount(() => {
       aria-hidden="true"
     >
       <span
-        class="absolute top-[-10px] left-[-10px] size-4 rounded-[3px] border-[3px] border-r-0 border-b-0 border-solid [border-color:var(--border-color)] [filter:drop-shadow(0_0_4px_var(--glow-color))] max-[640px]:top-[-6px] max-[640px]:left-[-6px] max-[640px]:size-[0.7rem] max-[640px]:border-2 max-[640px]:border-r-0 max-[640px]:border-b-0"
+        class="absolute top-[-0.625em] left-[-0.625em] size-4 rounded-[0.1875em] border-[0.1875em] border-r-0 border-b-0 border-solid [border-color:var(--border-color)] [filter:drop-shadow(0_0_0.25em_var(--glow-color))] max-[40em]:top-[-0.375em] max-[40em]:left-[-0.375em] max-[40em]:size-[0.7rem] max-[40em]:border-2 max-[40em]:border-r-0 max-[40em]:border-b-0"
       />
       <span
-        class="absolute top-[-10px] right-[-10px] size-4 rounded-[3px] border-[3px] border-b-0 border-l-0 border-solid [border-color:var(--border-color)] [filter:drop-shadow(0_0_4px_var(--glow-color))] max-[640px]:top-[-6px] max-[640px]:right-[-6px] max-[640px]:size-[0.7rem] max-[640px]:border-2 max-[640px]:border-b-0 max-[640px]:border-l-0"
+        class="absolute top-[-0.625em] right-[-0.625em] size-4 rounded-[0.1875em] border-[0.1875em] border-b-0 border-l-0 border-solid [border-color:var(--border-color)] [filter:drop-shadow(0_0_0.25em_var(--glow-color))] max-[40em]:top-[-0.375em] max-[40em]:right-[-0.375em] max-[40em]:size-[0.7rem] max-[40em]:border-2 max-[40em]:border-b-0 max-[40em]:border-l-0"
       />
       <span
-        class="absolute bottom-[-10px] left-[-10px] size-4 rounded-[3px] border-[3px] border-t-0 border-r-0 border-solid [border-color:var(--border-color)] [filter:drop-shadow(0_0_4px_var(--glow-color))] max-[640px]:bottom-[-6px] max-[640px]:left-[-6px] max-[640px]:size-[0.7rem] max-[640px]:border-2 max-[640px]:border-t-0 max-[640px]:border-r-0"
+        class="absolute bottom-[-0.625em] left-[-0.625em] size-4 rounded-[0.1875em] border-[0.1875em] border-t-0 border-r-0 border-solid [border-color:var(--border-color)] [filter:drop-shadow(0_0_0.25em_var(--glow-color))] max-[40em]:bottom-[-0.375em] max-[40em]:left-[-0.375em] max-[40em]:size-[0.7rem] max-[40em]:border-2 max-[40em]:border-t-0 max-[40em]:border-r-0"
       />
       <span
-        class="absolute right-[-10px] bottom-[-10px] size-4 rounded-[3px] border-[3px] border-t-0 border-l-0 border-solid [border-color:var(--border-color)] [filter:drop-shadow(0_0_4px_var(--glow-color))] max-[640px]:right-[-6px] max-[640px]:bottom-[-6px] max-[640px]:size-[0.7rem] max-[640px]:border-2 max-[640px]:border-t-0 max-[640px]:border-l-0"
+        class="absolute right-[-0.625em] bottom-[-0.625em] size-4 rounded-[0.1875em] border-[0.1875em] border-t-0 border-l-0 border-solid [border-color:var(--border-color)] [filter:drop-shadow(0_0_0.25em_var(--glow-color))] max-[40em]:right-[-0.375em] max-[40em]:bottom-[-0.375em] max-[40em]:size-[0.7rem] max-[40em]:border-2 max-[40em]:border-t-0 max-[40em]:border-l-0"
       />
     </div>
   </div>

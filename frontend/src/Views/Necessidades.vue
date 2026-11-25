@@ -333,7 +333,7 @@ input[type='radio'] {
   border-radius: 0.25rem;
   background: rgba(255, 255, 255, 0.05);
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .campos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -348,7 +348,7 @@ input[type='radio'] {
     display: block;
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   /* Editar e excluir um embaixo do outro: lado a lado, o excluir saía da tela. */
   .acoes {
     width: 2.5rem;

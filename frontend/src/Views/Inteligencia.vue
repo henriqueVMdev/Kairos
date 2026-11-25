@@ -354,7 +354,7 @@ function alternarTipo(tipo) {
   gap: 1.5rem;
   align-items: start;
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .potencial {
     grid-template-columns: 1fr;
   }
@@ -368,7 +368,7 @@ function alternarTipo(tipo) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
-@media (max-width: 699px) {
+@media (max-width: 43.6875em) {
   .tipos {
     grid-template-columns: 1fr;
   }
@@ -475,7 +475,7 @@ function alternarTipo(tipo) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .sinais {
     padding-inline: 1rem;
   }

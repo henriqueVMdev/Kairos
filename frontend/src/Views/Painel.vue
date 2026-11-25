@@ -545,7 +545,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
   padding-top: 0;
   border-top: 0;
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .retornos li {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -584,7 +584,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
   color: var(--black);
 }
 
-@media (max-width: 1199px) {
+@media (max-width: 74.9375em) {
   .m-insights { grid-column: span 12; grid-row: auto; }
   .m-niveis,
   .m-faturamento { grid-column: span 6; }
@@ -593,7 +593,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
   .m-contratos,
   .m-envios { grid-column: span 5; }
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .bento > .modulo { grid-column: span 12; }
   .modulo { padding: 1.25rem; }
 }
@@ -670,7 +670,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
 .sinal-tipo.forte {
   color: var(--blush);
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .sinal-item {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -814,7 +814,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
   font-weight: 400;
   color: var(--muted);
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .tabela-wrap {
     margin-inline: -1.25rem;
     margin-bottom: -1.25rem;
@@ -824,7 +824,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
     padding-inline: 1.25rem;
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .tabela {
     min-width: 0;
   }

@@ -176,7 +176,7 @@ function limparFiltros() {
   grid-template-columns: minmax(14rem, 1fr) repeat(3, minmax(10rem, 13rem));
   gap: 0.5rem;
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .filtros {
     grid-template-columns: 1fr 1fr;
   }
@@ -184,7 +184,7 @@ function limparFiltros() {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 479px) {
+@media (max-width: 29.9375em) {
   .filtros {
     grid-template-columns: 1fr;
   }
@@ -295,7 +295,7 @@ function limparFiltros() {
     background: rgba(255, 255, 255, 0.09);
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .tabela .col-larga {
     display: none;
   }

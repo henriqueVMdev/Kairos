@@ -111,20 +111,20 @@ onBeforeUnmount(() => {
     </a>
 
     <section
-      class="login-frame grid min-h-dvh w-full grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] overflow-hidden bg-[var(--black-soft)] max-[680px]:grid-cols-1"
+      class="login-frame grid min-h-dvh w-full grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] overflow-hidden bg-[var(--black-soft)] max-[42.5em]:grid-cols-1"
       aria-labelledby="login-title"
     >
       <aside
-        class="login-aside relative z-0 flex min-w-0 flex-col overflow-hidden border-r border-[var(--line)] bg-[#070707] p-[clamp(1.5rem,3vw,3rem)] [isolation:isolate] after:pointer-events-none after:absolute after:inset-0 after:z-[-1] after:bg-[linear-gradient(180deg,rgba(7,7,7,0.08)_0%,rgba(7,7,7,0.12)_48%,rgba(7,7,7,0.94)_100%)] after:content-[''] max-[680px]:min-h-[16rem] max-[680px]:border-r-0 max-[680px]:border-b max-[680px]:border-b-[var(--line)] max-[560px]:min-h-[12.5rem] max-[560px]:p-[1.1rem] [@media(max-width:680px)_and_(max-height:640px)_and_(orientation:landscape)]:hidden"
+        class="login-aside relative z-0 flex min-w-0 flex-col overflow-hidden border-r border-[var(--line)] bg-[#070707] p-[clamp(1.5rem,3vw,3rem)] [isolation:isolate] after:pointer-events-none after:absolute after:inset-0 after:z-[-1] after:bg-[linear-gradient(180deg,rgba(7,7,7,0.08)_0%,rgba(7,7,7,0.12)_48%,rgba(7,7,7,0.94)_100%)] after:content-[''] max-[42.5em]:min-h-[16rem] max-[42.5em]:border-r-0 max-[42.5em]:border-b max-[42.5em]:border-b-[var(--line)] max-[35em]:min-h-[12.5rem] max-[35em]:p-[1.1rem] [@media(max-width:42.5em)_and_(max-height:40em)_and_(orientation:landscape)]:hidden"
         aria-label="Kairos — campo de sinais"
       >
         <div
-          class="absolute inset-0 z-[-3] [background-image:linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] [background-size:4rem_4rem] [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_82%,transparent)]"
+          class="absolute inset-0 z-[-3] [background-image:linear-gradient(rgba(255,255,255,0.025)_0.0625em,transparent_0.0625em),linear-gradient(90deg,rgba(255,255,255,0.025)_0.0625em,transparent_0.0625em)] [background-size:4rem_4rem] [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_82%,transparent)]"
           aria-hidden="True"
         />
         <WebThreads
           v-if="!reduceMotion"
-          class="absolute! z-[-2] h-auto! w-auto! opacity-[0.9] [inset:-8%_-35%_-4%_-45%] [transform-origin:center] [transform:rotate(-7deg)_scale(1.08)] max-[680px]:[inset:-40%_-15%_-35%]"
+          class="absolute! z-[-2] h-auto! w-auto! opacity-[0.9] [inset:-8%_-35%_-4%_-45%] [transform-origin:center] [transform:rotate(-7deg)_scale(1.08)] max-[42.5em]:[inset:-40%_-15%_-35%]"
           color1="#ffffff"
           color2="#f4f2ed"
           color3="#ffffff"
@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
         </a>
 
         <div
-          class="relative z-2 mt-6 flex justify-between text-[0.5rem] tracking-[0.08em] text-[rgba(244,242,237,0.42)] [font-family:var(--font-mono)] max-[560px]:hidden"
+          class="relative z-2 mt-6 flex justify-between text-[0.5rem] tracking-[0.08em] text-[rgba(244,242,237,0.42)] [font-family:var(--font-mono)] max-[35em]:hidden"
           aria-hidden="true"
         >
           <span>SIGNAL FIELD</span>
@@ -168,18 +168,18 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="relative z-2 mt-auto max-w-[25rem]">
-          <p class="m-0 text-[clamp(1.55rem,3vw,2.35rem)] leading-[1.15] font-medium tracking-[-0.035em] max-[560px]:text-[1.15rem]">
+          <p class="m-0 text-[clamp(1.55rem,3vw,2.35rem)] leading-[1.15] font-medium tracking-[-0.035em] max-[35em]:text-[1.15rem]">
             Transformamos sinais complexos<br />em direção clara.
           </p>
           <em
-            class="mt-[0.55rem] block text-[clamp(1.25rem,2.3vw,1.85rem)] font-normal text-[rgba(244,242,237,0.62)] [font-family:var(--font-display)] max-[680px]:text-[1.3rem] max-[560px]:mt-[0.25rem] max-[560px]:text-[0.95rem]"
+            class="mt-[0.55rem] block text-[clamp(1.25rem,2.3vw,1.85rem)] font-normal text-[rgba(244,242,237,0.62)] [font-family:var(--font-display)] max-[42.5em]:text-[1.3rem] max-[35em]:mt-[0.25rem] max-[35em]:text-[0.95rem]"
           >
             Decisões no tempo certo.
           </em>
         </div>
 
         <div
-          class="relative z-2 mt-12 flex justify-between border-t border-[rgba(255,255,255,0.1)] pt-4 text-[0.5rem] tracking-[0.08em] text-[rgba(244,242,237,0.42)] [font-family:var(--font-mono)] max-[680px]:hidden"
+          class="relative z-2 mt-12 flex justify-between border-t border-[rgba(255,255,255,0.1)] pt-4 text-[0.5rem] tracking-[0.08em] text-[rgba(244,242,237,0.42)] [font-family:var(--font-mono)] max-[42.5em]:hidden"
           aria-hidden="true"
         >
           <span>CAMPO ATIVO</span>
@@ -188,10 +188,10 @@ onBeforeUnmount(() => {
       </aside>
 
       <section
-        class="login-panel grid min-w-0 grid-rows-[auto_1fr_auto] bg-[#0f0f12] [padding:clamp(1.5rem,3vw,3rem)_clamp(1.5rem,5vw,5rem)_clamp(1.25rem,2vw,2rem)] max-[680px]:min-h-[39rem] max-[560px]:min-h-[calc(100dvh-12.5rem)] max-[560px]:[padding:1.25rem_1.125rem_max(0.875rem,env(safe-area-inset-bottom))] [@media(max-width:680px)_and_(max-height:640px)_and_(orientation:landscape)]:min-h-0"
+        class="login-panel grid min-w-0 grid-rows-[auto_1fr_auto] bg-[#0f0f12] [padding:clamp(1.5rem,3vw,3rem)_clamp(1.5rem,5vw,5rem)_clamp(1.25rem,2vw,2rem)] max-[42.5em]:min-h-[39rem] max-[35em]:min-h-[calc(100dvh-12.5rem)] max-[35em]:[padding:1.25rem_1.125rem_max(0.875rem,env(safe-area-inset-bottom))] [@media(max-width:42.5em)_and_(max-height:40em)_and_(orientation:landscape)]:min-h-0"
       >
         <a
-          class="login-brand justify-self-center text-[var(--white)] max-[560px]:justify-self-start"
+          class="login-brand justify-self-center text-[var(--white)] max-[35em]:justify-self-start"
           href="/"
           aria-label="Kairos — página inicial"
         >
@@ -199,9 +199,9 @@ onBeforeUnmount(() => {
         </a>
 
         <div
-          class="login-content mx-auto grid w-full min-w-0 max-w-[27rem] content-center py-[clamp(3rem,7vh,6rem)] max-[680px]:py-14 max-[560px]:py-6 [@media(max-height:920px)_and_(min-width:681px)]:py-8 [@media(max-width:680px)_and_(max-height:640px)_and_(orientation:landscape)]:py-6"
+          class="login-content mx-auto grid w-full min-w-0 max-w-[27rem] content-center py-[clamp(3rem,7vh,6rem)] max-[42.5em]:py-14 max-[35em]:py-6 [@media(max-height:57.5em)_and_(min-width:42.5625em)]:py-8 [@media(max-width:42.5em)_and_(max-height:40em)_and_(orientation:landscape)]:py-6"
         >
-          <div class="login-intro mb-10 max-[560px]:mb-7 [@media(max-height:920px)_and_(min-width:681px)]:mb-7">
+          <div class="login-intro mb-10 max-[35em]:mb-7 [@media(max-height:57.5em)_and_(min-width:42.5625em)]:mb-7">
             <span
               class="inline-flex items-center gap-[0.55rem] text-[0.56rem] tracking-[0.1em] text-[var(--muted)] [font-family:var(--font-mono)]"
             >
@@ -210,13 +210,13 @@ onBeforeUnmount(() => {
             </span>
             <h1
               id="login-title"
-              class="mt-[1.15rem] mb-0 text-[clamp(2.3rem,4vw,3.6rem)] leading-none font-medium tracking-[-0.04em] max-[560px]:mt-3 max-[560px]:text-[2rem] [@media(max-height:920px)_and_(min-width:681px)]:text-[2.3rem]"
+              class="mt-[1.15rem] mb-0 text-[clamp(2.3rem,4vw,3.6rem)] leading-none font-medium tracking-[-0.04em] max-[35em]:mt-3 max-[35em]:text-[2rem] [@media(max-height:57.5em)_and_(min-width:42.5625em)]:text-[2.3rem]"
             >
               Bem-vindo de
               <em class="font-normal text-[rgba(244,242,237,0.72)] [font-family:var(--font-display)]">volta.</em>
             </h1>
             <p
-              class="login-intro-copy mt-4 mb-0 max-w-[38ch] text-[0.85rem] leading-[1.65] text-[#b0afaa] max-[560px]:mt-3 max-[560px]:text-[0.8rem] max-[560px]:leading-[1.55] [@media(max-height:920px)_and_(min-width:681px)]:mt-3"
+              class="login-intro-copy mt-4 mb-0 max-w-[38ch] text-[0.85rem] leading-[1.65] text-[#b0afaa] max-[35em]:mt-3 max-[35em]:text-[0.8rem] max-[35em]:leading-[1.55] [@media(max-height:57.5em)_and_(min-width:42.5625em)]:mt-3"
             >
               Acesse o Kairos para continuar sua jornada entre sinais, cenários e decisões.
             </p>
@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
 
           <form
             id="formulario-login"
-            class="login-form grid min-w-0 gap-[1.35rem] max-[560px]:gap-4 [@media(max-height:920px)_and_(min-width:681px)]:gap-4"
+            class="login-form grid min-w-0 gap-[1.35rem] max-[35em]:gap-4 [@media(max-height:57.5em)_and_(min-width:42.5625em)]:gap-4"
             novalidate
             @submit.prevent="submitLogin"
           >
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
               <input
                 id="login-email"
                 ref="emailInput"
-                class="h-[3.4rem] w-full rounded-sm border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.055)] px-4 py-0 text-[0.85rem] text-[var(--white)] outline-[1px] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-[rgba(255,255,255,0.24)] focus:border-[rgba(244,242,237,0.68)] focus:bg-[rgba(255,255,255,0.075)] focus:outline-[rgba(244,242,237,0.26)] aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-[rgba(254,200,200,0.24)] aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-[rgba(254,200,200,0.24)] max-[560px]:text-base"
+                class="h-[3.4rem] w-full rounded-sm border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.055)] px-4 py-0 text-[0.85rem] text-[var(--white)] outline-[0.0625em] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-[rgba(255,255,255,0.24)] focus:border-[rgba(244,242,237,0.68)] focus:bg-[rgba(255,255,255,0.075)] focus:outline-[rgba(244,242,237,0.26)] aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-[rgba(254,200,200,0.24)] aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-[rgba(254,200,200,0.24)] max-[35em]:text-base"
                 v-model="email"
                 type="email"
                 name="email"
@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="grid min-w-0 gap-[0.55rem]">
-              <div class="flex items-center justify-between gap-4 max-[560px]:flex-wrap max-[560px]:items-start">
+              <div class="flex items-center justify-between gap-4 max-[35em]:flex-wrap max-[35em]:items-start">
                 <label class="text-[0.75rem] font-semibold text-[rgba(244,242,237,0.88)]" for="login-password">Senha</label>
                 <button
                   class="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-[0.68rem] text-[var(--muted)] underline decoration-transparent underline-offset-[0.25rem] transition-[color,text-decoration-color] duration-200 ease-[ease] hover:text-[var(--white)] hover:decoration-current"
@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
                 <input
                   id="login-password"
                   ref="passwordInput"
-                  class="h-[3.4rem] w-full rounded-sm border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.055)] py-0 pr-[3.4rem] pl-4 text-[0.85rem] text-[var(--white)] outline-[1px] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-[rgba(255,255,255,0.24)] focus:border-[rgba(244,242,237,0.68)] focus:bg-[rgba(255,255,255,0.075)] focus:outline-[rgba(244,242,237,0.26)] aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-[rgba(254,200,200,0.24)] aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-[rgba(254,200,200,0.24)] max-[560px]:text-base"
+                  class="h-[3.4rem] w-full rounded-sm border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.055)] py-0 pr-[3.4rem] pl-4 text-[0.85rem] text-[var(--white)] outline-[1px] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-[rgba(255,255,255,0.24)] focus:border-[rgba(244,242,237,0.68)] focus:bg-[rgba(255,255,255,0.075)] focus:outline-[rgba(244,242,237,0.26)] aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-[rgba(254,200,200,0.24)] aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-[rgba(254,200,200,0.24)] max-[35em]:text-base"
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   name="password"
@@ -360,10 +360,10 @@ onBeforeUnmount(() => {
         </div>
 
         <footer
-          class="flex items-center justify-between gap-4 border-t border-[rgba(255,255,255,0.08)] pt-4 text-[0.5rem] tracking-[0.08em] text-[#8f8e89] [font-family:var(--font-mono)] max-[560px]:justify-start max-[560px]:leading-normal"
+          class="flex items-center justify-between gap-4 border-t border-[rgba(255,255,255,0.08)] pt-4 text-[0.5rem] tracking-[0.08em] text-[#8f8e89] [font-family:var(--font-mono)] max-[35em]:justify-start max-[35em]:leading-normal"
         >
           <span>ACESSO PROTEGIDO — SESSÃO DE 8 HORAS</span>
-          <span class="flex items-center gap-[0.45rem] max-[560px]:hidden">
+          <span class="flex items-center gap-[0.45rem] max-[35em]:hidden">
             <i class="size-[0.38rem] rounded-full bg-current text-[var(--white)]" aria-hidden="true" />
             INTERFACE PRONTA
           </span>
@@ -380,7 +380,7 @@ onBeforeUnmount(() => {
 
 @keyframes login-spin { to { transform: rotate(360deg); } }
 
-@media (min-width: 681px) and (max-width: 960px) and (max-height: 600px) and (orientation: landscape) {
+@media (min-width: 42.5625em) and (max-width: 60em) and (max-height: 37.5em) and (orientation: landscape) {
   .login-frame {
     grid-template-columns: minmax(0, 1fr);
   }

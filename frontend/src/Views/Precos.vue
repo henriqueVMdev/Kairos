@@ -208,7 +208,7 @@ async function salvar() {
   border-radius: 0.25rem;
   background: rgba(255, 255, 255, 0.05);
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .tabela th,
   .tabela td {
     padding-inline: 0.85rem;

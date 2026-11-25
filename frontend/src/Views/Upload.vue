@@ -208,7 +208,7 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
         <h1 class="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1] font-medium tracking-[-0.035em] text-balance">
           Validar planilha de clientes
         </h1>
-        <p class="mt-3 text-kairos-muted text-pretty" :class="{ 'max-[899px]:hidden': temDados }">
+        <p class="mt-3 text-kairos-muted text-pretty" :class="{ 'max-[56.1875em]:hidden': temDados }">
           O Kairos marca cada problema na célula onde ele está. Corrija aqui mesmo ou baixe a lista de erros para
           ajustar no Excel. O envio só é liberado quando a planilha estiver sem erros.
         </p>
@@ -580,7 +580,7 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
   font-weight: 400;
   color: var(--muted);
 }
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   .historico .col-larga {
     display: none;
   }
@@ -700,7 +700,7 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
 .filtros {
   flex-wrap: wrap;
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .filtros {
     flex-wrap: nowrap;
     margin-inline: calc(var(--gutter) * -1);

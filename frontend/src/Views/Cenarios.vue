@@ -301,7 +301,7 @@ const controles = computed(() => {
   align-items: start;
   gap: 1rem;
 }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .grade {
     grid-template-columns: 1fr;
   }
@@ -370,7 +370,7 @@ const controles = computed(() => {
   align-items: center;
   gap: 0.75rem;
 }
-@media (max-width: 479px) {
+@media (max-width: 29.9375em) {
   .nivel-linha {
     grid-template-columns: 4rem minmax(0, 1fr);
   }
