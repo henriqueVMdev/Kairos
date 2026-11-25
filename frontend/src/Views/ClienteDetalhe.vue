@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { ArrowLeft, Pencil, Plus, RotateCw, LoaderCircle, Trash2, X, Check } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
 import GraficoArea from '../Components/GraficoArea.vue'
+import AtendimentoCliente from '../Components/AtendimentoCliente.vue'
 import { nomeMes, ultimoMesExemplo } from '../lib/series.js'
 import { useClientesStore } from '../Stores/clientesStore.js'
 import { useAuthStore } from '../Stores/authStore.js'
@@ -555,6 +556,9 @@ watch(
           </p>
         </section>
 
+        <!-- Atendimento: briefing da conversa e registro do que foi conversado -->
+        <AtendimentoCliente :cliente-id="c.id" class="modulo m-atendimento" />
+
         <!-- Sinais -->
         <section class="modulo m-sinais" aria-labelledby="t-sinais">
           <header class="modulo-topo">
@@ -913,6 +917,7 @@ watch(
 }
 .m-topo,
 .m-resumo,
+.m-atendimento,
 .m-evolucao,
 .m-contratos { grid-column: span 12; }
 .m-sinais,
