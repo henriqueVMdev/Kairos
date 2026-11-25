@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
-import * as XLSX from 'xlsx'
+// A biblioteca de Excel (xlsx, cerca de 430 kB) só é baixada quando alguém lê, exporta ou baixa uma planilha:
+// abrir a tela /upload fica leve. Depois da primeira vez o navegador reaproveita o mesmo arquivo.
+const carregarXLSX = () => import('xlsx')
 import { api } from '../lib/api.js'
 
 // Colunas da planilha da empresa (ver AGENTS.md): consultor responsável, código do cliente, segmento,
@@ -245,6 +247,7 @@ export const useUploadStore = defineStore('upload', {
 
       this.carregando = true
       try {
+        const XLSX = await carregarXLSX()
         // CSV é lido como texto para manter os acentos (UTF-8).
         const workbook = extensao === 'csv'
           // raw: true = cada célula do CSV fica como TEXTO. Sem isso a biblioteca lê números no formato
@@ -465,7 +468,8 @@ export const useUploadStore = defineStore('upload', {
       this.dadosMudaram()
     },
 
-    exportarErros() {
+    async exportarErros() {
+      const XLSX = await carregarXLSX()
       const linhas = this.errosDadosPlanilha.map((e) => ({
         linha: e.linha,
         campo: TITULOS[e.campo] ?? e.campo,
@@ -478,7 +482,8 @@ export const useUploadStore = defineStore('upload', {
       XLSX.writeFile(workbook, `${base}-erros.csv`, { bookType: 'csv' })
     },
 
-    baixarModelo() {
+    async baixarModelo() {
+      const XLSX = await carregarXLSX()
       const cabecalho = [...COLUNAS_ESPERADAS, ...COLUNAS_OPCIONAIS].map((c) => TITULOS[c])
       const workbook = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([cabecalho]), 'Clientes')

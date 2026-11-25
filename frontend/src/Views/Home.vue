@@ -1,7 +1,8 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ArrowIcon from '../Components/ArrowIcon.vue'
-import GridScan from '../Components/GridScan.vue'
+// GridScan usa three.js (cerca de 550 kB) e só aparece na última seção: é baixado quando ela se aproxima da tela.
+const GridScan = defineAsyncComponent(() => import('../Components/GridScan.vue'))
 import KairosMark from '../Components/KairosMark.vue'
 import PixelCard from '../Components/PixelCard.vue'
 import ProductPrototype from '../Components/ProductPrototype.vue'
@@ -109,7 +110,22 @@ const onPointerMove = (event) => {
   })
 }
 
+const mostrarGridScan = ref(false)
+let gridScanObserver
+
 onMounted(() => {
+  const contato = document.getElementById('contato')
+  if ('IntersectionObserver' in window && contato) {
+    gridScanObserver = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      mostrarGridScan.value = true
+      gridScanObserver.disconnect()
+    }, { rootMargin: '600px 0px' })
+    gridScanObserver.observe(contato)
+  } else {
+    mostrarGridScan.value = true
+  }
+
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const revealItems = document.querySelectorAll('[data-reveal]')
 
@@ -136,6 +152,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  gridScanObserver?.disconnect()
   revealObserver?.disconnect()
   cancelAnimationFrame(raf)
   cancelAnimationFrame(scrollRaf)
@@ -447,6 +464,7 @@ onBeforeUnmount(() => {
 
       <section id="contato" class="relative isolate min-h-[min(58rem,100svh)] overflow-hidden border-t border-white/14 bg-kairos-black text-kairos-white max-[640px]:min-h-[45rem]">
         <GridScan
+          v-if="mostrarGridScan"
           class="final-cta__gridscan pointer-events-none absolute inset-0 z-0 opacity-100 max-[640px]:opacity-88"
           :sensitivity="0.6"
           :line-thickness="1.35"
