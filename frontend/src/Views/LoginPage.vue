@@ -27,7 +27,6 @@ const passwordInput = ref(null)
 const errors = reactive({ email: '', password: '' })
 
 let motionQuery
-let previousTitle = ''
 
 const submitLabel = computed(() => submitState.value === 'submitting' ? 'Validando…' : 'Entrar')
 
@@ -92,8 +91,6 @@ function syncMotionPreference(event) {
 }
 
 onMounted(() => {
-  previousTitle = document.title
-  document.title = 'Entrar — Kairos'
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   reduceMotion.value = motionQuery.matches
   motionQuery.addEventListener('change', syncMotionPreference)
@@ -101,7 +98,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   motionQuery?.removeEventListener('change', syncMotionPreference)
-  document.title = previousTitle
 })
 </script>
 

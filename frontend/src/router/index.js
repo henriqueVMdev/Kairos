@@ -17,18 +17,18 @@ import { useAuthStore } from '../Stores/authStore.js'
 
 const routes = [ 
     {path: '/', name: 'home', component: Home},
-    {path: '/login', name: 'login', component: LoginPage},
+    {path: '/login', name: 'login', component: LoginPage, meta: {titulo: 'Entrar'}},
     // meta.requerLogin: o guard lá embaixo manda para /login quem não está logado.
-    {path: '/upload', name: 'upload', component: Upload, meta: {requerLogin: true}},
-    {path: '/painel', name: 'painel', component: Painel, meta: {requerLogin: true}},
-    {path: '/clientes', name: 'clientes', component: Clientes, meta: {requerLogin: true}},
+    {path: '/upload', name: 'upload', component: Upload, meta: {titulo: 'Enviar planilha', requerLogin: true}},
+    {path: '/painel', name: 'painel', component: Painel, meta: {titulo: 'Painel', requerLogin: true}},
+    {path: '/clientes', name: 'clientes', component: Clientes, meta: {titulo: 'Clientes', requerLogin: true}},
     // :id é um parâmetro: /clientes/7 abre o cliente 7 (lido com useRoute().params.id)
-    {path: '/clientes/:id', name: 'cliente', component: ClienteDetalhe, props: true, meta: {requerLogin: true}},
-    {path: '/inteligencia', name: 'inteligencia', component: Inteligencia, meta: {requerLogin: true}},
-    {path: '/consultores', name: 'consultores', component: Consultores, meta: {requerLogin: true}},
-    {path: '/cenarios', name: 'cenarios', component: Cenarios, meta: {requerLogin: true}},
-    {path: '/precos', name: 'precos', component: Precos, meta: {requerLogin: true}},
-    {path: '/necessidades', name: 'necessidades', component: Necessidades, meta: {requerLogin: true}},
+    {path: '/clientes/:id', name: 'cliente', component: ClienteDetalhe, props: true, meta: {titulo: 'Cliente', requerLogin: true}},
+    {path: '/inteligencia', name: 'inteligencia', component: Inteligencia, meta: {titulo: 'Inteligência', requerLogin: true}},
+    {path: '/consultores', name: 'consultores', component: Consultores, meta: {titulo: 'Consultores', requerLogin: true}},
+    {path: '/cenarios', name: 'cenarios', component: Cenarios, meta: {titulo: 'Cenários', requerLogin: true}},
+    {path: '/precos', name: 'precos', component: Precos, meta: {titulo: 'Preços dos serviços', requerLogin: true}},
+    {path: '/necessidades', name: 'necessidades', component: Necessidades, meta: {titulo: 'Necessidades por segmento', requerLogin: true}},
 ]
 
 const router = createRouter({
@@ -48,6 +48,13 @@ router.beforeEach((to) => {
     if (to.name === 'login' && auth.logado){
         return '/painel'
     }
+})
+
+// Título da aba: "Painel — Kairos". Ajuda a achar a aba certa e é o primeiro texto que o leitor de tela anuncia.
+// A landing (/) usa o título do index.html. A ficha do cliente troca para o nome dele quando carrega (ClienteDetalhe).
+const TITULO_PADRAO = document.title
+router.afterEach((to) => {
+    document.title = to.meta.titulo ? `${to.meta.titulo} — Kairos` : TITULO_PADRAO
 })
 
 export default router

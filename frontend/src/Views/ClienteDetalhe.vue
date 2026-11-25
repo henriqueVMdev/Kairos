@@ -14,6 +14,8 @@ const store = useClientesStore()
 const auth = useAuthStore()
 const router = useRouter()
 const c = computed(() => store.detalhe)
+// Título da aba com o nome do cliente (enquanto carrega, o router deixa "Cliente — Kairos").
+watch(() => c.value?.nome, (nome) => { if (nome) document.title = `${nome} — Kairos` })
 
 // ---------- Análise do negócio do cliente (GET /api/clientes/{id}/analise) ----------
 const a = computed(() => store.analise)
