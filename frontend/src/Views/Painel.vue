@@ -6,6 +6,7 @@ import AppHeader from '../Components/AppHeader.vue'
 import GraficoXY from '../Components/GraficoXY.vue'
 import GraficoLinha from '../Components/GraficoLinha.vue'
 import { usePainelStore } from '../Stores/painelStore.js'
+import { useAuthStore } from '../Stores/authStore.js'
 import { useSeriesStore } from '../Stores/seriesStore.js'
 import { nomeMes, ultimoMesExemplo } from '../lib/series.js'
 
@@ -34,6 +35,23 @@ const receitaResumo = computed(() => {
 })
 
 const d = computed(() => store.dados)
+const auth = useAuthStore()
+
+// ---------- Retornos combinados nos atendimentos ----------
+const retornoOcupado = ref(null) // id do retorno sendo marcado como feito
+const erroRetorno = ref('')
+async function retornoFeito(r) {
+  retornoOcupado.value = r.id
+  erroRetorno.value = ''
+  try {
+    await store.marcarRetornoFeito(r.id)
+  } catch (e) {
+    erroRetorno.value = e.message
+  } finally {
+    retornoOcupado.value = null
+  }
+}
+const atrasados = computed(() => store.retornos.filter((r) => r.atrasado).length)
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 const numero = new Intl.NumberFormat('pt-BR')
@@ -178,6 +196,38 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
 
       <!-- Bento -->
       <div v-else class="bento mt-6" :aria-busy="store.carregando && !d">
+        <!-- Retornos: o que ficou combinado nos atendimentos (atrasados e próximos 7 dias). Some quando não há nenhum. -->
+        <section v-if="store.retornos.length" class="modulo m-retornos" aria-labelledby="t-retornos">
+          <header class="modulo-topo">
+            <h2 id="t-retornos">Retornos combinados</h2>
+            <p class="text-sm text-kairos-muted">
+              <span v-if="atrasados" class="text-kairos-blush">{{ atrasados }} {{ atrasados === 1 ? 'atrasado' : 'atrasados' }} · </span>
+              próximos 7 dias
+            </p>
+          </header>
+          <ol class="retornos">
+            <li v-for="r in store.retornos" :key="r.id">
+              <p class="mono" :class="r.atrasado ? 'text-kairos-blush' : 'text-kairos-muted'">
+                {{ formatarData(r.retornoEm) }}<span v-if="r.atrasado"> · atrasado</span>
+              </p>
+              <div class="min-w-0">
+                <RouterLink :to="`/clientes/${r.clienteId}`" class="cliente-link font-medium">{{ r.clienteNome }}</RouterLink>
+                <p class="mt-1 text-sm text-kairos-muted text-pretty">{{ r.proximoPasso || r.resumo }} · {{ r.autor }}</p>
+              </div>
+              <button
+                v-if="auth.podeEditar"
+                type="button"
+                class="botao-secundario"
+                :disabled="retornoOcupado === r.id"
+                @click="retornoFeito(r)"
+              >
+                Feito
+              </button>
+            </li>
+          </ol>
+          <p v-if="erroRetorno" role="alert" class="mt-3 text-sm text-kairos-blush">{{ erroRetorno }}</p>
+        </section>
+
         <!-- Receita mensal: histórico e previsão -->
         <section v-if="receita?.historico.length" class="modulo m-receita" aria-labelledby="t-receita">
           <header class="modulo-topo">
@@ -478,8 +528,31 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
   padding: 1.5rem;
   background: var(--black-soft);
 }
+.m-retornos,
 .m-receita { grid-column: span 12; }
 .m-insights { grid-column: span 7; grid-row: span 2; }
+
+/* Retornos: data | cliente e o combinado | botão "Feito". */
+.retornos li {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem 1.25rem;
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+.retornos li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+@media (max-width: 599px) {
+  .retornos li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .retornos li > p:first-child {
+    grid-column: 1 / -1;
+  }
+}
 .m-niveis,
 .m-faturamento { grid-column: span 5; }
 .m-mensal,
