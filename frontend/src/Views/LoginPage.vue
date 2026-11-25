@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main
-    class="login-main min-h-dvh overflow-x-hidden bg-[var(--black-soft)] text-[var(--white)] [--login-signal:#fec8c8] [&_:is(a,button,input):focus-visible]:outline-[2px] [&_:is(a,button,input):focus-visible]:outline-offset-[3px] [&_:is(a,button,input):focus-visible]:outline-[var(--white)]"
+    class="login-main min-h-dvh overflow-x-hidden bg-[var(--black-soft)] text-[var(--white)] [--login-signal:var(--blush)] [&_:is(a,button,input):focus-visible]:outline-[2px] [&_:is(a,button,input):focus-visible]:outline-offset-[3px] [&_:is(a,button,input):focus-visible]:outline-[var(--white)]"
   >
     <a class="fixed top-3 left-3 z-20 translate-y-[-160%] bg-[var(--white)] px-4 py-3 text-[0.75rem] text-[var(--black)] transition-transform duration-200 ease-[ease] [font-family:var(--font-mono)] focus:translate-y-0"
       href="#formulario-login">
@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
       aria-labelledby="login-title"
     >
       <aside
-        class="login-aside relative z-0 flex min-w-0 flex-col overflow-hidden border-r border-[var(--line)] bg-[#070707] p-[clamp(1.5rem,3vw,3rem)] [isolation:isolate] after:pointer-events-none after:absolute after:inset-0 after:z-[-1] after:bg-[linear-gradient(180deg,rgba(7,7,7,0.08)_0%,rgba(7,7,7,0.12)_48%,rgba(7,7,7,0.94)_100%)] after:content-[''] max-[42.5em]:min-h-[16rem] max-[42.5em]:border-r-0 max-[42.5em]:border-b max-[42.5em]:border-b-[var(--line)] max-[35em]:min-h-[12.5rem] max-[35em]:p-[1.1rem] [@media(max-width:42.5em)_and_(max-height:40em)_and_(orientation:landscape)]:hidden"
+        class="login-aside relative z-0 flex min-w-0 flex-col overflow-hidden border-r border-[var(--line)] bg-kairos-black p-[clamp(1.5rem,3vw,3rem)] [isolation:isolate] after:pointer-events-none after:absolute after:inset-0 after:z-[-1] after:bg-[linear-gradient(180deg,rgba(5,5,5,0.08)_0%,rgba(5,5,5,0.12)_48%,rgba(5,5,5,0.94)_100%)] after:content-[''] max-[42.5em]:min-h-[16rem] max-[42.5em]:border-r-0 max-[42.5em]:border-b max-[42.5em]:border-b-[var(--line)] max-[35em]:min-h-[12.5rem] max-[35em]:p-[1.1rem] [@media(max-width:42.5em)_and_(max-height:40em)_and_(orientation:landscape)]:hidden"
         aria-label="Kairos — campo de sinais"
       >
         <div
@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
           aria-hidden="true"
         />
         <a
-          class="group relative z-2 inline-flex min-h-11 self-start items-center gap-[0.65rem] text-[0.75rem] font-semibold text-[rgba(244,242,237,0.68)] transition-colors duration-250 ease-[ease] hover:text-[var(--white)]"
+          class="group relative z-2 inline-flex min-h-11 self-start items-center gap-[0.65rem] text-[0.75rem] font-semibold text-kairos-white/68 transition-colors duration-250 ease-[ease] hover:text-[var(--white)]"
           href="/"
         >
           <span
@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
         </a>
 
         <div
-          class="relative z-2 mt-6 flex justify-between text-[0.5rem] tracking-[0.08em] text-[rgba(244,242,237,0.42)] [font-family:var(--font-mono)] max-[35em]:hidden"
+          class="relative z-2 mt-6 flex justify-between text-[0.5rem] tracking-[0.08em] text-kairos-white/42 [font-family:var(--font-mono)] max-[35em]:hidden"
           aria-hidden="true"
         >
           <span>SIGNAL FIELD</span>
@@ -172,14 +172,14 @@ onBeforeUnmount(() => {
             Transformamos sinais complexos<br />em direção clara.
           </p>
           <em
-            class="mt-[0.55rem] block text-[clamp(1.25rem,2.3vw,1.85rem)] font-normal text-[rgba(244,242,237,0.62)] [font-family:var(--font-display)] max-[42.5em]:text-[1.3rem] max-[35em]:mt-[0.25rem] max-[35em]:text-[1rem]"
+            class="mt-[0.55rem] block text-[clamp(1.25rem,2.3vw,1.85rem)] font-normal text-kairos-white/62 [font-family:var(--font-display)] max-[42.5em]:text-[1.3rem] max-[35em]:mt-[0.25rem] max-[35em]:text-[1rem]"
           >
             Decisões no tempo certo.
           </em>
         </div>
 
         <div
-          class="relative z-2 mt-12 flex justify-between border-t border-[rgba(255,255,255,0.1)] pt-4 text-[0.5rem] tracking-[0.08em] text-[rgba(244,242,237,0.42)] [font-family:var(--font-mono)] max-[42.5em]:hidden"
+          class="relative z-2 mt-12 flex justify-between border-t border-white/10 pt-4 text-[0.5rem] tracking-[0.08em] text-kairos-white/42 [font-family:var(--font-mono)] max-[42.5em]:hidden"
           aria-hidden="true"
         >
           <span>CAMPO ATIVO</span>
@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
       </aside>
 
       <section
-        class="login-panel grid min-w-0 grid-rows-[auto_1fr_auto] bg-[#0f0f12] [padding:clamp(1.5rem,3vw,3rem)_clamp(1.5rem,5vw,5rem)_clamp(1.25rem,2vw,2rem)] max-[42.5em]:min-h-[39rem] max-[35em]:min-h-[calc(100dvh-12.5rem)] max-[35em]:[padding:1.25rem_1.125rem_max(0.875rem,env(safe-area-inset-bottom))] [@media(max-width:42.5em)_and_(max-height:40em)_and_(orientation:landscape)]:min-h-0"
+        class="login-panel grid min-w-0 grid-rows-[auto_1fr_auto] bg-kairos-panel [padding:clamp(1.5rem,3vw,3rem)_clamp(1.5rem,5vw,5rem)_clamp(1.25rem,2vw,2rem)] max-[42.5em]:min-h-[39rem] max-[35em]:min-h-[calc(100dvh-12.5rem)] max-[35em]:[padding:1.25rem_1.125rem_max(0.875rem,env(safe-area-inset-bottom))] [@media(max-width:42.5em)_and_(max-height:40em)_and_(orientation:landscape)]:min-h-0"
       >
         <a
           class="login-brand justify-self-center text-[var(--white)] max-[35em]:justify-self-start"
@@ -213,10 +213,10 @@ onBeforeUnmount(() => {
               class="mt-[1.15rem] mb-0 text-[clamp(2.3rem,4vw,3.6rem)] leading-none font-medium tracking-[-0.04em] max-[35em]:mt-3 max-[35em]:text-[2rem] [@media(max-height:57.5em)_and_(min-width:42.5625em)]:text-[2.3rem]"
             >
               Bem-vindo de
-              <em class="font-normal text-[rgba(244,242,237,0.72)] [font-family:var(--font-display)]">volta.</em>
+              <em class="font-normal text-kairos-white/72 [font-family:var(--font-display)]">volta.</em>
             </h1>
             <p
-              class="login-intro-copy mt-4 mb-0 max-w-[38ch] text-[0.85rem] leading-[1.65] text-[#b0afaa] max-[35em]:mt-3 max-[35em]:text-[0.8rem] max-[35em]:leading-[1.55] [@media(max-height:57.5em)_and_(min-width:42.5625em)]:mt-3"
+              class="login-intro-copy mt-4 mb-0 max-w-[38ch] text-[0.85rem] leading-[1.65] text-kairos-muted max-[35em]:mt-3 max-[35em]:text-[0.8rem] max-[35em]:leading-[1.55] [@media(max-height:57.5em)_and_(min-width:42.5625em)]:mt-3"
             >
               Acesse o Kairos para continuar sua jornada entre sinais, cenários e decisões.
             </p>
@@ -229,11 +229,11 @@ onBeforeUnmount(() => {
             @submit.prevent="submitLogin"
           >
             <div class="grid min-w-0 gap-[0.55rem]">
-              <label class="text-[0.75rem] font-semibold text-[rgba(244,242,237,0.88)]" for="login-email">E-mail</label>
+              <label class="text-[0.75rem] font-semibold text-kairos-white/88" for="login-email">E-mail</label>
               <input
                 id="login-email"
                 ref="emailInput"
-                class="h-[3.4rem] w-full rounded-sm border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.055)] px-4 py-0 text-[0.85rem] text-[var(--white)] outline-[0.0625em] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-[rgba(255,255,255,0.24)] focus:border-[rgba(244,242,237,0.68)] focus:bg-[rgba(255,255,255,0.075)] focus:outline-[rgba(244,242,237,0.26)] aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-[rgba(254,200,200,0.24)] aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-[rgba(254,200,200,0.24)] max-[35em]:text-base"
+                class="h-[3.4rem] w-full rounded-sm border border-white/12 bg-white/5.5 px-4 py-0 text-[0.85rem] text-[var(--white)] outline-[0.0625em] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-white/24 focus:border-kairos-white/68 focus:bg-white/7.5 focus:outline-kairos-white/26 aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-kairos-blush/24 aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-kairos-blush/24 max-[35em]:text-base"
                 v-model="email"
                 type="email"
                 name="email"
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
 
             <div class="grid min-w-0 gap-[0.55rem]">
               <div class="flex items-center justify-between gap-4 max-[35em]:flex-wrap max-[35em]:items-start">
-                <label class="text-[0.75rem] font-semibold text-[rgba(244,242,237,0.88)]" for="login-password">Senha</label>
+                <label class="text-[0.75rem] font-semibold text-kairos-white/88" for="login-password">Senha</label>
                 <button
                   class="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-[0.68rem] text-[var(--muted)] underline decoration-transparent underline-offset-[0.25rem] transition-[color,text-decoration-color] duration-200 ease-[ease] hover:text-[var(--white)] hover:decoration-current"
                   type="button"
@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
                 <input
                   id="login-password"
                   ref="passwordInput"
-                  class="h-[3.4rem] w-full rounded-sm border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.055)] py-0 pr-[3.4rem] pl-4 text-[0.85rem] text-[var(--white)] outline-[1px] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-[rgba(255,255,255,0.24)] focus:border-[rgba(244,242,237,0.68)] focus:bg-[rgba(255,255,255,0.075)] focus:outline-[rgba(244,242,237,0.26)] aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-[rgba(254,200,200,0.24)] aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-[rgba(254,200,200,0.24)] max-[35em]:text-base"
+                  class="h-[3.4rem] w-full rounded-sm border border-white/12 bg-white/5.5 py-0 pr-[3.4rem] pl-4 text-[0.85rem] text-[var(--white)] outline-[1px] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-white/24 focus:border-kairos-white/68 focus:bg-white/7.5 focus:outline-kairos-white/26 aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-kairos-blush/24 aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-kairos-blush/24 max-[35em]:text-base"
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   name="password"
@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
                   @input="onPasswordInput"
                 />
                 <button
-                  class="absolute top-1/2 right-[0.55rem] grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-[var(--muted)] transition-[color,background] duration-200 ease-[ease] hover:bg-[rgba(255,255,255,0.06)] hover:text-[var(--white)]"
+                  class="absolute top-1/2 right-[0.55rem] grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-[var(--muted)] transition-[color,background] duration-200 ease-[ease] hover:bg-white/6 hover:text-[var(--white)]"
                   type="button"
                   :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
                   :aria-pressed="showPassword"
@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
             </div>
 
             <button
-              class="login-submit mt-[0.35rem] inline-flex min-h-[3.55rem] w-full cursor-pointer items-center justify-between rounded-sm border border-[var(--white)] bg-[var(--white)] px-[1.15rem] py-0 text-[0.75rem] font-bold text-[var(--black)] transition-[background,color,border-color] duration-250 ease-[ease] enabled:hover:bg-[var(--black)] enabled:hover:text-[var(--white)] disabled:cursor-wait disabled:border-[#8c8b87] disabled:bg-[#8c8b87] disabled:text-[#2b2b2b]"
+              class="login-submit mt-[0.35rem] inline-flex min-h-[3.55rem] w-full cursor-pointer items-center justify-between rounded-sm border border-[var(--white)] bg-[var(--white)] px-[1.15rem] py-0 text-[0.75rem] font-bold text-[var(--black)] transition-[background,color,border-color] duration-250 ease-[ease] enabled:hover:bg-[var(--black)] enabled:hover:text-[var(--white)] disabled:cursor-wait disabled:border-kairos-muted disabled:bg-kairos-muted disabled:text-kairos-black-soft"
               type="submit"
               :disabled="submitState === 'submitting'"
             >
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
             </button>
 
             <p
-              class="login-signup mt-[0.15rem] mb-0 flex flex-wrap items-center justify-center gap-1 text-center text-[0.68rem] text-[#8f8e89]"
+              class="login-signup mt-[0.15rem] mb-0 flex flex-wrap items-center justify-center gap-1 text-center text-[0.68rem] text-kairos-muted"
             >
               Ainda não tem acesso?
               <button
@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
         </div>
 
         <footer
-          class="flex items-center justify-between gap-4 border-t border-[rgba(255,255,255,0.08)] pt-4 text-[0.5rem] tracking-[0.08em] text-[#8f8e89] [font-family:var(--font-mono)] max-[35em]:justify-start max-[35em]:leading-normal"
+          class="flex items-center justify-between gap-4 border-t border-white/8 pt-4 text-[0.5rem] tracking-[0.08em] text-kairos-muted [font-family:var(--font-mono)] max-[35em]:justify-start max-[35em]:leading-normal"
         >
           <span>ACESSO PROTEGIDO — SESSÃO DE 8 HORAS</span>
           <span class="flex items-center gap-[0.45rem] max-[35em]:hidden">

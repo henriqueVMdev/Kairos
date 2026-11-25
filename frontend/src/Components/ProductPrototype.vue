@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="prototype-shell mt-[clamp(4rem,8vw,8rem)] overflow-hidden rounded-[.7rem] border border-white/[.22] bg-[#0b0b0b] shadow-[0_2rem_8rem_rgba(0,0,0,.55)] max-[40em]:mx-[-.75rem]">
+  <div class="prototype-shell mt-[clamp(4rem,8vw,8rem)] overflow-hidden rounded-[.7rem] border border-white/[.22] bg-kairos-black-soft shadow-[0_2rem_8rem_rgba(0,0,0,.55)] max-[40em]:mx-[-.75rem]">
     <div class="grid min-h-[3.9rem] grid-cols-[1fr_auto_1fr] items-center border-b border-[var(--line)] px-[1.15rem] font-mono text-[.55rem] tracking-[.08em] max-[40em]:grid-cols-[1fr_auto] max-[40em]:px-[.8rem]">
       <div class="flex items-center gap-[.6rem]"><KairosMark compact /> <span class="text-[var(--muted)] max-[40em]:hidden">KAIROS / SIGNAL ROOM</span></div>
       <div class="flex items-center gap-[.6rem]"><span class="status-dot inline-block size-[.42rem] flex-none rounded-full bg-[var(--white)]" /> PROTÓTIPO INTERATIVO</div>
@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
           :aria-current="activePage === page.id ? 'page' : undefined"
           @click="selectPage(page)"
         >
-          <i class="w-4 text-[1rem] font-normal not-italic text-[#8e8e8e]" aria-hidden="true">{{ page.icon }}</i> {{ page.label }}
+          <i class="w-4 text-[1rem] font-normal not-italic text-kairos-muted" aria-hidden="true">{{ page.icon }}</i> {{ page.label }}
         </button>
         <div class="mt-auto flex flex-col gap-[.45rem] border-t border-[var(--line)] px-[.7rem] pt-4 font-mono text-[.5rem]">
           <span class="text-kairos-muted">PIPELINE</span>
@@ -274,7 +274,7 @@ onBeforeUnmount(() => {
             v-for="page in navItems"
             :key="page.id"
             type="button"
-            class="min-h-11 flex-none cursor-pointer rounded-[.25rem] border border-[var(--line)] bg-transparent px-[.85rem] text-[.65rem] text-[#888] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)]"
+            class="min-h-11 flex-none cursor-pointer rounded-[.25rem] border border-[var(--line)] bg-transparent px-[.85rem] text-[.65rem] text-kairos-muted focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)]"
             :class="activePage === page.id ? 'bg-white/[.09] text-[var(--white)]' : ''"
             :aria-current="activePage === page.id ? 'page' : undefined"
             @click="selectPage(page)"
@@ -285,12 +285,12 @@ onBeforeUnmount(() => {
 
         <header class="flex items-end justify-between pb-[1.6rem] max-[40em]:flex-wrap max-[40em]:items-start max-[40em]:gap-4">
           <div>
-            <span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">{{ activeHeader.eyebrow }} / {{ activeFilterLabel }}</span>
+            <span class="font-mono text-[.56rem] tracking-[.08em] text-kairos-muted">{{ activeHeader.eyebrow }} / {{ activeFilterLabel }}</span>
             <h3 class="mt-[.4rem] text-[clamp(1.25rem,2vw,1.8rem)] font-medium tracking-[-.04em] outline-none">{{ activeHeader.title }}</h3>
           </div>
-          <label class="relative flex min-h-[2.15rem] items-center rounded-[.25rem] border border-[var(--line)] bg-transparent p-0 font-mono text-[.5rem] tracking-[.07em] text-[#999] max-[40em]:w-full">
+          <label class="relative flex min-h-[2.15rem] items-center rounded-[.25rem] border border-[var(--line)] bg-transparent p-0 font-mono text-[.5rem] tracking-[.07em] text-kairos-muted max-[40em]:w-full">
             <span class="sr-only">Filtrar {{ activeHeader.eyebrow.toLowerCase() }}</span>
-            <select class="min-h-[2.15rem] cursor-pointer appearance-none border-0 bg-transparent py-0 pr-8 pl-[.65rem] font-[inherit] tracking-[inherit] text-inherit outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[40em]:w-full [&>option]:bg-[#111] [&>option]:text-[var(--white)]" v-model="activeFilter" @change="announceFilter">
+            <select class="min-h-[2.15rem] cursor-pointer appearance-none border-0 bg-transparent py-0 pr-8 pl-[.65rem] font-[inherit] tracking-[inherit] text-inherit outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] max-[40em]:w-full [&>option]:bg-kairos-panel [&>option]:text-[var(--white)]" v-model="activeFilter" @change="announceFilter">
               <option v-for="option in activeFilterOptions" :key="option.value" :value="option.value">
                 {{ option.label }}
               </option>
@@ -305,8 +305,8 @@ onBeforeUnmount(() => {
               <div class="grid grid-cols-[minmax(0,1.65fr)_minmax(15rem,.7fr)] gap-3 max-[73.75em]:grid-cols-[1fr_14.5rem] max-[56.25em]:grid-cols-1">
                 <article class="min-w-0 rounded-[.3rem] border border-[var(--line)] bg-white/[.015] px-[1.1rem] pt-[1.1rem] pb-[.9rem] max-[40em]:px-[.8rem] max-[40em]:pt-[.9rem] max-[40em]:pb-[.7rem]">
                   <div class="flex items-start justify-between">
-                    <div class="flex flex-col gap-[.3rem]"><span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">SINAL PRIORITÁRIO</span><strong class="text-[.75rem] font-medium">{{ overview.label }}</strong></div>
-                    <span class="rounded-[.2rem] border border-white/[.18] px-[.45rem] py-[.3rem] font-mono text-[.56rem] tracking-[.08em] text-[#bbb] max-[40em]:hidden">{{ overview.badge }}</span>
+                    <div class="flex flex-col gap-[.3rem]"><span class="font-mono text-[.56rem] tracking-[.08em] text-kairos-muted">SINAL PRIORITÁRIO</span><strong class="text-[.75rem] font-medium">{{ overview.label }}</strong></div>
+                    <span class="rounded-[.2rem] border border-white/[.18] px-[.45rem] py-[.3rem] font-mono text-[.56rem] tracking-[.08em] text-kairos-white/80 max-[40em]:hidden">{{ overview.badge }}</span>
                   </div>
                   <div class="mt-[2.3rem] flex items-end gap-[.8rem] max-[40em]:mt-[1.7rem]">
                     <strong class="font-display text-[clamp(2.6rem,5vw,4.4rem)] font-normal leading-[.9]">+{{ formatPercent(overview.metric) }}%</strong>
@@ -337,10 +337,10 @@ onBeforeUnmount(() => {
                 </article>
 
                 <article class="flex flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-[1.1rem] max-[56.25em]:min-h-[24rem] max-[40em]:min-h-[22rem]">
-                  <header class="flex items-center justify-between border-b border-[var(--line)] pb-4"><span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">SINAIS DETECTADOS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(overview.signals.length).padStart(2, '0') }}</b></header>
+                  <header class="flex items-center justify-between border-b border-[var(--line)] pb-4"><span class="font-mono text-[.56rem] tracking-[.08em] text-kairos-muted">SINAIS DETECTADOS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(overview.signals.length).padStart(2, '0') }}</b></header>
                   <div v-for="(signal, index) in overview.signals" :key="signal.title" class="grid grid-cols-[auto_1fr_auto] items-start gap-[.7rem] border-b border-[var(--line)] py-[1.3rem]">
                     <span class="font-mono text-[.5rem] text-kairos-muted">{{ String(index + 1).padStart(2, '0') }}</span>
-                    <div class="flex flex-col gap-[.32rem]"><strong class="text-[.67rem] font-medium">{{ signal.title }}</strong><span class="text-[.52rem] text-[#858585]">{{ signal.detail }}</span></div>
+                    <div class="flex flex-col gap-[.32rem]"><strong class="text-[.67rem] font-medium">{{ signal.title }}</strong><span class="text-[.52rem] text-kairos-muted">{{ signal.detail }}</span></div>
                     <em class="font-mono text-[.5rem] not-italic">{{ signal.value }}</em>
                   </div>
                   <footer class="mt-auto flex justify-between pt-4 font-mono text-[.5rem] text-kairos-muted"><span>SIMULAÇÃO / KRS-04</span><span>ADERÊNCIA {{ overview.adherence }}</span></footer>
@@ -351,7 +351,7 @@ onBeforeUnmount(() => {
             <template v-else-if="activePage === 'sources'">
               <div class="grid min-h-[31.25rem] grid-cols-[minmax(0,1.35fr)_minmax(17rem,.65fr)] gap-3 max-[73.75em]:grid-cols-[minmax(0,1fr)_14.5rem] max-[56.25em]:min-h-0 max-[56.25em]:grid-cols-1">
                 <section class="min-w-0 overflow-hidden rounded-[.3rem] border border-[var(--line)] bg-white/[.015]" aria-label="Lista de fontes">
-                  <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">FONTES DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(filteredSources.length).padStart(2, '0') }}</b></header>
+                  <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">FONTES DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(filteredSources.length).padStart(2, '0') }}</b></header>
                   <button
                     v-for="source in filteredSources"
                     :key="source.id"
@@ -360,24 +360,24 @@ onBeforeUnmount(() => {
                     type="button"
                     @click="selectSource(source)"
                   >
-                    <span class="grid size-8 place-items-center rounded-full border border-[var(--line)] font-mono text-[#aaa]" aria-hidden="true">◌</span>
+                    <span class="grid size-8 place-items-center rounded-full border border-[var(--line)] font-mono text-kairos-muted" aria-hidden="true">◌</span>
                     <span class="flex min-w-0 flex-col gap-[.35rem]"><strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[.72rem] font-medium">{{ source.name }}</strong><small class="overflow-hidden text-ellipsis whitespace-nowrap text-[.52rem] text-kairos-muted">{{ source.type }} · {{ source.volume }}% do volume</small></span>
-                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[40em]:hidden" :class="source.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ source.statusLabel }}</em>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[40em]:hidden" :class="source.status === 'attention' ? 'text-kairos-blush' : 'text-kairos-muted'">{{ source.statusLabel }}</em>
                   </button>
                 </section>
 
                 <article v-if="activeSource" class="flex min-w-0 flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-5 max-[56.25em]:min-h-[25rem]">
                   <div class="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
-                    <div><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">FONTE SELECIONADA</span><h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">{{ activeSource.name }}</h4></div>
-                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em]" :class="activeSource.status === 'attention' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ activeSource.statusLabel }}</em>
+                    <div><span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">FONTE SELECIONADA</span><h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">{{ activeSource.name }}</h4></div>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em]" :class="activeSource.status === 'attention' ? 'text-kairos-blush' : 'text-kairos-muted'">{{ activeSource.statusLabel }}</em>
                   </div>
                   <dl class="mt-[1.2rem] grid gap-0">
-                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">ÚLTIMA SINCRONIZAÇÃO</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ sourceSyncTimes[activeSource.id] ?? activeSource.freshness }}</dd></div>
-                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">CADÊNCIA</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ activeSource.cadence }}</dd></div>
-                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">REGISTROS</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ activeSource.records }} M</dd></div>
+                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">ÚLTIMA SINCRONIZAÇÃO</dt><dd class="m-0 text-right font-mono text-[.55rem] text-kairos-white/80">{{ sourceSyncTimes[activeSource.id] ?? activeSource.freshness }}</dd></div>
+                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">CADÊNCIA</dt><dd class="m-0 text-right font-mono text-[.55rem] text-kairos-white/80">{{ activeSource.cadence }}</dd></div>
+                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">REGISTROS</dt><dd class="m-0 text-right font-mono text-[.55rem] text-kairos-white/80">{{ activeSource.records }} M</dd></div>
                   </dl>
                   <div class="mt-[1.4rem]">
-                    <div class="flex justify-between"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">COMPLETUDE DOS DADOS</span><strong class="font-mono text-[.58rem] font-normal">{{ activeSource.completeness }}%</strong></div>
+                    <div class="flex justify-between"><span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">COMPLETUDE DOS DADOS</span><strong class="font-mono text-[.58rem] font-normal">{{ activeSource.completeness }}%</strong></div>
                     <i class="mt-[.7rem] block h-0.5 bg-white/10"><b class="block h-full bg-[var(--white)] transition-[width] duration-[600ms] ease-[var(--ease-out)]" :style="{ width: `${activeSource.completeness}%` }" /></i>
                   </div>
                   <button class="mt-auto flex min-h-[2.8rem] w-full cursor-pointer items-center justify-between rounded-[.25rem] border border-white/[.24] bg-transparent px-[.85rem] font-mono text-[.5rem] tracking-[.06em] text-[var(--white)] transition-[background,color] duration-200 ease-[ease] hover:not-disabled:bg-[var(--white)] hover:not-disabled:text-[var(--black)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] disabled:cursor-wait disabled:opacity-55" type="button" :disabled="syncingSourceId === activeSource.id" @click="syncSource">
@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
             <template v-else-if="activePage === 'models'">
               <div class="grid min-h-[31.25rem] grid-cols-[minmax(0,1.35fr)_minmax(17rem,.65fr)] gap-3 max-[73.75em]:grid-cols-[minmax(0,1fr)_14.5rem] max-[56.25em]:min-h-0 max-[56.25em]:grid-cols-1">
                 <section class="min-w-0 overflow-hidden rounded-[.3rem] border border-[var(--line)] bg-white/[.015]" aria-label="Lista de modelos">
-                  <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">MODELOS DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(filteredModels.length).padStart(2, '0') }}</b></header>
+                  <header class="flex min-h-[3.8rem] items-center justify-between border-b border-[var(--line)] px-[1.1rem]"><span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">MODELOS DISPONÍVEIS</span><b class="grid size-6 place-items-center rounded-full border border-[var(--line)] font-mono text-[.5rem] font-normal">{{ String(filteredModels.length).padStart(2, '0') }}</b></header>
                   <button
                     v-for="model in filteredModels"
                     :key="model.id"
@@ -399,24 +399,24 @@ onBeforeUnmount(() => {
                     type="button"
                     @click="selectModel(model)"
                   >
-                    <span class="grid size-8 place-items-center rounded-full border border-[var(--line)] font-mono text-[#aaa]" aria-hidden="true">⌇</span>
+                    <span class="grid size-8 place-items-center rounded-full border border-[var(--line)] font-mono text-kairos-muted" aria-hidden="true">⌇</span>
                     <span class="flex min-w-0 flex-col gap-[.35rem]"><strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[.72rem] font-medium">{{ model.name }}</strong><small class="overflow-hidden text-ellipsis whitespace-nowrap text-[.52rem] text-kairos-muted">{{ model.family }} · {{ model.features }} variáveis</small></span>
-                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[40em]:hidden" :class="model.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ model.statusLabel }}</em>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em] max-[40em]:hidden" :class="model.status === 'monitoring' ? 'text-kairos-blush' : 'text-kairos-muted'">{{ model.statusLabel }}</em>
                   </button>
                 </section>
 
                 <article v-if="activeModel" class="flex min-w-0 flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] p-5 max-[56.25em]:min-h-[25rem]">
                   <div class="flex items-start justify-between gap-4 border-b border-[var(--line)] pb-5">
-                    <div><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">MODELO SELECIONADO</span><h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">{{ activeModel.name }}</h4></div>
-                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em]" :class="activeModel.status === 'monitoring' ? 'text-[#d5b98c]' : 'text-[#999]'">{{ activeModel.statusLabel }}</em>
+                    <div><span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">MODELO SELECIONADO</span><h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">{{ activeModel.name }}</h4></div>
+                    <em class="font-mono text-[.5rem] not-italic tracking-[.05em]" :class="activeModel.status === 'monitoring' ? 'text-kairos-blush' : 'text-kairos-muted'">{{ activeModel.statusLabel }}</em>
                   </div>
-                  <div class="mt-6 flex items-end gap-3"><strong class="font-display text-[clamp(2.5rem,4vw,3.8rem)] font-normal leading-[.9]">{{ formatPercent(activeModel.score) }}%</strong><span class="pb-[.35rem] font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">ADERÊNCIA ATUAL</span></div>
+                  <div class="mt-6 flex items-end gap-3"><strong class="font-display text-[clamp(2.5rem,4vw,3.8rem)] font-normal leading-[.9]">{{ formatPercent(activeModel.score) }}%</strong><span class="pb-[.35rem] font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">ADERÊNCIA ATUAL</span></div>
                   <dl class="mt-[1.2rem] grid gap-0">
-                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">DRIFT OBSERVADO</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ formatPercent(activeModel.drift) }}%</dd></div>
-                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">ÚLTIMA ATUALIZAÇÃO</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ activeModel.updated }}</dd></div>
-                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">VARIÁVEIS</dt><dd class="m-0 text-right font-mono text-[.55rem] text-[#d0d0d0]">{{ activeModel.features }}</dd></div>
+                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">DRIFT OBSERVADO</dt><dd class="m-0 text-right font-mono text-[.55rem] text-kairos-white/80">{{ formatPercent(activeModel.drift) }}%</dd></div>
+                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">ÚLTIMA ATUALIZAÇÃO</dt><dd class="m-0 text-right font-mono text-[.55rem] text-kairos-white/80">{{ activeModel.updated }}</dd></div>
+                    <div class="flex items-center justify-between gap-4 border-b border-[var(--line)] py-[.85rem]"><dt class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">VARIÁVEIS</dt><dd class="m-0 text-right font-mono text-[.55rem] text-kairos-white/80">{{ activeModel.features }}</dd></div>
                   </dl>
-                  <p v-if="diagnosedAt[activeModel.id]" class="mt-4 flex items-center gap-[.45rem] font-mono text-[.5rem] text-[#aaa]"><i class="status-dot inline-block size-[.3rem] flex-none rounded-full bg-[var(--white)]" /> {{ diagnosedAt[activeModel.id] }}</p>
+                  <p v-if="diagnosedAt[activeModel.id]" class="mt-4 flex items-center gap-[.45rem] font-mono text-[.5rem] text-kairos-muted"><i class="status-dot inline-block size-[.3rem] flex-none rounded-full bg-[var(--white)]" /> {{ diagnosedAt[activeModel.id] }}</p>
                   <button class="mt-auto flex min-h-[2.8rem] w-full cursor-pointer items-center justify-between rounded-[.25rem] border border-white/[.24] bg-transparent px-[.85rem] font-mono text-[.5rem] tracking-[.06em] text-[var(--white)] transition-[background,color] duration-200 ease-[ease] hover:not-disabled:bg-[var(--white)] hover:not-disabled:text-[var(--black)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] disabled:cursor-wait disabled:opacity-55" type="button" :disabled="diagnosingModelId === activeModel.id" @click="diagnoseModel">
                     {{ diagnosingModelId === activeModel.id ? 'DIAGNOSTICANDO…' : 'EXECUTAR DIAGNÓSTICO' }} <span aria-hidden="true">→</span>
                   </button>
@@ -434,29 +434,29 @@ onBeforeUnmount(() => {
                   type="button"
                   @click="selectScenario(scenario)"
                 >
-                  <span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">{{ scenario.risk }}</span>
+                  <span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">{{ scenario.risk }}</span>
                   <strong class="mt-[.8rem] text-[.78rem] font-medium">{{ scenario.name }}</strong>
-                  <small class="mt-2 text-[.55rem] leading-normal text-[#888]">{{ scenario.description }}</small>
-                  <em class="mt-auto pt-[.8rem] font-mono text-[.5rem] not-italic tracking-[.08em] text-[#8c8c8c]">{{ Math.round(scenario.probability * horizonMultiplier) }}% PROB.</em>
+                  <small class="mt-2 text-[.55rem] leading-normal text-kairos-muted">{{ scenario.description }}</small>
+                  <em class="mt-auto pt-[.8rem] font-mono text-[.5rem] not-italic tracking-[.08em] text-kairos-muted">{{ Math.round(scenario.probability * horizonMultiplier) }}% PROB.</em>
                 </button>
               </div>
               <section class="mt-3 grid min-h-[20.5rem] grid-cols-[minmax(0,1.3fr)_minmax(15rem,.7fr)] rounded-[.3rem] border border-[var(--line)] bg-white/[.015] max-[40em]:grid-cols-1">
                 <div class="flex flex-col border-r border-[var(--line)] p-5 max-[40em]:border-r-0 max-[40em]:border-b">
-                  <span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">SIMULADOR / {{ activeScenario.name.toUpperCase() }}</span>
+                  <span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">SIMULADOR / {{ activeScenario.name.toUpperCase() }}</span>
                   <h4 class="mt-[.45rem] text-base font-medium tracking-[-.03em]">Variação de demanda</h4>
                   <div class="mt-[2.2rem] font-display text-[clamp(2.8rem,5vw,4.2rem)] leading-none">+{{ scenarioDemand }}%</div>
                   <label class="mt-[1.6rem]">
                     <span class="sr-only">Variação de demanda</span>
                     <input class="w-full cursor-ew-resize accent-[var(--white)]" v-model.number="scenarioDemand" type="range" min="0" max="48" step="1" />
                   </label>
-                  <div class="mt-[.45rem] flex justify-between"><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">0%</span><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">+24%</span><span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">+48%</span></div>
+                  <div class="mt-[.45rem] flex justify-between"><span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">0%</span><span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">+24%</span><span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">+48%</span></div>
                 </div>
                 <div class="flex flex-col p-5">
-                  <span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]">IMPACTO PROJETADO</span>
+                  <span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted">IMPACTO PROJETADO</span>
                   <strong class="mt-[1.4rem] font-display text-[clamp(3.5rem,6vw,5.5rem)] font-normal leading-[.9]">{{ projectedImpact }}</strong>
-                  <p class="mt-4 mb-6 text-[.68rem] leading-[1.6] text-[#888]">Confiança do cenário em {{ projectedConfidence }}% para {{ activeFilterLabel.toLowerCase() }}.</p>
+                  <p class="mt-4 mb-6 text-[.68rem] leading-[1.6] text-kairos-muted">Confiança do cenário em {{ projectedConfidence }}% para {{ activeFilterLabel.toLowerCase() }}.</p>
                   <button class="mt-auto flex min-h-[2.8rem] w-full cursor-pointer items-center justify-between rounded-[.25rem] border border-white/[.24] bg-transparent px-[.85rem] font-mono text-[.5rem] tracking-[.06em] text-[var(--white)] transition-[background,color] duration-200 ease-[ease] hover:not-disabled:bg-[var(--white)] hover:not-disabled:text-[var(--black)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--white)] disabled:cursor-wait disabled:opacity-55" type="button" :disabled="simulating" @click="runSimulation">
-                    {{ simulating ? 'CALCULANDO…' : 'RODAR SIMULAÇÃO' }} <span class="font-mono text-[.5rem] tracking-[.08em] text-[#8c8c8c]" aria-hidden="true">↗</span>
+                    {{ simulating ? 'CALCULANDO…' : 'RODAR SIMULAÇÃO' }} <span class="font-mono text-[.5rem] tracking-[.08em] text-kairos-muted" aria-hidden="true">↗</span>
                   </button>
                 </div>
               </section>
@@ -464,7 +464,7 @@ onBeforeUnmount(() => {
 
             <div class="mt-3 grid grid-cols-3 gap-3 max-[40em]:grid-cols-1">
               <article class="flex flex-col rounded-[.3rem] border border-[var(--line)] bg-white/[.015] px-[1.1rem] py-4 max-[40em]:grid max-[40em]:grid-cols-[1fr_auto] max-[40em]:items-center" v-for="metric in pageMetrics" :key="`${activePage}-${activeFilter}-${metric.label}-${metric.value}`">
-                <span class="font-mono text-[.56rem] tracking-[.08em] text-[#8c8c8c]">{{ metric.label }}</span>
+                <span class="font-mono text-[.56rem] tracking-[.08em] text-kairos-muted">{{ metric.label }}</span>
                 <strong class="my-[.55rem] mb-[.3rem] font-display text-[clamp(1.75rem,3vw,2.6rem)] font-normal leading-none max-[40em]:col-start-2 max-[40em]:row-span-2 max-[40em]:row-start-1 max-[40em]:m-0"><CountUp :value="metric.value" :decimals="metric.decimals ?? 0" :suffix="metric.suffix" /></strong>
                 <small class="font-mono text-[.5rem] tracking-[.06em] text-kairos-muted">{{ metric.caption }}</small>
               </article>
