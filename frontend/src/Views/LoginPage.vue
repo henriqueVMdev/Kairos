@@ -366,7 +366,7 @@ onBeforeUnmount(() => {
         <footer
           class="flex items-center justify-between gap-4 border-t border-[rgba(255,255,255,0.08)] pt-4 text-[0.5rem] tracking-[0.08em] text-[#8f8e89] [font-family:var(--font-mono)] max-[560px]:justify-start max-[560px]:leading-normal"
         >
-          <span>DEMONSTRAÇÃO — AUTENTICAÇÃO NÃO CONECTADA</span>
+          <span>ACESSO PROTEGIDO — SESSÃO DE 8 HORAS</span>
           <span class="flex items-center gap-[0.45rem] max-[560px]:hidden">
             <i class="size-[0.38rem] rounded-full bg-current text-[var(--white)]" aria-hidden="true" />
             INTERFACE PRONTA
