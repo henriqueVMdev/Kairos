@@ -1,0 +1,4 @@
+# Nunca copiar segredos nem saídas de build para dentro da imagem.
+.env
+target
+data

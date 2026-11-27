@@ -17,3 +17,6 @@ frontend/dist/
 
 # treino pessoal de JS/Pinia (fica só na máquina)
 frontend/treino/
+
+# segredos do docker compose no servidor (o .env.example vai para o repositório)
+/.env

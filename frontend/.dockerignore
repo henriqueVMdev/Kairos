@@ -1,0 +1,5 @@
+node_modules
+dist
+treino
+.env
+.env.*
