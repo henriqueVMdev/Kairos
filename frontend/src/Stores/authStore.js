@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { api, CHAVE_SESSAO, lerSessao } from '../lib/api.js'
+import { authService } from '../services/authService.js'
+import { CHAVE_SESSAO, lerSessao } from '../services/http.js'
 
 export const useAuthStore = defineStore('auth', {
   // STATE = dados que ficam guardados enquanto a aplicação está em uso.
@@ -19,10 +20,10 @@ export const useAuthStore = defineStore('auth', {
 
   // ACTIONS = ações que alteram o state.
   actions: {
-    // Confere e-mail e senha no backend. Se estiverem errados, a api() lança o erro
+    // Confere e-mail e senha no backend. Se estiverem errados, o http.js lança o erro
     // com a mensagem do backend ("E-mail ou senha incorretos...") e a tela de login mostra.
     async login(email, senha) {
-      const sessao = await api('/auth/login', { method: 'POST', body: { email, senha } })
+      const sessao = await authService.login(email, senha)
       this.sessao = sessao
       localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao))
     },

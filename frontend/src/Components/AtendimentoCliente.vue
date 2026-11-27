@@ -5,7 +5,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Check, LoaderCircle, RotateCw, Trash2 } from 'lucide-vue-next'
-import { api } from '../lib/api.js'
+import { clientesService } from '../services/clientesService.js'
 import { useAuthStore } from '../Stores/authStore.js'
 
 const props = defineProps({ clienteId: { type: Number, required: true } })
@@ -24,8 +24,8 @@ async function carregar({ silencioso = false } = {}) {
   erro.value = ''
   try {
     const [b, lista] = await Promise.all([
-      api(`/clientes/${props.clienteId}/briefing`),
-      api(`/clientes/${props.clienteId}/atendimentos`),
+      clientesService.briefing(props.clienteId),
+      clientesService.atendimentos(props.clienteId),
     ])
     briefing.value = b
     atendimentos.value = lista
@@ -71,10 +71,8 @@ async function registrar() {
   enviando.value = true
   erroForm.value = ''
   try {
-    await api(`/clientes/${props.clienteId}/atendimentos`, {
-      method: 'POST',
-      body: { resumo: form.resumo, proximoPasso: form.proximoPasso || null, retornoEm: form.retornoEm || null },
-    })
+    await clientesService.registrarAtendimento(props.clienteId,
+      { resumo: form.resumo, proximoPasso: form.proximoPasso || null, retornoEm: form.retornoEm || null })
     Object.assign(form, { resumo: '', proximoPasso: '', retornoEm: '' })
     tentou.value = false
     // O roteiro do briefing muda: o próximo passo combinado vira o primeiro ponto ("Retomar o combinado").
@@ -104,12 +102,12 @@ async function alterar(id, acao) {
 }
 
 const marcarRetorno = (a) =>
-  alterar(a.id, () => api(`/atendimentos/${a.id}/retorno`, { method: 'PATCH', body: { feito: !a.retornoFeito } }))
+  alterar(a.id, () => clientesService.marcarRetorno(a.id, !a.retornoFeito))
 
 function excluir(a) {
   // confirm(): excluir não tem volta, então sempre pergunta antes (mesmo padrão do resto da ficha).
   if (!window.confirm(`Excluir o atendimento de ${dia(a.data)}?\n\nIsso não pode ser desfeito.`)) return
-  alterar(a.id, () => api(`/atendimentos/${a.id}`, { method: 'DELETE' }))
+  alterar(a.id, () => clientesService.excluirAtendimento(a.id))
 }
 </script>
 

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { api } from '../lib/api.js'
+import { analiseService } from '../services/analiseService.js'
+import { clientesService } from '../services/clientesService.js'
 import { montarBase, simular } from '../lib/cenarios.js'
 
 // Premissas de partida (em %): um cenário moderado, para a tela já abrir mostrando algum efeito.
@@ -51,7 +52,7 @@ export const useCenariosStore = defineStore('cenarios', {
       this.erro = ''
       try {
         // As duas chamadas ao mesmo tempo: Promise.all espera as duas terminarem.
-        const [clientes, contratos] = await Promise.all([api('/clientes/resumo'), api('/contratos')])
+        const [clientes, contratos] = await Promise.all([clientesService.resumo(), clientesService.contratos()])
         this.clientes = clientes
         this.contratos = contratos
       } catch (e) {
@@ -67,10 +68,7 @@ export const useCenariosStore = defineStore('cenarios', {
       this.simulacao = { ...this.simulacao, estado: 'rodando', mensagem: '' }
       try {
         const premissas = Object.fromEntries(Object.entries(this.premissas).map(([k, pct]) => [k, pct / 100]))
-        const resultado = await api('/cenarios/monte-carlo', {
-          method: 'POST',
-          body: { premissas, segmento: this.segmento, meta: this.meta || null },
-        })
+        const resultado = await analiseService.monteCarlo(premissas, this.segmento, this.meta || null)
         this.simulacao = { estado: 'pronto', resultado, chave, mensagem: '' }
       } catch (e) {
         this.simulacao = { estado: 'erro', resultado: null, chave: '', mensagem: e.message }

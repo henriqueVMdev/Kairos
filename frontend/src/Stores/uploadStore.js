@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 // A biblioteca de Excel (xlsx, cerca de 430 kB) só é baixada quando alguém lê, exporta ou baixa uma planilha:
 // abrir a tela /upload fica leve. Depois da primeira vez o navegador reaproveita o mesmo arquivo.
 const carregarXLSX = () => import('xlsx')
-import { api } from '../lib/api.js'
+import { uploadService } from '../services/uploadService.js'
 
 // Colunas da planilha da empresa (ver AGENTS.md): consultor responsável, código do cliente, segmento,
 // nível, faixa de faturamento e serviços contratados. Nome, e-mail e telefone são opcionais.
@@ -221,6 +221,19 @@ export const useUploadStore = defineStore('upload', {
 
     totalCorrigiveis: (state) => state.errosDadosPlanilha.filter((e) => e.corrigivel).length,
 
+    // Linhas da planilha com erro que impede o envio (campo vazio, e-mail inválido, código em conflito...).
+    // Erros "corrigíveis" (espaços, maiúsculas, sinônimo de segmento) não impedem: o Python padroniza na limpeza.
+    linhasBloqueadas: (state) => new Set(state.errosDadosPlanilha.filter((e) => !e.corrigivel).map((e) => e.linha)),
+
+    // As linhas que vão para o Kairós: só as válidas. As outras ficam de fora até serem corrigidas.
+    linhasValidas() {
+      return this.dadosTratados.filter((_, indice) => !this.linhasBloqueadas.has(linhaDaPlanilha(indice)))
+    },
+
+    clientesValidos() {
+      return new Set(this.linhasValidas.map((l) => String(l.codigo_cliente ?? '').trim()).filter(Boolean)).size
+    },
+
     // Erros agrupados por linha da planilha, para marcar a tabela sem varrer a lista a cada célula.
     errosPorLinha: (state) => {
       const mapa = new Map()
@@ -415,17 +428,17 @@ export const useUploadStore = defineStore('upload', {
       }
     },
 
-    // POST /api/clientes/lote: grava os clientes no banco e registra o envio na telemetria.
-    // Linhas com o mesmo código viram um cliente só, com todos os serviços juntos.
+    // POST /api/clientes/lote: envia SÓ as linhas válidas. O backend confere de novo (Bean Validation) e o
+    // Python limpa, grava e registra o envio. Linhas com o mesmo código viram um cliente só.
+    // resultado = { criados, atualizados, descartados (ajustes da limpeza do Python), foraDoEnvio (linhas com erro) }
     async enviarParaBackend() {
-      if (this.errosDadosPlanilha.length) return
+      const linhas = this.linhasValidas
+      if (!linhas.length) return
+      const foraDoEnvio = this.totalLinhas - linhas.length
       this.envio = { estado: 'enviando', mensagem: '', resultado: null }
       try {
-        const resultado = await api('/clientes/lote', {
-          method: 'POST',
-          body: { nomeArquivo: this.nomeArquivo, clientes: agruparPorCodigo(this.dadosTratados) }
-        })
-        this.envio = { estado: 'enviado', mensagem: '', resultado }
+        const resultado = await uploadService.enviarLote(this.nomeArquivo, agruparPorCodigo(linhas))
+        this.envio = { estado: 'enviado', mensagem: '', resultado: { ...resultado, foraDoEnvio } }
         this.salvarNoNavegador()
         this.carregarHistorico() // o envio que acabou de acontecer entra no topo da lista
       } catch (e) {
@@ -437,7 +450,7 @@ export const useUploadStore = defineStore('upload', {
     async carregarHistorico() {
       this.erroHistorico = ''
       try {
-        this.historico = await api('/telemetria')
+        this.historico = await uploadService.historico()
       } catch (e) {
         this.erroHistorico = e.message
       }

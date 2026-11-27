@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { api } from '../lib/api.js'
+import { necessidadesService } from '../services/necessidadesService.js'
 
 // STATE: a referência de necessidades por segmento e porte (GET /api/necessidades) da tela /necessidades.
 // É dela que o briefing da ficha do cliente tira "o que esse tipo de empresa precisa".
@@ -20,7 +20,7 @@ export const useNecessidadesStore = defineStore('necessidades', {
       this.carregando = true
       this.erro = ''
       try {
-        this.lista = await api('/necessidades')
+        this.lista = await necessidadesService.listar()
       } catch (e) {
         this.erro = e.message
       } finally {
@@ -30,13 +30,13 @@ export const useNecessidadesStore = defineStore('necessidades', {
 
     // Criar (id null) ou editar. Erros sobem para a tela mostrar perto do formulário.
     async salvar(id, dados) {
-      if (id == null) await api('/necessidades', { method: 'POST', body: dados })
-      else await api(`/necessidades/${id}`, { method: 'PUT', body: dados })
+      if (id == null) await necessidadesService.criar(dados)
+      else await necessidadesService.atualizar(id, dados)
       await this.carregar()
     },
 
     async excluir(id) {
-      await api(`/necessidades/${id}`, { method: 'DELETE' })
+      await necessidadesService.excluir(id)
       this.lista = this.lista.filter((n) => n.id !== id)
     },
   },

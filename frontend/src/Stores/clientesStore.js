@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { api } from '../lib/api.js'
+import { analiseService } from '../services/analiseService.js'
+import { clientesService } from '../services/clientesService.js'
 
 // STATE: a lista de clientes (/clientes), os filtros dela e o cliente aberto (/clientes/:id).
 // Os filtros ficam na store para continuarem iguais quando o consultor volta do detalhe para a lista.
@@ -48,7 +49,7 @@ export const useClientesStore = defineStore('clientes', {
       this.carregandoLista = true
       this.erroLista = ''
       try {
-        this.lista = await api('/clientes/resumo')
+        this.lista = await clientesService.resumo()
       } catch (e) {
         this.erroLista = e.message
       } finally {
@@ -67,8 +68,8 @@ export const useClientesStore = defineStore('clientes', {
       try {
         // As duas ao mesmo tempo. A análise falhar não pode esconder a ficha: catch próprio, vira null.
         const [detalhe, analise] = await Promise.all([
-          api(`/clientes/${id}/detalhe`),
-          api(`/clientes/${id}/analise`).catch(() => null),
+          clientesService.detalhe(id),
+          clientesService.analise(id).catch(() => null),
         ])
         this.detalhe = detalhe
         this.analise = analise
@@ -83,45 +84,45 @@ export const useClientesStore = defineStore('clientes', {
     // As ações abaixo gravam e recarregam o detalhe em silêncio (sem esqueleto), para a tela não piscar.
     // Em caso de erro, a exceção sobe para a tela mostrar a mensagem perto do formulário.
     async editarCliente(id, dados) {
-      await api(`/clientes/${id}`, { method: 'PUT', body: dados })
+      await clientesService.editar(id, dados)
       await this.carregarDetalhe(id, { silencioso: true })
     },
 
     async mudarStatus(clienteId, contratoId, status) {
-      await api(`/contratos/${contratoId}/status`, { method: 'PATCH', body: { status } })
+      await clientesService.mudarStatusContrato(contratoId, status)
       await this.carregarDetalhe(clienteId, { silencioso: true })
     },
 
     async novoContrato(clienteId, dados) {
-      await api(`/clientes/${clienteId}/contratos`, { method: 'POST', body: dados })
+      await clientesService.criarContrato(clienteId, dados)
       await this.carregarDetalhe(clienteId, { silencioso: true })
     },
 
     async novoServico(clienteId, contratoId, dados) {
-      await api(`/contratos/${contratoId}/servicos`, { method: 'POST', body: dados })
+      await clientesService.adicionarServico(contratoId, dados)
       await this.carregarDetalhe(clienteId, { silencioso: true })
     },
 
     // Exclusões. O backend apaga junto o que depende do item (ver ClienteService.excluir).
     async excluirCliente(id) {
-      await api(`/clientes/${id}`, { method: 'DELETE' })
+      await clientesService.excluir(id)
       this.detalhe = null
       this.lista = null // a lista mudou; recarrega ao voltar para /clientes
     },
 
     async excluirContrato(clienteId, contratoId) {
-      await api(`/contratos/${contratoId}`, { method: 'DELETE' })
+      await clientesService.excluirContrato(contratoId)
       await this.carregarDetalhe(clienteId, { silencioso: true })
       this.lista = null // contratos ativos da lista podem ter mudado
     },
 
     async excluirServico(clienteId, servicoId) {
-      await api(`/servicos/${servicoId}`, { method: 'DELETE' })
+      await clientesService.excluirServico(servicoId)
       await this.carregarDetalhe(clienteId, { silencioso: true })
     },
 
     async recalcularSinais(clienteId) {
-      await api('/insights/recalcular', { method: 'POST' })
+      await analiseService.recalcular()
       await this.carregarDetalhe(clienteId, { silencioso: true })
       this.lista = null // a lista também mudou; recarrega da próxima vez
     },

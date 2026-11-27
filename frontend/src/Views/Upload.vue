@@ -210,7 +210,7 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
         </h1>
         <p class="mt-3 text-kairos-muted text-pretty" :class="{ 'max-[56.1875em]:hidden': temDados }">
           O Kairos marca cada problema na célula onde ele está. Corrija aqui mesmo ou baixe a lista de erros para
-          ajustar no Excel. O envio só é liberado quando a planilha estiver sem erros.
+          ajustar no Excel. O envio leva só as linhas sem erro; as que têm erro ficam de fora até serem corrigidas.
         </p>
       </div>
 
@@ -523,18 +523,31 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
             {{ plural(store.envio.resultado.criados + store.envio.resultado.atualizados, 'cliente gravado', 'clientes gravados') }} no Kairos:
             {{ store.envio.resultado.criados }} {{ plural(store.envio.resultado.criados, 'novo', 'novos') }},
             {{ store.envio.resultado.atualizados }} {{ plural(store.envio.resultado.atualizados, 'atualizado', 'atualizados') }}.
+            <span v-if="store.envio.resultado.foraDoEnvio" class="text-kairos-muted">
+              {{ store.envio.resultado.foraDoEnvio }} {{ plural(store.envio.resultado.foraDoEnvio, 'linha com erro ficou', 'linhas com erro ficaram') }} de fora.
+            </span>
+            <span v-if="store.envio.resultado.descartados?.length" class="text-kairos-muted">
+              {{ store.envio.resultado.descartados.length }} {{ plural(store.envio.resultado.descartados.length, 'dado descartado', 'dados descartados') }} na limpeza.
+            </span>
           </template>
           <template v-else-if="store.envio.estado === 'erro'">
             <span class="text-kairos-blush">{{ store.envio.mensagem }}</span>
           </template>
           <template v-else-if="store.envio.estado === 'enviando'">
-            Enviando {{ store.totalLinhas }} {{ plural(store.totalLinhas, 'registro', 'registros') }}…
+            Enviando {{ store.linhasValidas.length }} {{ plural(store.linhasValidas.length, 'registro', 'registros') }}…
           </template>
-          <template v-else-if="store.totalErros">
+          <template v-else-if="!store.linhasValidas.length">
             Corrija <strong class="font-mono font-normal text-kairos-blush">{{ store.totalErros }}</strong>
             {{ store.totalErros === 1 ? 'erro' : 'erros' }} em
             <strong class="font-mono font-normal">{{ store.registrosComErro }}</strong>
             {{ store.registrosComErro === 1 ? 'registro' : 'registros' }} para liberar o envio.
+          </template>
+          <template v-else-if="store.linhasBloqueadas.size">
+            <strong class="font-mono font-normal">{{ store.clientesValidos }}</strong> {{ plural(store.clientesValidos, 'cliente pronto', 'clientes prontos') }} para envio.
+            <span class="text-kairos-muted">
+              <strong class="font-mono font-normal text-kairos-blush">{{ store.linhasBloqueadas.size }}</strong>
+              {{ plural(store.linhasBloqueadas.size, 'linha com erro fica', 'linhas com erro ficam') }} de fora até ser corrigida.
+            </span>
           </template>
           <template v-else>
             <strong class="font-mono font-normal">{{ store.totalClientes }}</strong> {{ plural(store.totalClientes, 'cliente pronto', 'clientes prontos') }} para envio
@@ -548,11 +561,12 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
           v-else
           type="button"
           class="botao-primario"
-          :disabled="store.totalErros > 0 || store.envio.estado === 'enviando'"
+          :disabled="!store.linhasValidas.length || store.envio.estado === 'enviando'"
           @click="store.enviarParaBackend()"
         >
           <Send class="size-4" aria-hidden="true" />
-          {{ store.envio.estado === 'erro' ? 'Tentar de novo' : store.envio.estado === 'enviando' ? 'Enviando…' : 'Enviar ao Kairos' }}
+          {{ store.envio.estado === 'erro' ? 'Tentar de novo' : store.envio.estado === 'enviando' ? 'Enviando…'
+            : store.linhasBloqueadas.size ? 'Enviar linhas válidas' : 'Enviar ao Kairos' }}
         </button>
       </div>
     </div>

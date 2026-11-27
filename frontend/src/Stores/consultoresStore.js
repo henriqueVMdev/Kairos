@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { api } from '../lib/api.js'
+import { authService } from '../services/authService.js'
+import { consultoresService } from '../services/consultoresService.js'
 
 // STATE: a tabela da tela /consultores (GET /api/consultores/resumo).
 export const useConsultoresStore = defineStore('consultores', {
@@ -18,7 +19,7 @@ export const useConsultoresStore = defineStore('consultores', {
       this.carregando = true
       this.erro = ''
       try {
-        this.lista = await api('/consultores/resumo')
+        this.lista = await consultoresService.resumo()
       } catch (e) {
         this.erro = e.message
       } finally {
@@ -28,13 +29,13 @@ export const useConsultoresStore = defineStore('consultores', {
 
     // POST /api/consultores. Erros (nome vazio, nome repetido) sobem para a tela mostrar no formulário.
     async criarConsultor(nome) {
-      await api('/consultores', { method: 'POST', body: { nome } })
+      await consultoresService.criar(nome)
       await this.carregar()
     },
 
     // POST /api/auth/cadastro: cria o login do consultor, já ligado a ele (consultorId).
     async criarAcesso(consultorId, email, senha) {
-      await api('/auth/cadastro', { method: 'POST', body: { email, senha, role: 'CONSULTOR', consultorId } })
+      await authService.cadastrar({ email, senha, role: 'CONSULTOR', consultorId })
       await this.carregar()
     },
   },

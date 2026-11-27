@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { api } from '../lib/api.js'
+import { analiseService } from '../services/analiseService.js'
 import { montarSerie } from '../lib/series.js'
 
 // STATE: o histórico mensal (GET /api/fotografias/mensal) e as previsões (GET /api/previsoes).
@@ -33,7 +33,7 @@ export const useSeriesStore = defineStore('series', {
       this.carregando = true
       this.erro = ''
       try {
-        const [series, previsoes] = await Promise.all([api('/fotografias/mensal'), api('/previsoes')])
+        const [series, previsoes] = await Promise.all([analiseService.series(), analiseService.previsoes()])
         this.series = series
         this.previsoes = previsoes
       } catch (e) {

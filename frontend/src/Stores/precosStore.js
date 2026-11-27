@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { api } from '../lib/api.js'
+import { precosService } from '../services/precosService.js'
 
 // STATE: a tabela de preços dos serviços (GET /api/precos) da tela /precos.
 // Os preços servem para estimar a receita de quem veio da planilha sem "Valor mensal".
@@ -20,7 +20,7 @@ export const usePrecosStore = defineStore('precos', {
       this.carregando = true
       this.erro = ''
       try {
-        this.lista = await api('/precos')
+        this.lista = await precosService.listar()
       } catch (e) {
         this.erro = e.message
       } finally {
@@ -31,7 +31,7 @@ export const usePrecosStore = defineStore('precos', {
     // PUT /api/precos: só os preços que mudaram. O backend recalcula a receita estimada da carteira
     // e devolve a tabela atualizada.
     async salvar(alterados) {
-      this.lista = await api('/precos', { method: 'PUT', body: alterados })
+      this.lista = await precosService.salvar(alterados)
     },
   },
 })

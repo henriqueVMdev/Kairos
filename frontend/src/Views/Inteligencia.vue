@@ -32,6 +32,7 @@ async function recalcular() {
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 })
 const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+const estatisticasCarteira = computed(() => store.estatisticas.filter((e) => e.recorte === 'carteira'))
 
 // ---------- Previsões ----------
 const ABAS = [
@@ -226,6 +227,32 @@ function alternarTipo(tipo) {
         <p class="mt-3 text-[0.8rem] text-kairos-muted">
           Clientes da mesma faixa de faturamento aparecem levemente espalhados, para não ficarem um em cima do outro.
         </p>
+      </section>
+
+      <!-- Estatística descritiva da carteira (data-python/analise.py) -->
+      <section v-if="estatisticasCarteira.length" class="painel-grafico mt-4" aria-labelledby="t-estatisticas">
+        <h2 id="t-estatisticas" class="text-lg font-medium">Estatística da carteira</h2>
+        <p class="mt-1 max-w-[70ch] text-sm text-kairos-muted text-pretty">
+          CV (coeficiente de variação) acima de 30% indica carteira desigual: a média sozinha engana, olhe a mediana.
+        </p>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-left text-kairos-muted">
+              <tr><th class="py-2 pr-4 font-normal">Medida</th><th class="pr-4 font-normal">Média</th><th class="pr-4 font-normal">Mediana</th>
+                <th class="pr-4 font-normal">Desvio padrão</th><th class="pr-4 font-normal">Amplitude</th><th class="pr-4 font-normal">CV</th>
+                <th class="font-normal">Q1 · Q3</th></tr>
+            </thead>
+            <tbody class="mono">
+              <tr v-for="e in estatisticasCarteira" :key="e.medida" class="border-t border-[var(--line)]">
+                <td class="py-2 pr-4 font-sans">{{ e.medida === 'receita_mensal' ? 'Receita mensal por cliente' : 'Faturamento anual' }}</td>
+                <td class="pr-4">{{ moedaCurta.format(e.media) }}</td><td class="pr-4">{{ moedaCurta.format(e.mediana) }}</td>
+                <td class="pr-4">{{ moedaCurta.format(e.desvioPadrao) }}</td><td class="pr-4">{{ moedaCurta.format(e.amplitude) }}</td>
+                <td class="pr-4">{{ e.coeficienteVariacao == null ? '—' : numero.format(e.coeficienteVariacao) + '%' }}</td>
+                <td>{{ moedaCurta.format(e.q1) }} · {{ moedaCurta.format(e.q3) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <h2 class="mt-10 text-lg font-medium">Sinais</h2>

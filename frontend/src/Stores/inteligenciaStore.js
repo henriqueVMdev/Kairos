@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { api } from '../lib/api.js'
+import { analiseService } from '../services/analiseService.js'
 
 // Quanto menor, mais grave: anomalias e riscos aparecem antes das oportunidades.
 // Mesma ordem do PainelService.gravidade no backend.
@@ -12,6 +12,8 @@ const normalizar = (texto) =>
 export const useInteligenciaStore = defineStore('inteligencia', {
   state: () => ({
     lista: null,
+    // GET /api/analise/estatisticas: média, mediana, desvio, amplitude, CV e quartis (calculados pelo Python).
+    estatisticas: [],
     carregando: false,
     erro: '',
     filtros: { tipo: '', busca: '' },
@@ -44,7 +46,8 @@ export const useInteligenciaStore = defineStore('inteligencia', {
       this.carregando = true
       this.erro = ''
       try {
-        this.lista = await api('/insights')
+        this.lista = await analiseService.insights()
+        this.estatisticas = await analiseService.estatisticas().catch(() => [])
       } catch (e) {
         this.erro = e.message
       } finally {
@@ -56,7 +59,7 @@ export const useInteligenciaStore = defineStore('inteligencia', {
     async recalcular() {
       this.recalculo = { estado: 'rodando', mensagem: '' }
       try {
-        const { gravados } = await api('/insights/recalcular', { method: 'POST' })
+        const { gravados } = await analiseService.recalcular()
         await this.carregar()
         this.recalculo = { estado: 'feito', mensagem: `Análise concluída: ${gravados} ${gravados === 1 ? 'sinal' : 'sinais'}.` }
       } catch (e) {
