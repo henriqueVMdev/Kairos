@@ -1,5 +1,7 @@
 package com.Kairos.Backend.model;
 
+import org.hibernate.annotations.Immutable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -10,6 +12,9 @@ import jakarta.persistence.Table;
 // Preço mensal de um serviço (tela /precos). Serve para ESTIMAR a receita dos clientes que vieram
 // da planilha sem valor: receita estimada = soma dos preços dos serviços que a planilha lista para ele.
 // O nome é o mesmo texto que aparece na coluna "Serviços contratados" da planilha.
+// @Immutable: o Hibernate trata esta entidade como SOMENTE LEITURA (nunca manda UPDATE).
+// Quem grava esta tabela é o serviço Python; o backend só lê (ver repository/LeituraRepository).
+@Immutable
 @Entity
 @Table(name = "precos_servicos")
 public class PrecoServico {

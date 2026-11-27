@@ -1,9 +1,14 @@
 package com.Kairos.Backend.model;
 import java.time.LocalDate;
 
+import org.hibernate.annotations.Immutable;
+
 import jakarta.persistence.*;
 
 
+// @Immutable: o Hibernate trata esta entidade como SOMENTE LEITURA (nunca manda UPDATE).
+// Quem grava esta tabela é o serviço Python; o backend só lê (ver repository/LeituraRepository).
+@Immutable
 @Entity
 @Table(name = "Insights")
 public class Insights {

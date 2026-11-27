@@ -43,16 +43,9 @@ public class ServicoController {
         return service.buscaServico();
     }
 
-    // Antes era @PostMapping("/{id}"): na criação ainda não existe id (o banco gera). O POST vai na raiz do controller.
-    @PostMapping
-    public ResponseEntity<Servico> criarServico(@RequestBody Servico servico){
-        Servico novoServico = service.saveService(servico);
-        // 201 = Created. Antes era 204 (No Content = resposta sem corpo), que não combina com devolver o objeto criado.
-        return ResponseEntity.status(201).body(novoServico);
-    }
 
     // DELETE /api/servicos/{id} -> 204 No Content (apagou, não há o que devolver).
-    // Só CONSULTOR: o SecurityConfig exige SCOPE_CONSULTOR para tudo que não é GET.
+    // Só CONSULTOR: o SecurityConfig exige o perfil CONSULTOR para tudo que não é GET.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable int id){
         service.excluir(id);

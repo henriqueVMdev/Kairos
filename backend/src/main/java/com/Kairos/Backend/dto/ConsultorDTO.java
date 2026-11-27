@@ -3,13 +3,16 @@ package com.Kairos.Backend.dto;
 import java.time.LocalDateTime;
 import java.util.Map;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 // Formatos da tela /consultores (Gestão de Consultores).
 public final class ConsultorDTO {
 
     private ConsultorDTO() {} // só agrupa os records
 
     // POST /api/consultores  { "nome": "Ana Ribeiro" }
-    public record Novo(String nome) {}
+    public record Novo(@NotBlank(message = "informe o nome do consultor") @Size(max = 255) String nome) {}
 
     // Uma linha da tabela: o consultor e um resumo da carteira dele.
     public record Resumo(

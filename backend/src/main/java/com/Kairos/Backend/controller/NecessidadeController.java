@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+
+import com.Kairos.Backend.dto.NecessidadeDTO;
 import com.Kairos.Backend.model.Necessidade;
 import com.Kairos.Backend.service.NecessidadeService;
 
@@ -32,12 +35,12 @@ public class NecessidadeController {
     }
 
     @PostMapping
-    public ResponseEntity<Necessidade> criar(@RequestBody NecessidadeService.Dados dados) {
+    public ResponseEntity<Necessidade> criar(@Valid @RequestBody NecessidadeDTO dados) {
         return ResponseEntity.status(201).body(service.criar(dados));
     }
 
     @PutMapping("/{id}")
-    public Necessidade atualizar(@PathVariable int id, @RequestBody NecessidadeService.Dados dados) {
+    public Necessidade atualizar(@PathVariable int id, @Valid @RequestBody NecessidadeDTO dados) {
         return service.atualizar(id, dados);
     }
 

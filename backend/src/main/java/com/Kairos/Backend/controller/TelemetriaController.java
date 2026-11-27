@@ -39,11 +39,4 @@ public class TelemetriaController {
         return service.historico();
     }
 
-    // Antes era @PostMapping("/{id}"): na criação ainda não existe id (o banco gera). O POST vai na raiz do controller.
-    @PostMapping
-    public ResponseEntity<Telemetria> criarTelemetria(@RequestBody Telemetria telemetria){
-        Telemetria novaTelemetria = service.saveTelemetria(telemetria);
-        // 201 = Created. Antes era 204 (No Content = resposta sem corpo), que não combina com devolver o objeto criado.
-        return ResponseEntity.status(201).body(novaTelemetria);
-    }
 }

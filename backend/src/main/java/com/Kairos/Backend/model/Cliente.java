@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.hibernate.annotations.Immutable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -15,8 +17,10 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
+// @Immutable: o Hibernate trata esta entidade como SOMENTE LEITURA (nunca manda UPDATE).
+// Quem grava esta tabela é o serviço Python; o backend só lê (ver repository/LeituraRepository).
+@Immutable
 @Entity
-
 @Table(name = "clientes")
 public class Cliente {
 
@@ -50,7 +54,7 @@ public class Cliente {
 
     // A planilha costuma trazer FAIXA de faturamento ("360 mil a 4,8 milhões"), não um valor exato.
     // faixaFaturamento guarda o texto como veio; faixaOrdem é um número de referência calculado a partir dele
-    // (ver util/FaixaFaturamento.java), usado para ordenar faixas e comparar clientes.
+    // (calculado pelo Python na limpeza: data-python/limpeza.py, faixa_referencia), usado para ordenar faixas e comparar clientes.
     private String faixaFaturamento;
     private Double faixaOrdem;
 
@@ -136,10 +140,8 @@ public class Cliente {
     public String getFaixaFaturamento(){
         return faixaFaturamento;
     }
-    // Ao trocar a faixa, recalcula a referência numérica junto: as duas nunca ficam desencontradas.
     public void setFaixaFaturamento(String faixaFaturamento){
         this.faixaFaturamento = faixaFaturamento;
-        this.faixaOrdem = com.Kairos.Backend.util.FaixaFaturamento.valorReferencia(faixaFaturamento);
     }
 
     public Double getFaixaOrdem(){

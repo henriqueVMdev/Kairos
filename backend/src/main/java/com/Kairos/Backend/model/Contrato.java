@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.hibernate.annotations.Immutable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -14,7 +16,10 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
-@Entity 
+// @Immutable: o Hibernate trata esta entidade como SOMENTE LEITURA (nunca manda UPDATE).
+// Quem grava esta tabela é o serviço Python; o backend só lê (ver repository/LeituraRepository).
+@Immutable
+@Entity
 @Table(name = "Contrato")
 public class Contrato {
     
@@ -43,7 +48,7 @@ public class Contrato {
     private List <Servico> servicos = new ArrayList<>();
 
     // De onde veio o contrato. null = cadastrado à mão na ficha do cliente (o caso normal).
-    // Os outros dois são criados pelo sistema a partir da planilha (ver ReceitaPlanilhaService):
+    // Os outros dois são criados pelo sistema a partir da planilha (ver data-python/carteira.py, "Receita dos clientes da planilha"):
     //   "planilha" = a planilha trouxe o valor mensal do cliente (coluna "Valor mensal");
     //   "estimado" = a planilha não trouxe valor; é a soma dos preços dos serviços que ela lista.
     // Esses dois não são editados na tela: mudam sozinhos a cada envio de planilha ou mudança de preço.

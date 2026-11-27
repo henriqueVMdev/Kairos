@@ -1,11 +1,8 @@
 package com.Kairos.Backend.controller;
 
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.Kairos.Backend.dto.PrevisaoDTO;
@@ -36,11 +33,5 @@ public class SerieController {
     @GetMapping("/api/previsoes")
     public List<PrevisaoDTO> previsoes() {
         return previsaoService.listar();
-    }
-
-    // POST /api/previsoes/lote -> o pipeline Python grava as previsões novas (substitui as antigas).
-    @PostMapping("/api/previsoes/lote")
-    public Map<String, Integer> gravarPrevisoes(@RequestBody List<PrevisaoDTO> previsoes) {
-        return Map.of("gravadas", previsaoService.substituir(previsoes));
     }
 }

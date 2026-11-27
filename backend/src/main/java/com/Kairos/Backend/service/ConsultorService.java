@@ -3,7 +3,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -33,9 +32,12 @@ public class ConsultorService { // service ficam as regras de negocio e comunica
     private final InsightsRepository insightsRepository;
     private final TelemetriaRepository telemetriaRepository;
     private final UsuarioRepository usuarioRepository;
+    private final PythonCliente python;
         public ConsultorService(ConsultorRepository repository, ClienteRepository clienteRepository,
                                 ContratoRepository contratoRepository, InsightsRepository insightsRepository,
-                                TelemetriaRepository telemetriaRepository, UsuarioRepository usuarioRepository){
+                                TelemetriaRepository telemetriaRepository, UsuarioRepository usuarioRepository,
+                                PythonCliente python){
+            this.python = python;
             this.repository = repository;
             this.clienteRepository = clienteRepository;
             this.contratoRepository = contratoRepository;
@@ -45,27 +47,18 @@ public class ConsultorService { // service ficam as regras de negocio e comunica
         }
 
     public Consultor buscaIdConsultor(int id){
-        Optional <Consultor> busca = repository.findById(id);
-        Consultor consultorId = busca.orElseThrow();
-        return consultorId;
+        return repository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Consultor " + id + " não encontrado."));
     }
 
     public List<Consultor> listarConsultor(){
         return repository.findAll();
     }
 
-    // Validação antes de salvar: sem ela, um nome vazio virava erro 500 do banco (coluna nullable = false).
-    public Consultor salvarConsultor(Consultor consultor){
-        if (consultor == null || consultor.getNome() == null || consultor.getNome().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o nome do consultor.");
-        }
-        consultor.setNome(consultor.getNome().trim());
-        // A planilha liga cliente a consultor PELO NOME (ClienteService.salvarLote).
-        // Dois consultores com o mesmo nome deixariam essa ligação ambígua.
-        if (repository.findFirstByNomeIgnoreCase(consultor.getNome()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um consultor com esse nome.");
-        }
-        return repository.save(consultor);
+    // POST /api/consultores: o nome já veio conferido pelo @Valid. O Python grava e recusa (409) nome repetido:
+    // a planilha liga cliente a consultor PELO NOME, e dois com o mesmo nome deixariam a ligação ambígua.
+    public Consultor criar(String nome){
+        return buscaIdConsultor(python.post("/consultores", java.util.Map.of("nome", nome), PythonCliente.Criado.class).id());
     }
 
     // GET /api/consultores/resumo -> tabela da tela /consultores.

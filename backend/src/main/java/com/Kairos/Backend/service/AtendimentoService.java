@@ -10,7 +10,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.Kairos.Backend.dto.AtendimentoDTO;
 import com.Kairos.Backend.model.Atendimento;
-import com.Kairos.Backend.model.Cliente;
 import com.Kairos.Backend.repository.AtendimentoRepository;
 import com.Kairos.Backend.repository.UsuarioRepository;
 
@@ -24,11 +23,14 @@ public class AtendimentoService {
     private final AtendimentoRepository repository;
     private final ClienteService clienteService;
     private final UsuarioRepository usuarioRepository;
+    private final PythonCliente python;
 
-    public AtendimentoService(AtendimentoRepository repository, ClienteService clienteService, UsuarioRepository usuarioRepository) {
+    public AtendimentoService(AtendimentoRepository repository, ClienteService clienteService,
+                              UsuarioRepository usuarioRepository, PythonCliente python) {
         this.repository = repository;
         this.clienteService = clienteService;
         this.usuarioRepository = usuarioRepository;
+        this.python = python;
     }
 
     @Transactional(readOnly = true)
@@ -37,38 +39,31 @@ public class AtendimentoService {
         return repository.findByClienteIdOrderByDataDescIdDesc(clienteId).stream().map(AtendimentoDTO::de).toList();
     }
 
-    // emailUsuario: quem está logado (vem do token). O atendimento leva o nome do consultor dele, ou o e-mail.
-    @Transactional
+    // POST /api/clientes/{id}/atendimentos. O texto já foi conferido pelo @Valid (AtendimentoDTO.Novo).
+    // O autor sai do login (nome do consultor ligado ao usuário, ou o e-mail): o front não escolhe quem assina.
+    @Transactional(readOnly = true)
     public AtendimentoDTO registrar(int clienteId, AtendimentoDTO.Novo dados, String emailUsuario) {
-        Cliente cliente = clienteService.buscaClienteId(clienteId);
-        if (dados == null || dados.resumo() == null || dados.resumo().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escreva o que foi conversado.");
-        }
-        if (dados.resumo().length() > 1000) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O resumo passou de 1.000 caracteres.");
-        }
-        String proximo = dados.proximoPasso() == null || dados.proximoPasso().isBlank() ? null : dados.proximoPasso().trim();
-        if (proximo != null && proximo.length() > 255) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O próximo passo passou de 255 caracteres.");
-        }
+        clienteService.buscaClienteId(clienteId); // 404 se não existir
         String autor = usuarioRepository.findByEmail(emailUsuario)
             .map(u -> u.getConsultor() != null ? u.getConsultor().getNome() : u.getEmail())
             .orElse(emailUsuario);
-        Atendimento novo = repository.save(new Atendimento(cliente, autor, dados.resumo().trim(), proximo, dados.retornoEm()));
-        return AtendimentoDTO.de(novo);
+        int id = python.post("/clientes/" + clienteId + "/atendimentos",
+            new AtendimentoDTO.ParaPython(dados.resumo(), dados.proximoPasso(), dados.retornoEm(), autor),
+            PythonCliente.Criado.class).id();
+        return AtendimentoDTO.de(buscar(id));
     }
 
     // PATCH /api/atendimentos/{id}/retorno: o retorno combinado foi feito (sai da lista do Painel).
-    @Transactional
+    @Transactional(readOnly = true)
     public AtendimentoDTO marcarRetornoFeito(int id, boolean feito) {
-        Atendimento a = buscar(id);
-        a.setRetornoFeito(feito);
-        return AtendimentoDTO.de(a);
+        buscar(id);
+        python.patch("/atendimentos/" + id + "/retorno", java.util.Map.of("feito", feito));
+        return AtendimentoDTO.de(buscar(id));
     }
 
-    @Transactional
     public void excluir(int id) {
-        repository.delete(buscar(id));
+        buscar(id);
+        python.delete("/atendimentos/" + id);
     }
 
     // Retornos em aberto: atrasados e os dos próximos DIAS_A_FRENTE dias.

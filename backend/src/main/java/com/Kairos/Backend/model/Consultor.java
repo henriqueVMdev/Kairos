@@ -3,6 +3,8 @@ package com.Kairos.Backend.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.hibernate.annotations.Immutable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -13,7 +15,10 @@ import jakarta.persistence.Table;
 
 
 
-@Entity 
+// @Immutable: o Hibernate trata esta entidade como SOMENTE LEITURA (nunca manda UPDATE).
+// Quem grava esta tabela é o serviço Python; o backend só lê (ver repository/LeituraRepository).
+@Immutable
+@Entity
 @Table (name = "Consultor")
 public class Consultor {
 

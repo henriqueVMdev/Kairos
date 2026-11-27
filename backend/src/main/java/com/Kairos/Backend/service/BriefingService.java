@@ -86,22 +86,22 @@ public class BriefingService {
 
         // ---------- necessidades ----------
         Map<String, ClienteAnaliseDTO.ServicoNosPares> nosPares = new HashMap<>();
-        analise.servicos().forEach(s -> nosPares.put(ReceitaPlanilhaService.chave(s.nome()), s));
+        analise.servicos().forEach(s -> nosPares.put(PrecoService.chave(s.nome()), s));
         Set<String> meus = new LinkedHashSet<>();
-        servicos.forEach(s -> meus.add(ReceitaPlanilhaService.chave(s)));
+        servicos.forEach(s -> meus.add(PrecoService.chave(s)));
 
         List<BriefingDTO.Necessidade> necessidades = aplicaveis(cliente.getSegmento(), nivelPorte).stream()
             .map(n -> {
                 List<String> atendidaPor = Arrays.stream(n.getAtendidaPor().split(";")).map(String::trim)
                     .filter(s -> !s.isEmpty()).toList();
                 String doCliente = servicos.stream()
-                    .filter(s -> atendidaPor.stream().anyMatch(a -> ReceitaPlanilhaService.chave(a).equals(ReceitaPlanilhaService.chave(s))))
+                    .filter(s -> atendidaPor.stream().anyMatch(a -> PrecoService.chave(a).equals(PrecoService.chave(s))))
                     .findFirst().orElse(null);
                 // Quantos pares têm algum dos serviços que atendem (o maior entre eles: "pelo menos k").
                 Integer comServico = null;
                 int totalPares = analise.pares().quantidade();
                 for (String a : atendidaPor) {
-                    var p = nosPares.get(ReceitaPlanilhaService.chave(a));
+                    var p = nosPares.get(PrecoService.chave(a));
                     int k = p == null ? 0 : p.paresComServico();
                     comServico = comServico == null ? k : Math.max(comServico, k);
                 }
@@ -178,9 +178,9 @@ public class BriefingService {
         Map<String, Necessidade> porServicos = new LinkedHashMap<>();
         for (Necessidade n : necessidadeRepository.findAllByOrderBySegmentoAscIdAsc()) {
             boolean doSegmento = Necessidade.TODOS.equals(n.getSegmento())
-                || ReceitaPlanilhaService.chave(n.getSegmento()).equals(ReceitaPlanilhaService.chave(segmento));
+                || PrecoService.chave(n.getSegmento()).equals(PrecoService.chave(segmento));
             if (!doSegmento || ORDEM_PORTE.indexOf(n.getPorteMinimo()) > rankCliente) continue;
-            String chave = ReceitaPlanilhaService.chave(n.getAtendidaPor());
+            String chave = PrecoService.chave(n.getAtendidaPor());
             Necessidade atual = porServicos.get(chave);
             if (atual == null || especificidade(n) > especificidade(atual)) porServicos.put(chave, n);
         }
@@ -234,10 +234,10 @@ public class BriefingService {
 
         // 5. O que as empresas parecidas usam e ele não (fora o que já entrou como risco).
         Set<String> jaCitados = new LinkedHashSet<>();
-        necessidades.stream().filter(n -> !n.atendida()).forEach(n -> n.atendidaPor().forEach(s -> jaCitados.add(ReceitaPlanilhaService.chave(s))));
+        necessidades.stream().filter(n -> !n.atendida()).forEach(n -> n.atendidaPor().forEach(s -> jaCitados.add(PrecoService.chave(s))));
         analise.servicos().stream()
             .filter(s -> !s.clienteTem() && s.totalPares() > 0 && (double) s.paresComServico() / s.totalPares() >= PARES_OFERTA)
-            .filter(s -> !jaCitados.contains(ReceitaPlanilhaService.chave(s.nome())) && !meus.contains(ReceitaPlanilhaService.chave(s.nome())))
+            .filter(s -> !jaCitados.contains(PrecoService.chave(s.nome())) && !meus.contains(PrecoService.chave(s.nome())))
             .findFirst()
             .ifPresent(s -> pontos.add(new BriefingDTO.Ponto("oferecer", "Apresentar " + s.nome(),
                 "Mostrar como " + s.nome() + " funciona em empresas parecidas com a dele.",

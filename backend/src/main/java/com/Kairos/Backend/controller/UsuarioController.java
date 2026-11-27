@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.validation.Valid;
+
 import com.Kairos.Backend.dto.AuthDTO;
 import com.Kairos.Backend.model.Consultor;
 import com.Kairos.Backend.model.Usuario;
@@ -29,7 +31,7 @@ public class UsuarioController {
     // POST /api/auth/login -> confere e-mail e senha e devolve o token.
     // Rota aberta (permitAll): quem chama ainda não tem token, é justamente aqui que ele consegue um.
     @PostMapping("/login")
-    public AuthDTO.Sessao login(@RequestBody AuthDTO.Login dados){
+    public AuthDTO.Sessao login(@Valid @RequestBody AuthDTO.Login dados){
         Usuario usuario = service.loginUsuario(dados.email(), dados.senha());
         return new AuthDTO.Sessao(
             service.gerarToken(usuario),
@@ -42,7 +44,7 @@ public class UsuarioController {
     // Não é cadastro aberto de propósito: se qualquer pessoa pudesse se cadastrar escolhendo o perfil,
     // bastaria mandar "role": "CONSULTOR" para ganhar acesso de edição a toda a carteira.
     @PostMapping("/cadastro")
-    public ResponseEntity<AuthDTO.UsuarioCriado> cadastro(@RequestBody AuthDTO.Cadastro dados){
+    public ResponseEntity<AuthDTO.UsuarioCriado> cadastro(@Valid @RequestBody AuthDTO.Cadastro dados){
         Consultor consultor = null;
         if (dados.consultorId() != null) {
             consultor = consultorRepository.findById(dados.consultorId())

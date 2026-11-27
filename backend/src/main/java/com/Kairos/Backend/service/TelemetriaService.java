@@ -1,7 +1,8 @@
 package com.Kairos.Backend.service;
 
 import java.util.List;
-import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.stereotype.Service;
 
@@ -18,9 +19,8 @@ public class TelemetriaService {
     }
 
     public Telemetria buscaIdTelemetria(int id){
-    Optional<Telemetria> busca = repository.findById(id);
-        Telemetria telemetriaId = busca.orElseThrow();
-        return telemetriaId;
+        return repository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Envio " + id + " não encontrado."));
     }
 
     public List<Telemetria> buscaTelemetria(){
@@ -34,8 +34,5 @@ public class TelemetriaService {
             .toList();
     }
 
-    public Telemetria saveTelemetria(Telemetria telemetria){
-        return repository.save(telemetria);
-    }
 }
 

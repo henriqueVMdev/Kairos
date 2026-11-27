@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.Kairos.Backend.dto.ConsultorDTO;
+
+import jakarta.validation.Valid;
 import com.Kairos.Backend.model.Consultor;
 import com.Kairos.Backend.service.ConsultorService;
 
@@ -47,9 +49,8 @@ public class ConsultorController{   // Controller recebe as requisições HTTP
  // Recebe só o nome (ConsultorDTO.Novo). Antes recebia a entidade Consultor direto, e o Jackson
  // montava o objeto pelo construtor Consultor(nome, area): sem "area" no JSON, o int ficava null e dava 400.
  @PostMapping
- public ResponseEntity<Consultor> criarConsultor(@RequestBody ConsultorDTO.Novo dados){
-    Consultor novoConsultor = service.salvarConsultor(new Consultor(dados.nome(), 0));
-    return ResponseEntity.status(201).body(novoConsultor);
+ public ResponseEntity<Consultor> criarConsultor(@Valid @RequestBody ConsultorDTO.Novo dados){
+    return ResponseEntity.status(201).body(service.criar(dados.nome()));
  }
  
 }

@@ -1,39 +1,40 @@
 spring:
   application:
     name: Backend
+  # O login é feito pelo UsuarioService + JwtFiltro. Sem isto, o Spring Security criaria um usuário "user"
+  # com senha aleatória no log, que não serve para nada aqui.
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   config:
     # Lê o arquivo backend/.env (se existir) como se fosse um .properties.
-    # É ali que ficam os segredos: JWT_SECRET, DB_URL, DB_USER e DB_PASSWORD.
+    # É ali que ficam os segredos: JWT_SECRET, DB_URL, DB_USER, DB_PASSWORD e KAIROS_PYTHON_CHAVE.
     import: "optional:file:.env[.properties]"
 
-  # Banco de dados.
-  # ${VARIAVEL:padrao} = usa a variável do .env; se ela não existir, usa o valor depois dos dois-pontos.
-  # Produção (Azure): no .env, coloque
-  #   DB_URL=jdbc:postgresql://SEU-SERVIDOR.postgres.database.azure.com:5432/kairos?sslmode=require
-  #   DB_USER=...
-  #   DB_PASSWORD=...
-  # Sem DB_URL, o projeto usa um H2 salvo no arquivo backend/data/kairos (só para desenvolver).
-  # MODE=PostgreSQL faz o H2 imitar o PostgreSQL, para o SQL gerado ser o mesmo nos dois.
+  # Banco de dados PostgreSQL. ${VARIAVEL:padrao} = usa a variável do .env; se ela não existir, o padrão.
+  # O padrão é o banco do compose.yaml (docker compose up -d, na raiz do projeto).
+  # Produção: DB_URL=jdbc:postgresql://SERVIDOR:5432/kairos?sslmode=require (Azure ou AWS), DB_USER, DB_PASSWORD.
+  # O Python lê as MESMAS variáveis: os dois apontam para o mesmo banco.
   datasource:
-    url: ${DB_URL:jdbc:h2:file:./data/kairos;MODE=PostgreSQL}
-    username: ${DB_USER:sa}
-    password: ${DB_PASSWORD:}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kairos}
+    username: ${DB_USER:kairos}
+    password: ${DB_PASSWORD:kairos}
+
+  # schema.sql cria a tabela de usuários (a única que o backend grava), se ainda não existir.
+  # "always": roda também no PostgreSQL (o padrão do Spring só roda em banco embutido).
+  sql:
+    init:
+      mode: always
 
   jpa:
     hibernate:
-      # "update" cria e altera as tabelas a partir das classes @Entity, sem apagar dados.
-      # Bom para o projeto agora; em produção madura se usa migração (Flyway).
-      ddl-auto: update
+      # validate: o Hibernate NÃO cria nem altera tabelas. Ele confere, ao subir, se as tabelas que o Python criou
+      # (e a de usuários) batem com as entidades Java. Se não baterem, o backend não sobe e diz qual coluna falta.
+      ddl-auto: validate
     # Fecha a conexão com o banco ao fim do service, não da requisição inteira.
     open-in-view: false
 
-  docker:
-    compose:
-      # A dependência spring-boot-docker-compose está no pom, mas o projeto não tem compose.yaml.
-      # Desligado para o backend não falhar ao subir procurando o arquivo.
-      enabled: false
-
 jwt:
+  # Chave que assina os tokens (mínimo 32 caracteres). Nunca no GitHub.
   secret: ${JWT_SECRET}
 
 kairos:
@@ -41,28 +42,21 @@ kairos:
   # Só importa quando o front publicado fica em outro endereço (VITE_API_URL). Em desenvolvimento o proxy do Vite resolve.
   cors:
     origens: ${KAIROS_CORS_ORIGENS:http://localhost:5173}
-  # Popula clientes, contratos e serviços de exemplo quando o banco está vazio.
-  # Para desligar: KAIROS_DADOS_EXEMPLO=false no .env.
-  dados-exemplo: ${KAIROS_DADOS_EXEMPLO:true}
-  # Pipeline de insights em Python, chamado pelo botão "Recalcular sinais" (POST /api/insights/recalcular).
-  # A pasta é relativa a onde o backend roda (backend/). No Windows, troque o comando por:
-  #   KAIROS_PIPELINE_COMANDO=.venv\Scripts\python.exe main.py
-  # Na Azure, o Python precisa estar instalado no mesmo servidor do backend.
+  # Serviço Python (FastAPI, pasta data-python/): grava os dados da carteira e faz a análise.
+  # A chave vai no cabeçalho X-Chave-Servico; o Python recusa chamadas sem ela. Mesma chave nos dois lados.
+  python:
+    url: ${KAIROS_PYTHON_URL:http://localhost:8000}
+    chave: ${KAIROS_PYTHON_CHAVE:}
   # Primeiro usuário (CONSULTOR), criado só quando a tabela de usuários está vazia (config/UsuarioInicial.java).
   # A senha não tem padrão: defina KAIROS_USUARIO_SENHA no backend/.env (mínimo 8 caracteres).
   usuario-inicial:
     email: ${KAIROS_USUARIO_EMAIL:consultor@kairos.local}
     senha: ${KAIROS_USUARIO_SENHA:}
     nome: ${KAIROS_USUARIO_NOME:Ana Ribeiro}
-  pipeline:
-    comando: ${KAIROS_PIPELINE_COMANDO:.venv/bin/python main.py}
-    # Roda a análise sozinha depois de cada envio de planilha (além do botão). false = só pelo botão.
-    automatico: ${KAIROS_PIPELINE_AUTOMATICO:true}
-    pasta: ${KAIROS_PIPELINE_PASTA:../data-python}
 
 server:
   error:
-    # Mostra a mensagem do erro ("Cliente 9 não encontrado.") para o frontend exibir,
+    # Erros fora dos controllers (raros: os de dentro passam pelo TratamentoDeErros) mostram a mensagem,
     # mas NUNCA o stack trace: ele revela detalhes internos do servidor para quem chama a API.
     include-message: always
     include-stacktrace: never

@@ -10,6 +10,7 @@ import com.Kairos.Backend.model.Consultor;
 import com.Kairos.Backend.model.Role;
 import com.Kairos.Backend.repository.ConsultorRepository;
 import com.Kairos.Backend.repository.UsuarioRepository;
+import com.Kairos.Backend.service.ConsultorService;
 import com.Kairos.Backend.service.UsuarioService;
 
 // Cria o PRIMEIRO usuário quando a tabela de usuários está vazia.
@@ -29,18 +30,20 @@ public class UsuarioInicial implements CommandLineRunner {
     private final UsuarioRepository usuarioRepository;
     private final ConsultorRepository consultorRepository;
     private final UsuarioService usuarioService;
+    private final ConsultorService consultorService;
     private final String email;
     private final String senha;
     private final String nome;
 
     public UsuarioInicial(UsuarioRepository usuarioRepository, ConsultorRepository consultorRepository,
-                          UsuarioService usuarioService,
+                          UsuarioService usuarioService, ConsultorService consultorService,
                           @Value("${kairos.usuario-inicial.email}") String email,
                           @Value("${kairos.usuario-inicial.senha}") String senha,
                           @Value("${kairos.usuario-inicial.nome}") String nome) {
         this.usuarioRepository = usuarioRepository;
         this.consultorRepository = consultorRepository;
         this.usuarioService = usuarioService;
+        this.consultorService = consultorService;
         this.email = email;
         this.senha = senha;
         this.nome = nome;
@@ -56,10 +59,17 @@ public class UsuarioInicial implements CommandLineRunner {
             return;
         }
         // O usuário inicial é um consultor da carteira: reaproveita o consultor com esse nome, se já existir
-        // (os dados de exemplo criam "Ana Ribeiro", por exemplo).
-        Consultor consultor = consultorRepository.findFirstByNomeIgnoreCase(nome)
-            .orElseGet(() -> consultorRepository.save(new Consultor(nome, 0)));
+        // (os dados de exemplo do Python criam "Ana Ribeiro", por exemplo). Se não existir, pede ao Python
+        // para criar: a tabela de consultores é dele. Python fora do ar: o usuário nasce sem consultor ligado.
+        Consultor consultor = consultorRepository.findFirstByNomeIgnoreCase(nome).orElseGet(() -> {
+            try {
+                return consultorService.criar(nome);
+            } catch (RuntimeException e) {
+                log.warn("Não foi possível criar o consultor {} ({}). O usuário inicial fica sem consultor.", nome, e.getMessage());
+                return null;
+            }
+        });
         usuarioService.cadastrarUsuario(email, senha, Role.CONSULTOR, consultor);
-        log.info("Usuário inicial criado: {} (consultor {})", email, nome);
+        log.info("Usuário inicial criado: {} (consultor {})", email, consultor == null ? "nenhum" : consultor.getNome());
     }
 }

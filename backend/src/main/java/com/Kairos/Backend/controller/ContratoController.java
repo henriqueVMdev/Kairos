@@ -3,6 +3,8 @@ package com.Kairos.Backend.controller;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import jakarta.validation.Valid;
+
 import com.Kairos.Backend.service.ContratoService;
 
 // O RequestBody certo é o do Spring (lê o JSON do corpo). O do Swagger só documenta, não lê nada.
@@ -43,28 +45,22 @@ public class ContratoController {
     public List<ContratoDTO> buscaContrato(){
         return service.buscarContrato();
     }
-    // Antes era @PostMapping("/{id}"): na criação ainda não existe id (o banco gera). O POST vai na raiz do controller.
-    @PostMapping
-    public ResponseEntity<Contrato> criarContrato(@RequestBody Contrato contrato){
-        Contrato novoContrato = service.salvarContrato(contrato);
-        return ResponseEntity.status(201).body(novoContrato);    
-    }
 
     // PATCH /api/contratos/{id}/status  body: { "status": 1 }
     @PatchMapping("/{id}/status")
-    public ContratoDTO mudarStatus(@PathVariable int id, @RequestBody FormulariosDTO.Status dados){
+    public ContratoDTO mudarStatus(@PathVariable int id, @Valid @RequestBody FormulariosDTO.Status dados){
         return service.mudarStatus(id, dados);
     }
 
     // POST /api/contratos/{id}/servicos  body: { "categoria": "...", "nome": "...", "descricao": "..." }
     @PostMapping("/{id}/servicos")
-    public ResponseEntity<Void> adicionarServico(@PathVariable int id, @RequestBody FormulariosDTO.NovoServico dados){
+    public ResponseEntity<Void> adicionarServico(@PathVariable int id, @Valid @RequestBody FormulariosDTO.NovoServico dados){
         service.adicionarServico(id, dados);
         return ResponseEntity.status(201).build();
     }
 
     // DELETE /api/contratos/{id} -> 204 No Content (apagou, não há o que devolver).
-    // Só CONSULTOR: o SecurityConfig exige SCOPE_CONSULTOR para tudo que não é GET.
+    // Só CONSULTOR: o SecurityConfig exige o perfil CONSULTOR para tudo que não é GET.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable int id){
         service.excluir(id);

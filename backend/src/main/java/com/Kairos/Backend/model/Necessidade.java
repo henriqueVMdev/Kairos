@@ -1,5 +1,7 @@
 package com.Kairos.Backend.model;
 
+import org.hibernate.annotations.Immutable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -13,6 +15,9 @@ import jakarta.persistence.Table;
 //
 // Exemplo: segmento "Indústria", porte a partir de "medio", "Link de alta disponibilidade",
 //          essencial, atendida por "Link dedicado", motivo "...uma queda para a produção...".
+// @Immutable: o Hibernate trata esta entidade como SOMENTE LEITURA (nunca manda UPDATE).
+// Quem grava esta tabela é o serviço Python; o backend só lê (ver repository/LeituraRepository).
+@Immutable
 @Entity
 @Table(name = "necessidades")
 public class Necessidade {

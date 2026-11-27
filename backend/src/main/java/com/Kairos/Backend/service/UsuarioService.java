@@ -1,16 +1,9 @@
 package com.Kairos.Backend.service;
 
 
-import java.time.Duration;
-import java.time.Instant;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -23,24 +16,23 @@ import com.Kairos.Backend.repository.UsuarioRepository;
 
 @Service
 public class UsuarioService {
-    // Quanto tempo o token vale. Depois disso a API responde 401 e o front manda para o /login de novo.
-    // 8 horas = um dia de trabalho sem pedir a senha outra vez.
-    private static final Duration VALIDADE_TOKEN = Duration.ofHours(8);
-
     // Mesma mensagem para "e-mail não existe" e "senha errada": se fossem diferentes,
     // quem tenta invadir descobriria quais e-mails estão cadastrados.
     private static final String LOGIN_INVALIDO = "E-mail ou senha incorretos, tente novamente.";
 
     private final PasswordEncoder passwordEncoder;
     private final UsuarioRepository repository;
-    private final JwtEncoder jwtEncoder;
-    public UsuarioService(UsuarioRepository repository, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder){
+    private final TokenService tokenService;
+
+    // Injeção pelo construtor: o único lugar do backend que GRAVA no banco é este service (tabela usuarios).
+    public UsuarioService(UsuarioRepository repository, PasswordEncoder passwordEncoder, TokenService tokenService){
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtEncoder = jwtEncoder;
+        this.tokenService = tokenService;
     }
 
-    // Antes lançava IllegalArgumentException, que o Spring transforma em 500 (erro do servidor).
+    // O controller já conferiu o formato com Bean Validation (@Valid AuthDTO.Cadastro); as checagens daqui
+    // valem também para quem chama sem passar pelo controller (UsuarioInicial).
     // ResponseStatusException escolhe o código certo: 400 = dado inválido, 409 = já existe.
     public Usuario cadastrarUsuario(String email, String senha, Role role, Consultor consultor){
         email = normalizarEmail(email);
@@ -75,25 +67,9 @@ public class UsuarioService {
 
     }
 
-    // Gera o JWT que o front guarda e manda em toda requisição ("Authorization: Bearer <token>").
-    // O token é só um texto assinado com o JWT_SECRET; dentro dele vão os "claims":
-    //   sub   (subject) = quem é: o e-mail do usuário
-    //   scope           = o perfil (CONSULTOR/CLIENTE); o SecurityConfig vira isso em SCOPE_CONSULTOR
-    //   iat / exp       = quando foi emitido e quando vence
-    // Ninguém consegue alterar um claim sem a chave: a assinatura deixaria de bater e o JwtDecoder recusa.
-    // Atenção: assinado não é criptografado. Qualquer um lê o conteúdo (jwt.io), por isso nada de senha aqui.
+    // Gera o JWT que o front guarda e manda em toda requisição ("Authorization: Bearer <token>"). Ver TokenService.
     public String gerarToken(Usuario usuario){
-        Instant agora = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-            .issuer("kairos")
-            .issuedAt(agora)
-            .expiresAt(agora.plus(VALIDADE_TOKEN))
-            .subject(usuario.getEmail())
-            .claim("scope", usuario.getRole().name())
-            .build();
-        // HS256 = HmacSHA256, o mesmo algoritmo da SecretKey do SecurityConfig.
-        JwsHeader cabecalho = JwsHeader.with(MacAlgorithm.HS256).build();
-        return jwtEncoder.encode(JwtEncoderParameters.from(cabecalho, claims)).getTokenValue();
+        return tokenService.gerar(usuario);
     }
 
     // O usuário logado, a partir do e-mail que veio no token (claim "sub").

@@ -2,6 +2,8 @@ package com.Kairos.Backend.model;
 
 import java.time.LocalDate;
 
+import org.hibernate.annotations.Immutable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -21,6 +23,9 @@ import jakarta.persistence.UniqueConstraint;
 // Vantagem: métrica ou recorte novo não muda a tabela, e o pandas (Python) lê esse formato direto.
 //
 // uniqueConstraints: o banco garante uma linha só por (dia, recorte, chave, métrica).
+// @Immutable: o Hibernate trata esta entidade como SOMENTE LEITURA (nunca manda UPDATE).
+// Quem grava esta tabela é o serviço Python; o backend só lê (ver repository/LeituraRepository).
+@Immutable
 @Entity
 @Table(name = "fotografias", uniqueConstraints = @UniqueConstraint(columnNames = {"data", "recorte", "chave", "metrica"}))
 public class Fotografia {

@@ -2,6 +2,8 @@ package com.Kairos.Backend.model;
 
 import java.time.LocalDate;
 
+import org.hibernate.annotations.Immutable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -13,6 +15,9 @@ import jakarta.persistence.Table;
 
 // Registro de um atendimento ao cliente: o que foi conversado, o próximo passo combinado e
 // quando retornar. Os retornos aparecem no Painel ("Retornos") até serem marcados como feitos.
+// @Immutable: o Hibernate trata esta entidade como SOMENTE LEITURA (nunca manda UPDATE).
+// Quem grava esta tabela é o serviço Python; o backend só lê (ver repository/LeituraRepository).
+@Immutable
 @Entity
 @Table(name = "atendimentos")
 public class Atendimento {
