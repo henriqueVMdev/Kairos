@@ -1,8 +1,7 @@
 """Monte Carlo dos cenários: 2.000 futuros possíveis para os próximos 6 meses.
 
-Chamado pelo backend (POST /api/cenarios/monte-carlo) com:
-    .venv/bin/python main.py monte-carlo      e as premissas em JSON no stdin
-Nada é gravado: a resposta (JSON) volta direto para a tela de Cenários.
+Chamado pelo backend (POST /api/cenarios/monte-carlo), que repassa para a rota do Python
+POST /cenarios/monte-carlo (api.py). Nada é gravado: a resposta volta direto para a tela de Cenários.
 
 A ideia: a simulação da tela mostra UM futuro ("se 10% dos clientes C subirem..."). Mas 10% é uma
 chance, não uma certeza: pode subir 1 cliente, pode subir 3, pode ser em janeiro ou em maio. O Monte
@@ -66,7 +65,7 @@ def preparar(clientes: list, contratos: list, previsoes: list, series: list, seg
     if principal:
         meses = [p["mes"] for p in principal][:MESES]
         base = np.array([p["valor"] for p in principal][:MESES], dtype=float)
-        # A API guarda a faixa de 80% (valor ± 1,28 desvios); daqui sai o desvio de cada mês.
+        # A previsão guarda a faixa de 80% (valor ± 1,28 desvios); daqui sai o desvio de cada mês.
         desvio = np.array([(p["superior"] - p["valor"]) / previsao.Z_80 for p in principal][:MESES], dtype=float)
         metodo = previsao.NOMES.get(principal[0]["metodo"], principal[0]["metodo"])
     else:
@@ -86,7 +85,7 @@ def preparar(clientes: list, contratos: list, previsoes: list, series: list, seg
 
 def simular(base: dict, premissas: dict, meta: float | None = None,
             simulacoes: int = SIMULACOES, semente: int = SEMENTE) -> dict:
-    """As simulações em si. Conta pura (sem API): testada em teste_monte_carlo.py."""
+    """As simulações em si. Conta pura (sem banco): testada em teste_monte_carlo.py."""
     gerador = np.random.default_rng(semente)
     p = {"cParaB": 0.0, "bParaA": 0.0, "pendentes": 0.0, "ativar": 0.0, "perda": 0.0, **premissas}
     media = base["media_nivel"]
@@ -136,11 +135,12 @@ def simular(base: dict, premissas: dict, meta: float | None = None,
     }
 
 
-def via_api(entrada: dict) -> dict:
-    """Busca a carteira na API e simula. entrada = o JSON que o backend mandou pelo stdin."""
-    import api  # aqui dentro: os testes usam preparar/simular sem precisar da API
+def via_banco(entrada: dict) -> dict:
+    """Lê a carteira no banco e simula. entrada = {"premissas": {...}, "segmento": "", "meta": None}."""
+    import fotografia  # aqui dentro: os testes usam preparar/simular sem precisar do banco
+    import main
 
     segmento = entrada.get("segmento") or ""
-    base = preparar(api.buscar_resumo_clientes(), api.buscar_contratos(), api.buscar_previsoes(),
-                    api.buscar_series(), segmento)
+    base = preparar(main.carregar_clientes(), main.carregar_contratos(), main.carregar_previsoes(),
+                    fotografia.series_mensais(), segmento)
     return simular(base, entrada.get("premissas") or {}, entrada.get("meta"))

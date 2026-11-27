@@ -1,44 +1,39 @@
-"""Configuração do pipeline: de onde vem a URL da API e como ele faz login.
+"""Configuração do serviço Python, lida das variáveis de ambiente (python-dotenv).
 
-Ordem de prioridade:
-  1. variável de ambiente API_URL (ex.: API_URL=http://... python main.py)
-  2. arquivo data-python/.env  (copie o .env.example)
-  3. padrão: http://localhost:8080/api
+Ordem de prioridade de cada variável:
+  1. variável de ambiente do sistema (é assim no servidor: Azure, AWS);
+  2. arquivo data-python/.env;
+  3. arquivo backend/.env (para não repetir o banco e a chave do serviço em dois lugares);
+  4. o padrão escrito aqui.
 """
 
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 PASTA = Path(__file__).parent
 
+# override=False: o que já está definido NÃO é sobrescrito. Por isso a ordem das chamadas é a prioridade.
+load_dotenv(PASTA / ".env", override=False)
+load_dotenv(PASTA.parent / "backend" / ".env", override=False)
 
-def _ler_env(caminho: Path) -> dict:
-    """Lê um arquivo .env simples (CHAVE=valor por linha) e devolve um dicionário.
+# Banco: as MESMAS variáveis do backend. DB_URL pode vir no formato do Java (jdbc:postgresql://...);
+# o banco.py converte para o formato do SQLAlchemy. O padrão é o PostgreSQL do compose.yaml.
+DB_URL = os.environ.get("DB_URL", "jdbc:postgresql://localhost:5432/kairos")
+DB_USER = os.environ.get("DB_USER", "kairos")
+DB_PASSWORD = os.environ.get("DB_PASSWORD", "kairos")
 
-    Linhas vazias e linhas começando com # são ignoradas.
-    Feito à mão para não precisar instalar a biblioteca python-dotenv.
-    """
-    valores = {}
-    if not caminho.exists():
-        return valores
-    for linha in caminho.read_text(encoding="utf-8").splitlines():
-        linha = linha.strip()
-        if not linha or linha.startswith("#") or "=" not in linha:
-            continue
-        chave, valor = linha.split("=", 1)  # 1 = divide só no primeiro "="
-        valores[chave.strip()] = valor.strip()
-    return valores
+# Chave que o backend manda no cabeçalho X-Chave-Servico. Sem ela, o serviço recusa tudo (menos /health e a
+# documentação): só o backend, que valida login e permissão, pode mandar o Python gravar.
+CHAVE_SERVICO = os.environ.get("KAIROS_PYTHON_CHAVE", "")
 
+# Popula clientes, contratos e histórico de demonstração quando o banco está vazio.
+DADOS_EXEMPLO = os.environ.get("KAIROS_DADOS_EXEMPLO", "true").lower() == "true"
 
-_env = _ler_env(PASTA / ".env")
+# Porta do serviço (python api.py). O backend chama http://localhost:8000 por padrão (KAIROS_PYTHON_URL).
+PORTA = int(os.environ.get("PORT", "8000"))
 
-# rstrip("/") tira a barra do final, para "…/api/" e "…/api" funcionarem igual.
-API_URL = os.environ.get("API_URL", _env.get("API_URL", "http://localhost:8080/api")).rstrip("/")
-
-# Login do pipeline. A API exige token desde que o JWT ficou pronto.
-#  - Pelo botão "Recalcular sinais": o backend já passa o token de quem clicou em KAIROS_TOKEN.
-#  - Rodando à mão (python main.py): faz login com API_EMAIL e API_SENHA do .env.
-# KAIROS_TOKEN só vem da variável de ambiente, nunca do .env: o token vence em 8 horas.
-TOKEN = os.environ.get("KAIROS_TOKEN")
-API_EMAIL = os.environ.get("API_EMAIL", _env.get("API_EMAIL", ""))
-API_SENHA = os.environ.get("API_SENHA", _env.get("API_SENHA", ""))
+# Endereço em que o serviço escuta. 127.0.0.1 = só a própria máquina (o backend roda ao lado).
+# Na nuvem, com backend e Python em servidores diferentes: HOST=0.0.0.0 (e a chave protege as rotas).
+HOST = os.environ.get("HOST", "127.0.0.1")

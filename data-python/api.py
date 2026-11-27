@@ -1,102 +1,351 @@
-"""Conversa com a API do backend (Spring Boot) usando só a biblioteca padrão do Python.
+"""Serviço de dados do Kairós (FastAPI). É a porta de entrada da camada Python.
 
-O pipeline NÃO acessa o banco direto: lê e grava pela API.
-Assim só o backend conhece o banco, e trocar H2 por PostgreSQL não muda nada aqui.
+Como rodar (com o banco ligado):
+    cd data-python
+    .venv/bin/python api.py           (Windows: .venv\\Scripts\\python api.py)
+ou, com recarga automática ao editar o código:
+    .venv/bin/uvicorn api:app --reload --port 8000
+
+Endereços:
+    GET  /health   o serviço e o banco estão de pé? (aberto, para o monitoramento da nuvem)
+    GET  /docs     documentação interativa (Swagger UI), gerada a partir das rotas e dos modelos Pydantic
+    GET  /redoc    a mesma documentação, em formato de leitura
+
+Quem chama: SÓ o backend (Java). O navegador nunca fala com o Python. Toda rota de dados exige o
+cabeçalho X-Chave-Servico com a chave KAIROS_PYTHON_CHAVE, que só o backend conhece. O backend
+confere login, perfil e formato antes de chamar; o Python confere de novo antes de gravar.
 """
 
-import json
-import urllib.error
-import urllib.request
+import logging
+import secrets
+import threading
+from contextlib import asynccontextmanager
+from datetime import date
 
+import uvicorn
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response, Security
+from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
+
+import analise
+import banco
+import carteira
 import config
-from config import API_URL
+import exemplos
+import fotografia
+import main
+import monte_carlo
+
+log = logging.getLogger("kairos")
 
 
-_token = config.TOKEN  # None até o primeiro login, se o backend não passou um
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI):
+    """Roda uma vez, quando o serviço sobe: cria as tabelas, os dados de exemplo e a fotografia do dia."""
+    if not config.CHAVE_SERVICO:
+        raise RuntimeError("Defina KAIROS_PYTHON_CHAVE (no data-python/.env ou no backend/.env): "
+                           "é a chave que o backend usa para chamar este serviço.")
+    banco.criar_tabelas()
+    exemplos.popular(config.DADOS_EXEMPLO)
+    fotografia.registrar_hoje()
+    with banco.sessao() as s:
+        sem_sinais = not s.scalar(select(func.count()).select_from(banco.Insight))
+    if sem_sinais:
+        # Primeira subida: calcula sinais e previsões em segundo plano (o serviço já atende enquanto isso).
+        threading.Thread(target=_recalcular_no_log, daemon=True).start()
+    yield
 
 
-def _token_de_acesso() -> str:
-    """Devolve o token JWT, fazendo login uma única vez se ainda não houver um."""
-    global _token  # global: altera a variável do módulo, não cria uma local
-    if _token is None:
-        if not (config.API_EMAIL and config.API_SENHA):
-            raise SystemExit("A API exige login: preencha API_EMAIL e API_SENHA no data-python/.env "
-                             "(ou rode pelo botão Recalcular sinais).")
-        resposta = _requisicao("POST", "/auth/login",
-                               {"email": config.API_EMAIL, "senha": config.API_SENHA}, autenticar=False)
-        _token = resposta["token"]
-    return _token
+app = FastAPI(
+    title="Kairós: serviço de dados",
+    description="Limpeza, gravação e análise da carteira. Chamado só pelo backend, com o cabeçalho X-Chave-Servico.",
+    version="1.0.0",
+    lifespan=ciclo_de_vida,
+)
+
+# auto_error=False: a falta da chave é tratada em verificar_chave, com mensagem em português.
+_cabecalho_chave = APIKeyHeader(name="X-Chave-Servico", auto_error=False)
 
 
-def _requisicao(metodo: str, caminho: str, corpo=None, autenticar: bool = True):
-    """Faz uma requisição HTTP e devolve o JSON da resposta já convertido para Python.
+def verificar_chave(chave: str | None = Security(_cabecalho_chave)):
+    # compare_digest compara em tempo constante: não deixa adivinhar a chave pelo tempo da resposta.
+    if not chave or not secrets.compare_digest(chave, config.CHAVE_SERVICO):
+        raise HTTPException(401, "Chave do serviço ausente ou errada.")
 
-    corpo: qualquer coisa que vire JSON (lista, dicionário). None = sem corpo.
-    autenticar: manda o token no cabeçalho Authorization. Só o próprio login vai sem.
-    """
-    dados = None if corpo is None else json.dumps(corpo).encode("utf-8")
-    cabecalhos = {"Content-Type": "application/json", "Accept": "application/json"}
-    if autenticar:
-        cabecalhos["Authorization"] = "Bearer " + _token_de_acesso()
-    requisicao = urllib.request.Request(
-        API_URL + caminho,
-        data=dados,
-        method=metodo,
-        headers=cabecalhos,
-    )
+
+protegido = [Depends(verificar_chave)]
+
+
+@app.exception_handler(carteira.Recusado)
+def recusado(request: Request, erro: carteira.Recusado):
+    return JSONResponse(status_code=erro.status, content={"detail": erro.mensagem})
+
+
+@app.exception_handler(IntegrityError)
+def conflito(request: Request, erro: IntegrityError):
+    # O banco recusou (chave única, chave estrangeira): conflito com outro registro, não erro do servidor.
+    return JSONResponse(status_code=409, content={"detail": "O banco recusou a gravação: conflito com outro registro."})
+
+
+def _recalcular_no_log():
     try:
-        # "with" fecha a conexão sozinho no final, mesmo se der erro.
-        with urllib.request.urlopen(requisicao, timeout=30) as resposta:
-            return json.loads(resposta.read().decode("utf-8"))
-    except urllib.error.HTTPError as erro:
-        # A API respondeu, mas com erro (400, 404, 500...). Mostra a mensagem que o backend mandou.
-        detalhe = erro.read().decode("utf-8", errors="replace")
-        raise SystemExit(f"A API respondeu {erro.code} em {metodo} {caminho}: {detalhe}")
-    except urllib.error.URLError as erro:
-        # Nem conseguiu conectar: o backend provavelmente não está rodando.
-        raise SystemExit(f"Não consegui conectar em {API_URL}. O backend está rodando? ({erro.reason})")
+        log.warning("Análise: %s", main.recalcular())
+    except Exception as erro:  # em segundo plano ninguém está esperando a resposta: só registra
+        log.warning("Análise em segundo plano falhou: %s", erro)
 
 
-def buscar_clientes() -> list:
-    return _requisicao("GET", "/clientes")
+# ---------------------------------------------------------------------------
+# Modelos (Pydantic): o formato do JSON que cada rota aceita. O FastAPI valida sozinho
+# (tipo errado ou campo faltando = 422) e usa estes modelos para montar o /docs.
+# ---------------------------------------------------------------------------
+
+class LinhaPlanilha(BaseModel):
+    codigo: str | None = None
+    consultor: str | None = None
+    segmento: str | None = None
+    nivel: str | None = None
+    faixaFaturamento: str | None = None
+    faturamento: float | None = None
+    servicos: list[str] | str | None = None
+    nome: str | None = None
+    email: str | None = None
+    telefone: str | None = None
+    valorMensal: float | str | None = None
 
 
-def buscar_contratos() -> list:
-    return _requisicao("GET", "/contratos")
+class Lote(BaseModel):
+    nomeArquivo: str | None = None
+    consultorId: int | None = Field(None, description="Consultor do usuário que enviou (o backend descobre pelo login).")
+    clientes: list[LinhaPlanilha] = Field(min_length=1, max_length=20000)
 
 
-def buscar_resumo_clientes() -> list:
-    """Resumo de cada cliente: segmento, nível e receita mensal (Monte Carlo dos cenários)."""
-    return _requisicao("GET", "/clientes/resumo")
+class ResultadoLote(BaseModel):
+    criados: int
+    atualizados: int
+    descartados: list[dict]
 
 
-def buscar_previsoes() -> list:
-    """As previsões do último recálculo (a base do Monte Carlo)."""
-    return _requisicao("GET", "/previsoes")
+class EdicaoCliente(BaseModel):
+    nome: str | None = None
+    email: str | None = None
+    telefone: str | None = None
+    segmento: str | None = None
+    nivel: str | None = None
+    faturamento: float | None = None
+    faixaFaturamento: str | None = None
 
 
-def buscar_servicos() -> list:
-    """[{clienteId, categoria, nome}]: os serviços de cada cliente (regra de venda cruzada)."""
-    return _requisicao("GET", "/servicos/por-cliente")
+class NovoContrato(BaseModel):
+    valor: float | None = None
+    dataInicio: date | str | None = None
+    status: int | None = None
 
 
-def buscar_consultores() -> list:
-    """Resumo de cada consultor: login e último envio de planilha (regra de carteira parada)."""
-    return _requisicao("GET", "/consultores/resumo")
+class Status(BaseModel):
+    status: int
 
 
-def buscar_series() -> list:
-    """Histórico mensal de todas as séries (fotografias da carteira)."""
-    return _requisicao("GET", "/fotografias/mensal")
+class NovoServico(BaseModel):
+    categoria: str | None = None
+    nome: str | None = None
+    descricao: str | None = None
 
 
-def gravar_previsoes(previsoes: list) -> int:
-    """Envia as previsões novas. O backend apaga as antigas e grava estas."""
-    resposta = _requisicao("POST", "/previsoes/lote", previsoes)
-    return resposta["gravadas"]
+class NovoAtendimento(BaseModel):
+    resumo: str | None = None
+    proximoPasso: str | None = None
+    retornoEm: date | str | None = None
+    autor: str | None = Field(None, description="Nome do consultor logado (o backend descobre pelo login).")
 
 
-def gravar_insights(insights: list) -> int:
-    """Envia a lista nova de insights. O backend apaga os antigos e grava estes."""
-    resposta = _requisicao("POST", "/insights/lote", insights)
-    return resposta["gravados"]
+class Retorno(BaseModel):
+    feito: bool
+
+
+class DadosNecessidade(BaseModel):
+    nome: str | None = None
+    segmento: str | None = None
+    porteMinimo: str | None = None
+    importancia: str | None = None
+    atendidaPor: str | None = None
+    motivo: str | None = None
+    pergunta: str | None = None
+
+
+class Preco(BaseModel):
+    nome: str | None = None
+    valorMensal: float | None = None
+
+
+class NovoConsultor(BaseModel):
+    nome: str | None = None
+
+
+class MonteCarlo(BaseModel):
+    premissas: dict[str, float] = {}
+    segmento: str | None = ""
+    meta: float | None = None
+
+
+class Criado(BaseModel):
+    id: int
+
+
+SEM_CONTEUDO = Response(status_code=204)
+
+
+# ---------------------------------------------------------------------------
+# Rotas
+# ---------------------------------------------------------------------------
+
+@app.get("/health", tags=["serviço"])
+def health():
+    """O serviço respondeu e o banco também. Aberto (sem chave): é o que a nuvem consulta para saber se está vivo."""
+    try:
+        with banco.engine.connect() as conexao:
+            conexao.execute(text("SELECT 1"))
+        return {"status": "ok", "banco": "ok"}
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "erro", "banco": "sem conexão"})
+
+
+@app.post("/clientes/lote", response_model=ResultadoLote, dependencies=protegido, tags=["planilha"])
+def lote(dados: Lote, segundo_plano: BackgroundTasks):
+    """Limpa as linhas, grava os clientes (upsert pelo código) e recalcula os sinais em segundo plano."""
+    resultado = main.processar_lote(dados.nomeArquivo, dados.consultorId,
+                                    [linha.model_dump() for linha in dados.clientes])
+    segundo_plano.add_task(_recalcular_no_log)  # roda depois que a resposta já foi enviada
+    return resultado
+
+
+@app.put("/clientes/{id}", status_code=204, dependencies=protegido, tags=["clientes"])
+def editar_cliente(id: int, dados: EdicaoCliente):
+    with banco.sessao() as s:
+        carteira.editar_cliente(s, id, dados.model_dump())
+    fotografia.registrar_hoje()
+    return SEM_CONTEUDO
+
+
+@app.delete("/clientes/{id}", status_code=204, dependencies=protegido, tags=["clientes"])
+def excluir_cliente(id: int):
+    with banco.sessao() as s:
+        carteira.excluir_cliente(s, id)
+    fotografia.registrar_hoje()
+    return SEM_CONTEUDO
+
+
+@app.post("/clientes/{id}/contratos", status_code=201, response_model=Criado, dependencies=protegido, tags=["contratos"])
+def criar_contrato(id: int, dados: NovoContrato):
+    with banco.sessao() as s:
+        novo = carteira.criar_contrato(s, id, dados.model_dump())
+    fotografia.registrar_hoje()
+    return {"id": novo}
+
+
+@app.patch("/contratos/{id}/status", status_code=204, dependencies=protegido, tags=["contratos"])
+def mudar_status(id: int, dados: Status):
+    with banco.sessao() as s:
+        carteira.mudar_status(s, id, dados.status)
+    fotografia.registrar_hoje()
+    return SEM_CONTEUDO
+
+
+@app.delete("/contratos/{id}", status_code=204, dependencies=protegido, tags=["contratos"])
+def excluir_contrato(id: int):
+    with banco.sessao() as s:
+        carteira.excluir_contrato(s, id)
+    fotografia.registrar_hoje()
+    return SEM_CONTEUDO
+
+
+@app.post("/contratos/{id}/servicos", status_code=201, response_model=Criado, dependencies=protegido, tags=["contratos"])
+def adicionar_servico(id: int, dados: NovoServico):
+    with banco.sessao() as s:
+        return {"id": carteira.adicionar_servico(s, id, dados.model_dump())}
+
+
+@app.delete("/servicos/{id}", status_code=204, dependencies=protegido, tags=["contratos"])
+def excluir_servico(id: int):
+    with banco.sessao() as s:
+        carteira.excluir_servico(s, id)
+    return SEM_CONTEUDO
+
+
+@app.post("/clientes/{id}/atendimentos", status_code=201, response_model=Criado, dependencies=protegido, tags=["atendimentos"])
+def registrar_atendimento(id: int, dados: NovoAtendimento):
+    with banco.sessao() as s:
+        return {"id": carteira.registrar_atendimento(s, id, dados.model_dump())}
+
+
+@app.patch("/atendimentos/{id}/retorno", status_code=204, dependencies=protegido, tags=["atendimentos"])
+def marcar_retorno(id: int, dados: Retorno):
+    with banco.sessao() as s:
+        carteira.marcar_retorno(s, id, dados.feito)
+    return SEM_CONTEUDO
+
+
+@app.delete("/atendimentos/{id}", status_code=204, dependencies=protegido, tags=["atendimentos"])
+def excluir_atendimento(id: int):
+    with banco.sessao() as s:
+        carteira.excluir_atendimento(s, id)
+    return SEM_CONTEUDO
+
+
+@app.post("/necessidades", status_code=201, response_model=Criado, dependencies=protegido, tags=["referência"])
+def criar_necessidade(dados: DadosNecessidade):
+    with banco.sessao() as s:
+        return {"id": carteira.criar_necessidade(s, dados.model_dump())}
+
+
+@app.put("/necessidades/{id}", status_code=204, dependencies=protegido, tags=["referência"])
+def atualizar_necessidade(id: int, dados: DadosNecessidade):
+    with banco.sessao() as s:
+        carteira.atualizar_necessidade(s, id, dados.model_dump())
+    return SEM_CONTEUDO
+
+
+@app.delete("/necessidades/{id}", status_code=204, dependencies=protegido, tags=["referência"])
+def excluir_necessidade(id: int):
+    with banco.sessao() as s:
+        carteira.excluir_necessidade(s, id)
+    return SEM_CONTEUDO
+
+
+@app.put("/precos", status_code=204, dependencies=protegido, tags=["referência"])
+def salvar_precos(precos: list[Preco]):
+    """Grava os preços e recalcula a receita estimada de toda a carteira."""
+    with banco.sessao() as s:
+        carteira.salvar_precos(s, [p.model_dump() for p in precos])
+    fotografia.registrar_hoje()
+    return SEM_CONTEUDO
+
+
+@app.post("/consultores", status_code=201, response_model=Criado, dependencies=protegido, tags=["referência"])
+def criar_consultor(dados: NovoConsultor):
+    with banco.sessao() as s:
+        return {"id": carteira.criar_consultor(s, dados.nome)}
+
+
+@app.post("/analise/recalcular", dependencies=protegido, tags=["análise"])
+def recalcular():
+    """Fotografia do dia, previsões de 6 meses e as 11 regras de sinais. Espera terminar."""
+    return main.recalcular()
+
+
+@app.get("/analise/estatisticas", dependencies=protegido, tags=["análise"])
+def estatisticas():
+    """Média, mediana, desvio padrão, amplitude, coeficiente de variação e quartis da carteira e de cada segmento."""
+    return analise.estatisticas()
+
+
+@app.post("/cenarios/monte-carlo", dependencies=protegido, tags=["análise"])
+def simular(dados: MonteCarlo):
+    """2.000 simulações dos próximos 6 meses com as premissas da tela de Cenários. Não grava nada."""
+    return monte_carlo.via_banco(dados.model_dump())
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host=config.HOST, port=config.PORTA)

@@ -1,57 +1,136 @@
-"""Pipeline de análise do Kairós: sinais (insights) e previsões.
+"""Pipeline do Kairós: o que acontece com um lote de planilha e como os sinais são recalculados.
 
-Como rodar (com o backend ligado):
+    processar_lote(...)   limpeza.py -> carteira.py (grava no banco) -> fotografia do dia
+    recalcular()          fotografia do dia -> previsao.py (6 meses) -> insights.py (11 regras) -> grava
+
+O api.py chama as duas funções (o recálculo roda em segundo plano depois de cada lote).
+Também dá para recalcular à mão, com o banco ligado:
     cd data-python
     .venv/bin/python main.py          (Windows: .venv\\Scripts\\python main.py)
-O backend também roda este arquivo sozinho: no botão "Recalcular sinais" e depois de cada envio de planilha.
-
-Subcomando monte-carlo (tela de Cenários, botão "Simular incerteza"):
-    .venv/bin/python main.py monte-carlo  < premissas.json
-lê as premissas em JSON do stdin e escreve o resultado em JSON numa linha só (ver monte_carlo.py).
-
-O que faz:
-    1. busca na API os clientes, contratos, serviços, consultores e o histórico mensal da carteira;
-    2. calcula as previsões de 6 meses (previsao.py) e grava;
-    3. roda as regras de insights.py (inclusive os sinais que nascem das previsões) e grava.
-As previsões vêm antes porque alguns sinais dependem delas ("Previsão: receita sobe 12%...").
 """
 
-import json
-import sys
+import threading
 from collections import Counter
+from datetime import date
 
-import api
+import pandas as pd
+from sqlalchemy import delete
+
+import banco
+import carteira
+import fotografia
 import insights
-import monte_carlo
 import previsao
+from banco import Insight, Previsao
+
+# Um recálculo de cada vez: dois envios seguidos não rodam duas análises ao mesmo tempo.
+_trava = threading.Lock()
 
 
-def main():
-    print("Buscando dados na API...")
-    clientes = api.buscar_clientes()
-    contratos = api.buscar_contratos()
-    servicos = api.buscar_servicos()
-    consultores = api.buscar_consultores()
-    series = api.buscar_series()
-    print(f"  {len(clientes)} clientes, {len(contratos)} contratos, {len(servicos)} serviços, {len(series)} séries")
-
-    previsoes = previsao.gerar(series)
-    principais = {(p["recorte"], p["chave"], p["metrica"]): p["metodo"] for p in previsoes if p["principal"]}
-    print(f"Previsões: {len(principais)} séries, métodos escolhidos {dict(Counter(principais.values()))}")
-    print(f"Gravadas na API: {api.gravar_previsoes(previsoes)}")
-
-    novos = insights.gerar(clientes, contratos, servicos=servicos, series=series,
-                           consultores=consultores, previsoes=previsoes)
-    # Counter conta quantas vezes cada tipo aparece: {"risco": 2, "anomalia": 1}
-    print(f"Insights gerados: {len(novos)} {dict(Counter(i['tipo'] for i in novos))}")
-    print(f"Gravados na API: {api.gravar_insights(novos)}")
+def processar_lote(nome_arquivo: str | None, consultor_id: int | None, linhas: list[dict]) -> dict:
+    """Limpa e grava a planilha numa transação só. Devolve {criados, atualizados, descartados}."""
+    with banco.sessao() as s:
+        resultado = carteira.salvar_lote(s, nome_arquivo, consultor_id, linhas)
+    fotografia.registrar_hoje()  # depois do commit: a fotografia já vê a carteira nova
+    return resultado
 
 
-# Só roda main() quando o arquivo é executado direto (python main.py),
-# não quando outro arquivo faz "import main".
+# ---------------------------------------------------------------------------
+# Leitura da carteira no formato que insights.py e previsao.py esperam (listas de dicionários).
+# ---------------------------------------------------------------------------
+
+def _registros(tabela: pd.DataFrame) -> list[dict]:
+    # astype(object) + where: troca NaN por None, que é o "vazio" do Python.
+    return tabela.astype(object).where(tabela.notna(), None).to_dict("records")
+
+
+def carregar_clientes() -> list[dict]:
+    tabela = banco.ler("""
+        SELECT c.id, c.nome, c.segmento, c.nivel, c.faturamento, c.faixa_faturamento AS "faixaFaturamento",
+               c.faixa_ordem AS "faixaOrdem", co.nome AS consultor
+        FROM clientes c LEFT JOIN consultor co ON co.id = c.consultor_id""")
+    tabela["faturamento"] = pd.to_numeric(tabela["faturamento"], errors="coerce")  # Decimal do banco -> float
+    return _registros(tabela)
+
+
+def carregar_contratos() -> list[dict]:
+    tabela = banco.ler("""SELECT id, cliente_id AS "clienteId", data_inicio AS "dataInicio", valor, status
+                          FROM contrato""")
+    return _registros(tabela)
+
+
+def carregar_servicos() -> list[dict]:
+    tabela = banco.ler("""SELECT cliente_id AS "clienteId", categoria, nome FROM servico
+                          WHERE cliente_id IS NOT NULL""")
+    return _registros(tabela)
+
+
+def carregar_consultores() -> list[dict]:
+    """Nome, e-mail de login (se tiver) e data do último envio de planilha de cada consultor.
+
+    O login vem da tabela de usuários, que é do backend: aqui ela só é LIDA, nunca gravada.
+    """
+    consultores = banco.ler("SELECT id, nome FROM consultor")
+    envios = banco.ler("""SELECT consultor_id, MAX(data_upload) AS ultimo FROM telemetria
+                          GROUP BY consultor_id""")
+    logins = (banco.ler("SELECT consultor_id, MIN(email) AS login FROM usuarios GROUP BY consultor_id")
+              if banco.tem_tabela("usuarios") else pd.DataFrame(columns=["consultor_id", "login"]))
+    ultimo = dict(zip(envios["consultor_id"], envios["ultimo"]))
+    login = dict(zip(logins["consultor_id"], logins["login"]))
+    return [{"nome": c.nome, "login": login.get(c.id),
+             "ultimoEnvio": None if pd.isna(ultimo.get(c.id)) else str(ultimo.get(c.id))}
+            for c in consultores.itertuples()]
+
+
+def carregar_previsoes() -> list[dict]:
+    tabela = banco.ler("""SELECT recorte, chave, metrica, metodo, principal, erro, mes, valor, inferior, superior
+                          FROM previsoes ORDER BY recorte, chave, metrica, metodo, mes""")
+    tabela["mes"] = pd.to_datetime(tabela["mes"]).dt.strftime("%Y-%m")
+    tabela["principal"] = tabela["principal"].astype(bool)
+    return _registros(tabela)
+
+
+# ---------------------------------------------------------------------------
+# Gravação dos resultados: cada recálculo SUBSTITUI os anteriores (são a foto mais nova, não um acréscimo).
+# ---------------------------------------------------------------------------
+
+def gravar_previsoes(previsoes: list[dict]) -> int:
+    with banco.sessao() as s:
+        s.execute(delete(Previsao))
+        s.add_all(Previsao(recorte=p["recorte"], chave=p["chave"] or "", metrica=p["metrica"], metodo=p["metodo"],
+                           principal=p["principal"], erro=p["erro"], mes=pd.Period(p["mes"], freq="M").start_time.date(),
+                           valor=p["valor"], inferior=p["inferior"], superior=p["superior"], gerada_em=date.today())
+                  for p in previsoes)
+    return len(previsoes)
+
+
+def gravar_insights(novos: list[dict]) -> int:
+    with banco.sessao() as s:
+        s.execute(delete(Insight))
+        s.add_all(Insight(tipo=i["tipo"], descricao=i["descricao"][:255], cliente_id=i["clienteId"],
+                          contrato_id=i["contratoId"], data_geracao=date.today()) for i in novos)
+    return len(novos)
+
+
+def recalcular() -> dict:
+    """Fotografia, previsões e sinais. As previsões vêm antes: alguns sinais dependem delas."""
+    with _trava:
+        fotografia.registrar_hoje()
+        clientes, contratos = carregar_clientes(), carregar_contratos()
+        series = fotografia.series_mensais()
+        previsoes = previsao.gerar(series)
+        gravar_previsoes(previsoes)
+        novos = insights.gerar(clientes, contratos, servicos=carregar_servicos(), series=series,
+                               consultores=carregar_consultores(), previsoes=previsoes)
+        gravados = gravar_insights(novos)
+        principais = Counter(p["metodo"] for p in previsoes if p["principal"])
+        return {"gravados": gravados, "previsoes": len(previsoes),
+                "tipos": dict(Counter(i["tipo"] for i in novos)), "metodos": dict(principais)}
+
+
+# Só roda quando o arquivo é executado direto (python main.py), não quando outro arquivo faz "import main".
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "monte-carlo":
-        # json.load(sys.stdin): lê o JSON que o backend escreveu na entrada do processo.
-        print(json.dumps(monte_carlo.via_api(json.load(sys.stdin))))
-    else:
-        main()
+    banco.criar_tabelas()
+    resultado = recalcular()
+    print(f"Sinais gravados: {resultado['gravados']} {resultado['tipos']}")
+    print(f"Previsões gravadas: {resultado['previsoes']} (métodos escolhidos: {resultado['metodos']})")

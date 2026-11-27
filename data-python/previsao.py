@@ -1,7 +1,7 @@
 """Previsões de 6 meses para as séries da carteira.
 
-De onde vêm os dados: GET /api/fotografias/mensal (um ponto por mês por série).
-Para onde vão: POST /api/previsoes/lote (o backend guarda e os gráficos mostram).
+De onde vêm os dados: as séries mensais das fotografias (fotografia.series_mensais).
+Para onde vão: a tabela previsoes (main.gravar_previsoes); o backend lê e os gráficos mostram.
 
 Três métodos, e o sistema escolhe o melhor com evidência:
   linear        regressão linear (mínimos quadrados): a reta que passa mais perto dos pontos.
@@ -55,7 +55,7 @@ def series_previstas(series: list) -> list:
 
 
 def serie_mensal(serie: dict, mes_atual: pd.Period) -> pd.Series:
-    """Pontos da API -> pandas Series com um valor por mês, sem buracos.
+    """Pontos da série -> pandas Series com um valor por mês, sem buracos.
 
     Mês sem fotografia (o sistema ficou desligado) repete o mês anterior (ffill = forward fill).
     """
@@ -143,7 +143,7 @@ def erro_no_teste(metodo: str, y: np.ndarray):
 
 
 def prever_serie(serie: dict, mes_atual: pd.Period) -> list:
-    """Todas as previsões de uma série (um registro por método e mês), prontas para a API."""
+    """Todas as previsões de uma série (um registro por método e mês), prontas para gravar."""
     historico = serie_mensal(serie, mes_atual)
     # Histórico curto demais, ou série sem nenhum valor (ex.: segmento sem receita): nada a prever.
     if len(historico) < MINIMO_MESES or not historico.any():

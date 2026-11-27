@@ -1,7 +1,7 @@
 """Regras que transformam clientes e contratos em insights.
 
 Cada regra é uma função que recebe tabelas do pandas (DataFrame) e devolve uma lista de
-insights no formato que a API espera:
+insights no formato que main.gravar_insights grava:
 
     {"tipo": "anomalia" | "risco" | "oportunidade",
      "descricao": "texto que o consultor lê no painel",
@@ -95,7 +95,7 @@ def faturamento_fora_do_padrao(clientes: pd.DataFrame) -> list:
     Usamos IQR e não média porque a média é puxada pelo próprio valor estranho que queremos achar.
 
     A coluna "valor" é o faturamento exato ou, quando a planilha só traz a faixa, a referência da faixa
-    calculada pelo backend (faixaOrdem). Com faixas, a regra acha clientes numa faixa muito acima dos vizinhos.
+    calculada na limpeza (limpeza.faixa_referencia, coluna faixa_ordem). Com faixas, a regra acha clientes numa faixa muito acima dos vizinhos.
     """
     resultado = []
     com_faturamento = clientes.dropna(subset=["valor"])
@@ -397,7 +397,7 @@ def gerar(clientes: list, contratos: list, hoje: date | None = None, servicos: l
           series: list | None = None, consultores: list | None = None, previsoes: list | None = None) -> list:
     """Roda todas as regras e devolve a lista completa de insights.
 
-    clientes, contratos etc. chegam como listas de dicionários (o JSON da API).
+    clientes, contratos etc. chegam como listas de dicionários (main.carregar_clientes etc.).
     servicos, series, consultores e previsoes são opcionais: sem eles, as regras que dependem
     deles não rodam (os testes antigos chamam só com clientes e contratos).
     """
@@ -408,13 +408,13 @@ def gerar(clientes: list, contratos: list, hoje: date | None = None, servicos: l
     tabela_clientes = pd.DataFrame(
         clientes, columns=["id", "nome", "segmento", "nivel", "faturamento", "faixaFaturamento", "faixaOrdem", "consultor"]
     )
-    # O JSON do cliente traz o consultor como objeto {"id", "nome", "area"}; aqui só o nome interessa.
+    # O consultor pode vir como texto (o nome) ou como objeto {"id", "nome"}; aqui só o nome interessa.
     tabela_clientes["consultor"] = tabela_clientes["consultor"].map(
         lambda c: c.get("nome") if isinstance(c, dict) else c)
     tabela_contratos = pd.DataFrame(contratos, columns=["id", "clienteId", "dataInicio", "valor", "status"])
     tabela_servicos = pd.DataFrame(servicos or [], columns=["clienteId", "categoria", "nome"])
 
-    # A API manda datas como texto ("2026-05-20"); convertemos para date para poder subtrair.
+    # Datas podem vir como texto ("2026-05-20") ou date; convertemos para date para poder subtrair.
     tabela_contratos["dataInicio"] = pd.to_datetime(tabela_contratos["dataInicio"]).dt.date
     # Faturamento pode vir vazio (None); to_numeric transforma em número e vazio em NaN.
     # "valor" = faturamento exato; onde ele falta, a referência da faixa (fillna preenche os NaN).

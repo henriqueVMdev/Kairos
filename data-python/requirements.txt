@@ -1,6 +1,13 @@
-# Dependências do pipeline de análise (sinais e previsões).
+# Dependências do serviço de dados (camada Python).
 # Instalar: python -m venv .venv && .venv/bin/pip install -r requirements.txt
-# (pandas já traz o numpy junto.)
-pandas
-# Suavização exponencial (Holt e Holt-Winters) das previsões.
-statsmodels
+fastapi            # rotas HTTP, validação com Pydantic e documentação em /docs e /redoc
+uvicorn[standard]  # servidor que roda o FastAPI
+pydantic           # modelos do JSON de entrada e saída (já vem com o FastAPI; listado por clareza)
+sqlalchemy         # acesso ao banco: tabelas, transações e consultas
+psycopg[binary]    # driver do PostgreSQL usado pelo SQLAlchemy
+python-dotenv      # lê o arquivo .env
+pandas             # tabelas para a análise (traz o NumPy junto)
+numpy              # contas vetorizadas do Monte Carlo e das previsões
+scipy              # base estatística usada pelo statsmodels
+statsmodels        # Holt e Holt-Winters das previsões
+httpx              # usado pelo TestClient nos testes do serviço
