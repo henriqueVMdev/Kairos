@@ -59,9 +59,9 @@ services:
         fromService: { type: web, name: kairos-python, envVarKey: KAIROS_PYTHON_CHAVE }
       # Plano gratuito não recebe rede privada: o backend chama o Python pelo endereço público (a chave protege).
       - key: KAIROS_PYTHON_URL
-        value: https://kairos-python.onrender.com
+        value: https://kairos-python-kv2w.onrender.com
       - key: KAIROS_CORS_ORIGENS
-        value: https://kairos-frontend.onrender.com
+        value: https://kairos-frontend-kv2w.onrender.com
       - key: KAIROS_USUARIO_EMAIL
         value: consultor@kairos.local
       - key: KAIROS_USUARIO_SENHA
@@ -77,7 +77,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        value: https://kairos-backend.onrender.com/api
+        value: https://kairos-backend-kv2w.onrender.com/api
     routes:
       # Vue Router em modo history: toda rota cai no index.html.
       - type: rewrite
