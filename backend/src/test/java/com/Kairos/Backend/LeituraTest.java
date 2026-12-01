@@ -158,8 +158,10 @@ class LeituraTest {
         LocalDate hoje = LocalDate.now();
         YearMonth atual = YearMonth.from(hoje);
         dados.fotografia(atual.minusMonths(2).atEndOfMonth(), "carteira", "", "receita_ativa", 800, true);
-        dados.fotografia(atual.atDay(1), "carteira", "", "receita_ativa", 900, true);   // exemplo no mês atual...
-        dados.fotografia(hoje, "carteira", "", "receita_ativa", 1000, false);           // ...perde para a real
+        // Real no dia 1º e exemplo no último dia: a real vence mesmo com data menor. Antes a real era "hoje" e o
+        // exemplo o dia 1º, e o teste quebrava todo dia 1º (as duas na mesma data violam a chave única).
+        dados.fotografia(atual.atDay(1), "carteira", "", "receita_ativa", 1000, false);
+        dados.fotografia(atual.atEndOfMonth(), "carteira", "", "receita_ativa", 900, true);
         dados.fotografia(hoje, "cliente", "1", "receita_ativa", 50, false);            // por cliente fica de fora
 
         String json = mvc.perform(get("/api/fotografias/mensal").header("Authorization", auth))
