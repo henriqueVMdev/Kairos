@@ -15,7 +15,8 @@ spring:
   # Produção: DB_URL=jdbc:postgresql://SERVIDOR:5432/kairos?sslmode=require (Azure ou AWS), DB_USER, DB_PASSWORD.
   # O Python lê as MESMAS variáveis: os dois apontam para o mesmo banco.
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/kairos}
+    # No Render (render.yaml) o banco chega em partes (DB_HOST, DB_PORT, DB_NAME): sem DB_URL, a URL é montada com elas.
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:kairos}}
     username: ${DB_USER:kairos}
     password: ${DB_PASSWORD:kairos}
 

@@ -1,0 +1,85 @@
+# Deploy no Render (Blueprint): banco, serviço Python, backend e front, todos no plano gratuito.
+# Os segredos (JWT_SECRET, KAIROS_PYTHON_CHAVE, KAIROS_USUARIO_SENHA) são gerados pelo Render e ficam na aba
+# Environment de cada serviço. Os endereços .onrender.com abaixo precisam bater com os que o Render der.
+databases:
+  - name: kairos-db
+    plan: free
+    region: virginia
+    databaseName: kairos
+    user: kairos
+
+services:
+  # Python cria as tabelas: sobe antes do backend (que só confere, ddl-auto: validate).
+  - type: web
+    name: kairos-python
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerContext: ./data-python
+    dockerfilePath: ./data-python/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DB_URL
+        fromDatabase: { name: kairos-db, property: connectionString }
+      - key: DB_USER
+        fromDatabase: { name: kairos-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: kairos-db, property: password }
+      - key: KAIROS_PYTHON_CHAVE
+        generateValue: true
+
+  - type: web
+    name: kairos-backend
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8080"
+      # Plano gratuito tem 512 MB: deixa a JVM usar a maior parte para o heap.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=75
+      - key: DB_HOST
+        fromDatabase: { name: kairos-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: kairos-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: kairos-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: kairos-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: kairos-db, property: password }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: KAIROS_PYTHON_CHAVE
+        fromService: { type: web, name: kairos-python, envVarKey: KAIROS_PYTHON_CHAVE }
+      # Plano gratuito não recebe rede privada: o backend chama o Python pelo endereço público (a chave protege).
+      - key: KAIROS_PYTHON_URL
+        value: https://kairos-python.onrender.com
+      - key: KAIROS_CORS_ORIGENS
+        value: https://kairos-frontend.onrender.com
+      - key: KAIROS_USUARIO_EMAIL
+        value: consultor@kairos.local
+      - key: KAIROS_USUARIO_SENHA
+        generateValue: true
+      - key: KAIROS_USUARIO_NOME
+        value: Ana Ribeiro
+
+  - type: web
+    name: kairos-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://kairos-backend.onrender.com/api
+    routes:
+      # Vue Router em modo history: toda rota cai no index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
