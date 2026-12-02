@@ -121,6 +121,16 @@ async function usarExemplo() {
   store.lerArquivo(new File([texto], 'exemplo-carteira.csv', { type: 'text/csv' }))
 }
 
+// Planilha de exemplo completa, sem erros: 16 clientes com nome, contato e valor mensal, que geram sinais no painel.
+// É um .xlsx (binário), então vem como Blob e não como texto.
+async function usarExemploCompleto() {
+  const resposta = await fetch('/exemplo-carteira-completa.xlsx')
+  const arquivo = await resposta.blob()
+  store.lerArquivo(new File([arquivo], 'exemplo-carteira-completa.xlsx', {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  }))
+}
+
 function focarCelula(indice, campo) {
   nextTick(() => document.querySelector(`[data-celula="${indice}:${campo}"]`)?.focus())
 }
@@ -246,7 +256,10 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
               <Download class="size-4" aria-hidden="true" /> Baixar modelo em branco
             </button>
             <button type="button" class="link-acao" @click="usarExemplo">
-              <FileSpreadsheet class="size-4" aria-hidden="true" /> Testar com a planilha de exemplo
+              <FileSpreadsheet class="size-4" aria-hidden="true" /> Testar com a planilha de exemplo (com erros)
+            </button>
+            <button type="button" class="link-acao" @click="usarExemploCompleto">
+              <FileSpreadsheet class="size-4" aria-hidden="true" /> Testar com a planilha completa (sem erros)
             </button>
           </div>
         </aside>

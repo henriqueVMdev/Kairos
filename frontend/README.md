@@ -59,7 +59,7 @@ frontend/
 ├── vite.config.js            # plugins (Vue, Tailwind), alias @ e proxy /api -> localhost:8080
 ├── package.json
 ├── Dockerfile, nginx.conf    # build e servidor do dist/ no compose (nginx repassa /api ao backend)
-├── public/                   # planilhas de exemplo baixáveis pela tela de envio
+├── public/                   # planilhas de exemplo da tela de envio: exemplo-carteira.csv (com erros, para ver a validação) e exemplo-carteira-completa.xlsx (limpa, gera sinais)
 ├── scripts/                  # testes sem framework, rodados com node
 │   ├── check-validacao.mjs   # validação e agrupamento da planilha
 │   ├── check-cenarios.mjs    # contas da simulação de cenários

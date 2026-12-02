@@ -11,7 +11,7 @@ A empresa mantém a carteira comercial em planilhas Excel preenchidas à mão po
 | [`frontend/`](frontend/) | Interface: Vue 3 | Telas, leitura e validação da planilha no navegador, envio das linhas válidas, painéis e gestão de contas. Fala só com o backend. | [frontend/README.md](frontend/README.md) |
 | [`backend/`](backend/) | API: Java 21 e Spring Boot 3.5 | Login com JWT, permissões, validação no servidor e repasse ao Python. Lê todas as tabelas, mas só grava a de usuários. | [backend/README.md](backend/README.md) |
 | [`data-python/`](data-python/) | Ciência de dados: Python e FastAPI | Limpa e grava a carteira, calcula estatísticas, previsões, os 11 sinais e o Monte Carlo. É a pasta que o enunciado chama de `analytics-python/`. | [data-python/README.md](data-python/README.md) |
-| `data-python/amostras/` | Dados de exemplo | Planilhas no formato da carteira (uma limpa, uma com erros) para testar o envio. | |
+| `data-python/amostras/` | Dados de exemplo | Planilhas no formato da carteira para testar o envio: uma limpa, uma com erros e três para gerar sinais e encher o painel (`carteira-industria-comercio`, `carteira-servicos-tecnologia` e `atualizacao-clientes`, para enviar nessa ordem). | [data-python/amostras/README.md](data-python/amostras/README.md) |
 | `compose.yaml` | Infraestrutura | Sobe o PostgreSQL em desenvolvimento, ou a aplicação inteira no servidor. | |
 | `render.yaml` | Infraestrutura | Blueprint do Render: banco, Python, backend e frontend em produção. | [Publicação no Render](#publicação-no-render) |
 | `.github/workflows/` | Infraestrutura | `manter-acordado.yml`: acessa o Python e o backend a cada 14 minutos para o plano gratuito não dormir. | |
