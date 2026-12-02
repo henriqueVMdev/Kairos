@@ -8,6 +8,7 @@ const Upload = () => import('../Views/Upload.vue')
 const Painel = () => import('../Views/Painel.vue')
 const Clientes = () => import('../Views/Clientes.vue')
 const ClienteDetalhe = () => import('../Views/ClienteDetalhe.vue')
+const ClienteNovo = () => import('../Views/ClienteNovo.vue')
 const Inteligencia = () => import('../Views/Inteligencia.vue')
 const Consultores = () => import('../Views/Consultores.vue')
 const Cenarios = () => import('../Views/Cenarios.vue')
@@ -22,6 +23,9 @@ const routes = [
     {path: '/upload', name: 'upload', component: Upload, meta: {titulo: 'Enviar planilha', requerLogin: true}},
     {path: '/painel', name: 'painel', component: Painel, meta: {titulo: 'Painel', requerLogin: true}},
     {path: '/clientes', name: 'clientes', component: Clientes, meta: {titulo: 'Clientes', requerLogin: true}},
+    // /clientes/novo é um caminho fixo: o vue-router prefere ele a /clientes/:id, então "novo" não vira um id.
+    // Só CONSULTOR cadastra: o guard abaixo esconde a tela de quem só consulta (o backend recusa com 403 de qualquer jeito).
+    {path: '/clientes/novo', name: 'cliente-novo', component: ClienteNovo, meta: {titulo: 'Novo cliente', requerLogin: true, requerEdicao: true}},
     // :id é um parâmetro: /clientes/7 abre o cliente 7 (lido com useRoute().params.id)
     {path: '/clientes/:id', name: 'cliente', component: ClienteDetalhe, props: true, meta: {titulo: 'Cliente', requerLogin: true}},
     {path: '/inteligencia', name: 'inteligencia', component: Inteligencia, meta: {titulo: 'Inteligência', requerLogin: true}},
@@ -43,6 +47,9 @@ router.beforeEach((to) => {
     if (to.meta.requerLogin && !auth.logado){
         // "volta" lembra a tela pedida, para o login levar de volta para ela.
         return {path: '/login', query: {volta: to.fullPath}}
+    }
+    if (to.meta.requerEdicao && !auth.podeEditar){
+        return '/clientes'
     }
     // Já logado não precisa ver o login de novo.
     if (to.name === 'login' && auth.logado){

@@ -62,6 +62,27 @@ with TestClient(api.app) as cliente:  # "with" roda a subida do serviço: tabela
          "email": "metalurgica.souza@exemplo.kairos"}]})
     assert r.status_code == 409 and "metalurgica.souza@exemplo.kairos" in r.json()["detail"], r.text
 
+    # Cadastro à mão: um cliente por vez. Sem código, o serviço gera CAD-xxxx; com código repetido, 409.
+    diego = int(banco.ler("SELECT id FROM consultor WHERE nome = 'Diego Alves'")["id"][0])
+    r = cliente.post("/clientes", headers=CHAVE, json={
+        "nome": "  Padaria   do Zé ", "segmento": "com.", "nivel": "b", "email": "Ze@Padaria.com",
+        "faixaFaturamento": "Até 360 mil", "consultorId": diego})
+    assert r.status_code == 201, r.text
+    cadastrado = banco.ler(f"SELECT * FROM clientes WHERE id = {r.json()['id']}").iloc[0]
+    assert (cadastrado["nome"], cadastrado["segmento"], cadastrado["nivel"], cadastrado["email"]) == \
+        ("Padaria do Zé", "Comércio", "B", "ze@padaria.com"), cadastrado
+    assert cadastrado["codigo"].startswith("CAD-") and cadastrado["faixa_ordem"] == 180_000 and cadastrado["consultor_id"] == diego
+    com_codigo = {"nome": "Outro", "segmento": "Serviços", "codigo": "9001"}
+    assert cliente.post("/clientes", headers=CHAVE, json=com_codigo).status_code == 201
+    assert cliente.post("/clientes", headers=CHAVE, json=com_codigo).status_code == 409        # código repetido
+    assert cliente.post("/clientes", headers=CHAVE, json={"nome": "Sem e-mail livre", "segmento": "Serviços",
+                                                          "email": "ze@padaria.com"}).status_code == 409
+    assert cliente.post("/clientes", headers=CHAVE, json={"nome": "X", "segmento": "Serviços", "nivel": "Z"}).status_code == 400
+    assert cliente.post("/clientes", headers=CHAVE, json={"nome": " ", "segmento": "Serviços"}).status_code == 400
+    assert cliente.post("/clientes", headers=CHAVE, json={"nome": "X", "segmento": "Serviços", "consultorId": 99999}).status_code == 404
+    assert cliente.post("/clientes", json={"nome": "X", "segmento": "Serviços"}).status_code == 401
+    assert cliente.delete(f"/clientes/{cadastrado['id']}", headers=CHAVE).status_code == 204
+
     # Contrato à mão substitui a estimativa; contrato automático não pode ser mexido pela tela.
     id_cliente = int(novo["id"])
     r = cliente.post(f"/clientes/{id_cliente}/contratos", headers=CHAVE,

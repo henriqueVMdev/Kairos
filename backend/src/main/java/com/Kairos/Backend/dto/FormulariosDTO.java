@@ -19,6 +19,25 @@ public final class FormulariosDTO {
 
     private FormulariosDTO() {} // ninguém cria objetos desta classe; ela só agrupa os records
 
+    // POST /api/clientes  (cadastro de um cliente pela tela)
+    // codigo é opcional: vazio, o Python gera um (CAD-0001...). consultorId é opcional: vazio, vale o consultor de quem está logado.
+    public record NovoCliente(
+        @Size(max = 255) String codigo,
+        @NotBlank(message = "informe o nome") @Size(max = 255) String nome,
+        @NotBlank(message = "informe o segmento") @Size(max = 255) String segmento,
+        @Pattern(regexp = "\\s*([ABCabc])?\\s*", message = "use A, B ou C") String nivel,
+        @Email(message = "e-mail inválido, use o formato nome@dominio.com") @Size(max = 255) String email,
+        @Size(max = 40) String telefone,
+        @PositiveOrZero(message = "não pode ser negativo") BigDecimal faturamento,
+        @Size(max = 255) String faixaFaturamento,
+        @Positive Integer consultorId) {
+
+        // O que o Python recebe: os mesmos campos, com o consultor já decidido pelo backend.
+        public NovoCliente comConsultor(Integer id) {
+            return new NovoCliente(codigo, nome, segmento, nivel, email, telefone, faturamento, faixaFaturamento, id);
+        }
+    }
+
     // PUT /api/clientes/{id}
     public record EdicaoCliente(
         @NotBlank(message = "informe o nome") @Size(max = 255) String nome,

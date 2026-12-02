@@ -181,8 +181,8 @@ def salvar_lote(s, nome_arquivo: str | None, consultor_id: int | None, linhas: l
     return {"criados": criados, "atualizados": atualizados, "descartados": descartes}
 
 
-def editar_cliente(s, id_: int, dados: dict):
-    cliente = _buscar(s, Cliente, id_, "Cliente")
+def _campos_do_formulario(s, dados: dict, id_atual: int | None) -> dict:
+    """Confere e padroniza os campos do formulário de cliente (usado ao criar e ao editar)."""
     nome = limpeza.limpar_texto(dados.get("nome"))
     segmento = limpeza.padronizar_segmento(dados.get("segmento"))
     if not nome or not segmento:
@@ -192,7 +192,7 @@ def editar_cliente(s, id_: int, dados: dict):
         email = limpeza.padronizar_email(dados.get("email"))
         if email is None:
             raise Recusado(400, "E-mail inválido. Use o formato nome@dominio.com.")
-        _email_livre(s, email, id_, "Já existe outro cliente com o e-mail " + email + ".")
+        _email_livre(s, email, id_atual, "Já existe outro cliente com o e-mail " + email + ".")
     nivel = None
     if limpeza.limpar_texto(dados.get("nivel")):
         nivel = limpeza.padronizar_nivel(dados.get("nivel"))
@@ -202,11 +202,44 @@ def editar_cliente(s, id_: int, dados: dict):
     if faturamento is not None and faturamento < 0:
         raise Recusado(400, "Faturamento não pode ser negativo.")
     faixa = limpeza.limpar_texto(dados.get("faixaFaturamento"))
+    return {"nome": nome, "segmento": segmento, "email": email, "nivel": nivel,
+            "telefone": limpeza.limpar_texto(dados.get("telefone")), "faturamento": faturamento,
+            "faixa_faturamento": faixa, "faixa_ordem": limpeza.faixa_referencia(faixa)}
 
-    cliente.nome, cliente.segmento, cliente.email, cliente.nivel = nome, segmento, email, nivel
-    cliente.telefone = limpeza.limpar_texto(dados.get("telefone"))
-    cliente.faturamento = faturamento
-    cliente.faixa_faturamento, cliente.faixa_ordem = faixa, limpeza.faixa_referencia(faixa)
+
+def _codigo_novo(s) -> str:
+    """Código para o cliente cadastrado à mão sem código: CAD-0001, CAD-0002... (o primeiro que estiver livre)."""
+    n = (s.scalar(select(func.count()).select_from(Cliente)) or 0) + 1
+    while s.scalar(select(Cliente.id).where(Cliente.codigo == f"CAD-{n:04d}")) is not None:
+        n += 1
+    return f"CAD-{n:04d}"
+
+
+def criar_cliente(s, dados: dict, consultor_id: int | None) -> int:
+    """Cadastro de um cliente pela tela (um por vez, ao contrário da planilha, que manda vários).
+
+    O código é o que identifica o cliente num reenvio de planilha: se vier preenchido e já existir, é 409
+    (a tela de cadastro nunca sobrescreve um cliente; para isso existe a edição).
+    """
+    campos = _campos_do_formulario(s, dados, None)
+    codigo = limpeza.limpar_texto(dados.get("codigo"))
+    if codigo is None:
+        codigo = _codigo_novo(s)
+    elif s.scalar(select(Cliente.id).where(Cliente.codigo == codigo)) is not None:
+        raise Recusado(409, f"Já existe um cliente com o código {codigo}.")
+    consultor = None
+    if consultor_id is not None:
+        consultor = _buscar(s, Consultor, consultor_id, "Consultor")
+    cliente = Cliente(codigo=codigo, consultor=consultor, data_cadastro=date.today(), **campos)
+    s.add(cliente)
+    s.flush()  # o INSERT acontece agora: o cliente ganha id
+    return cliente.id
+
+
+def editar_cliente(s, id_: int, dados: dict):
+    cliente = _buscar(s, Cliente, id_, "Cliente")
+    for campo, valor in _campos_do_formulario(s, dados, id_).items():
+        setattr(cliente, campo, valor)
 
 
 def excluir_cliente(s, id_: int):

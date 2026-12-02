@@ -22,6 +22,7 @@ import com.Kairos.Backend.model.Contrato;
 import com.Kairos.Backend.model.Servico;
 import com.Kairos.Backend.model.Usuario;
 import com.Kairos.Backend.repository.ClienteRepository;
+import com.Kairos.Backend.repository.ConsultorRepository;
 import com.Kairos.Backend.repository.ContratoRepository;
 import com.Kairos.Backend.repository.InsightsRepository;
 import com.Kairos.Backend.repository.ServicoRepository;
@@ -38,13 +39,16 @@ public class ClienteService {
     private final ServicoRepository servicoRepository;
     private final InsightsRepository insightsRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ConsultorRepository consultorRepository;
     private final PythonCliente python;
 
     // Injeção de dependência pelo construtor: o Spring cria os repositories e o cliente do Python e entrega aqui.
     // Os campos são final: depois de construído, o service nunca troca de dependência.
     public ClienteService(ClienteRepository repository, ContratoRepository contratoRepository,
                           ServicoRepository servicoRepository, InsightsRepository insightsRepository,
-                          UsuarioRepository usuarioRepository, PythonCliente python){
+                          UsuarioRepository usuarioRepository, ConsultorRepository consultorRepository,
+                          PythonCliente python){
+        this.consultorRepository = consultorRepository;
         this.repository = repository;
         this.contratoRepository = contratoRepository;
         this.servicoRepository = servicoRepository;
@@ -73,6 +77,20 @@ public class ClienteService {
             .orElse(null);
         return python.post("/clientes/lote", new LoteClientesDTO.ParaPython(lote.nomeArquivo(), consultorId, lote.clientes()),
             LoteClientesDTO.Resultado.class);
+    }
+
+    // POST /api/clientes: cadastro de um cliente pela tela. O consultor responsável é o escolhido no formulário
+    // (404 se não existir) ou, sem escolha, o de quem está logado. O Python grava e recusa código ou e-mail repetidos (409).
+    public PythonCliente.Criado criar(FormulariosDTO.NovoCliente dados, String emailUsuario){
+        Integer escolhido = dados.consultorId();
+        if (escolhido != null && !consultorRepository.existsById(escolhido)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Consultor " + escolhido + " não encontrado.");
+        }
+        Integer responsavel = escolhido != null ? escolhido : usuarioRepository.findByEmail(emailUsuario)
+            .map(Usuario::getConsultor)
+            .map(Consultor::getId)
+            .orElse(null);
+        return python.post("/clientes", dados.comConsultor(responsavel), PythonCliente.Criado.class);
     }
 
     // PUT /api/clientes/{id}: 404 aqui se o cliente não existe; o resto (e-mail único, nível) o Python confere.

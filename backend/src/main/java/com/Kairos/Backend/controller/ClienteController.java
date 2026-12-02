@@ -26,6 +26,7 @@ import com.Kairos.Backend.service.ClienteAnaliseService;
 import com.Kairos.Backend.service.ClienteService;
 import com.Kairos.Backend.service.ContratoService;
 import com.Kairos.Backend.service.PainelService;
+import com.Kairos.Backend.service.PythonCliente;
 
 @RestController
 // Todas as rotas da API ficam em /api/... (exigem login; regras de acesso no SecurityConfig).
@@ -84,6 +85,14 @@ public class ClienteController {
     @GetMapping("/{id}/detalhe")
     public ClienteDetalheDTO detalhe(@PathVariable int id){
         return service.detalhe(id);
+    }
+
+    // POST /api/clientes -> o formulário "Novo cliente" (/clientes/novo). 201 Created + { id } para a tela abrir a ficha.
+    // Só CONSULTOR: o SecurityConfig exige o perfil CONSULTOR para tudo que não é GET.
+    @PostMapping
+    public ResponseEntity<PythonCliente.Criado> criar(@Valid @RequestBody FormulariosDTO.NovoCliente dados,
+                                                      @AuthenticationPrincipal String email){
+        return ResponseEntity.status(201).body(service.criar(dados, email));
     }
 
     // PUT /api/clientes/{id} -> salva o formulário "Editar cliente".

@@ -90,6 +90,10 @@ class AutenticacaoTest {
                 .content("{\"email\":\"x@kairos.local\",\"senha\":\"12345678\",\"role\":\"CONSULTOR\"}"))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.status").value(403));
+        // Cadastrar cliente também é gravar: só CONSULTOR.
+        mvc.perform(post("/api/clientes").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"X\",\"segmento\":\"Comércio\"}"))
+            .andExpect(status().isForbidden());
     }
 
     @Test

@@ -5,6 +5,7 @@ export const clientesService = {
   resumo: () => http.get('/clientes/resumo'),
   detalhe: (id) => http.get(`/clientes/${id}/detalhe`),
   analise: (id) => http.get(`/clientes/${id}/analise`),
+  criar: (dados) => http.post('/clientes', dados), // -> { id }
   editar: (id, dados) => http.put(`/clientes/${id}`, dados),
   excluir: (id) => http.delete(`/clientes/${id}`),
 

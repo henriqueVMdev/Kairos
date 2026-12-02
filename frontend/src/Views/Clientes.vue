@@ -1,11 +1,13 @@
 <script setup>
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Search, Upload as UploadIcon, RotateCw, ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
+import { Search, Upload as UploadIcon, Plus, RotateCw, ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
 import { useClientesStore } from '../Stores/clientesStore.js'
+import { useAuthStore } from '../Stores/authStore.js'
 
 const store = useClientesStore()
+const auth = useAuthStore()
 onMounted(() => {
   if (!store.lista) store.carregarLista()
 })
@@ -42,9 +44,14 @@ function limparFiltros() {
             {{ filtrando ? `${total} de ${store.lista.length}` : store.lista.length }}
           </span>
         </h1>
-        <RouterLink to="/upload" class="botao-secundario">
-          <UploadIcon class="size-4" aria-hidden="true" /> Enviar planilha
-        </RouterLink>
+        <div class="flex flex-wrap gap-2">
+          <RouterLink to="/upload" class="botao-secundario">
+            <UploadIcon class="size-4" aria-hidden="true" /> Enviar planilha
+          </RouterLink>
+          <RouterLink v-if="auth.podeEditar" to="/clientes/novo" class="botao-primario">
+            <Plus class="size-4" aria-hidden="true" /> Novo cliente
+          </RouterLink>
+        </div>
       </div>
 
       <div
@@ -63,10 +70,15 @@ function limparFiltros() {
         class="mt-8 rounded-[0.7rem] border border-[var(--line)] bg-[var(--black-soft)] p-[clamp(2rem,6vw,4rem)]"
       >
         <h2 class="text-xl font-medium">Nenhum cliente na carteira ainda</h2>
-        <p class="mt-2 max-w-[52ch] text-kairos-muted">Os clientes aparecem aqui depois que a primeira planilha é enviada.</p>
-        <RouterLink to="/upload" class="botao-primario mt-6">
-          <UploadIcon class="size-4" aria-hidden="true" /> Enviar a primeira planilha
-        </RouterLink>
+        <p class="mt-2 max-w-[52ch] text-kairos-muted">Os clientes aparecem aqui depois que a primeira planilha é enviada ou que você cadastra um.</p>
+        <div class="mt-6 flex flex-wrap gap-2">
+          <RouterLink to="/upload" class="botao-primario">
+            <UploadIcon class="size-4" aria-hidden="true" /> Enviar a primeira planilha
+          </RouterLink>
+          <RouterLink v-if="auth.podeEditar" to="/clientes/novo" class="botao-secundario">
+            <Plus class="size-4" aria-hidden="true" /> Cadastrar um cliente
+          </RouterLink>
+        </div>
       </section>
 
       <template v-else>

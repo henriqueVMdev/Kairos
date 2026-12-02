@@ -144,6 +144,56 @@ class RepasseAoPythonTest {
     }
 
     @Test
+    void novoClienteVaiParaOPythonComOConsultorEscolhidoOuODoLogin() throws Exception {
+        int ana = dados.consultor("Ana Teste");
+        int bruno = dados.consultor("Bruno Teste");
+        jdbc.update("UPDATE usuarios SET consultor_id = ? WHERE email = 'teste@kairos.local'", ana);
+        when(python.post(eq("/clientes"), any(), eq(PythonCliente.Criado.class))).thenReturn(new PythonCliente.Criado(77));
+
+        // Sem consultor no formulário: vale o de quem está logado (Ana).
+        mvc.perform(post("/api/clientes").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\": \"Padaria do Zé\", \"segmento\": \"Comércio\", \"nivel\": \"b\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id").value(77));
+        // Com consultor escolhido: vale o escolhido (Bruno), não o do login.
+        mvc.perform(post("/api/clientes").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\": \"Oficina Dois\", \"segmento\": \"Serviços\", \"consultorId\": " + bruno + "}"))
+            .andExpect(status().isCreated());
+
+        ArgumentCaptor<Object> enviado = ArgumentCaptor.forClass(Object.class);
+        verify(python, org.mockito.Mockito.times(2)).post(eq("/clientes"), enviado.capture(), eq(PythonCliente.Criado.class));
+        var primeiro = (com.Kairos.Backend.dto.FormulariosDTO.NovoCliente) enviado.getAllValues().get(0);
+        var segundo = (com.Kairos.Backend.dto.FormulariosDTO.NovoCliente) enviado.getAllValues().get(1);
+        assertEquals(ana, primeiro.consultorId());
+        assertEquals("Padaria do Zé", primeiro.nome());
+        assertEquals(bruno, segundo.consultorId());
+    }
+
+    @Test
+    void novoClienteInvalidoOuComConsultorInexistenteNaoChegaAoPython() throws Exception {
+        mvc.perform(post("/api/clientes").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\": \" \", \"segmento\": \"\", \"nivel\": \"Z\", \"email\": \"sem-dominio\", \"faturamento\": -1}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.campos.nome").value("informe o nome"))
+            .andExpect(jsonPath("$.campos.segmento").value("informe o segmento"))
+            .andExpect(jsonPath("$.campos.nivel").value("use A, B ou C"))
+            .andExpect(jsonPath("$.campos.email").exists())
+            .andExpect(jsonPath("$.campos.faturamento").value("não pode ser negativo"));
+        mvc.perform(post("/api/clientes").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\": \"X\", \"segmento\": \"Comércio\", \"consultorId\": 99999}"))
+            .andExpect(status().isNotFound());
+        verifyNoInteractions(python);
+
+        // Código repetido: o 409 do Python chega ao front com a mensagem dele.
+        when(python.post(eq("/clientes"), any(), eq(PythonCliente.Criado.class)))
+            .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um cliente com o código 10."));
+        mvc.perform(post("/api/clientes").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\": \"X\", \"segmento\": \"Comércio\", \"codigo\": \"10\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.mensagem").value("Já existe um cliente com o código 10."));
+    }
+
+    @Test
     void contratoComValorInvalidoNaoChegaAoPython() throws Exception {
         int id = dados.cliente("11", "Cliente Onze", dados.consultor("Ana Teste"), "Comércio", "C", null, null, null);
         mvc.perform(post("/api/clientes/" + id + "/contratos").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)

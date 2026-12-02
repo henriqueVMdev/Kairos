@@ -138,6 +138,11 @@ class EdicaoCliente(BaseModel):
     faixaFaturamento: str | None = None
 
 
+class NovoCliente(EdicaoCliente):
+    codigo: str | None = Field(None, description="Se vazio, o serviço gera um (CAD-0001...).")
+    consultorId: int | None = Field(None, description="Consultor responsável (o backend completa com o do login).")
+
+
 class NovoContrato(BaseModel):
     valor: float | None = None
     dataInicio: date | str | None = None
@@ -219,6 +224,15 @@ def lote(dados: Lote, segundo_plano: BackgroundTasks):
                                     [linha.model_dump() for linha in dados.clientes])
     segundo_plano.add_task(_recalcular_no_log)  # roda depois que a resposta já foi enviada
     return resultado
+
+
+@app.post("/clientes", status_code=201, response_model=Criado, dependencies=protegido, tags=["clientes"])
+def criar_cliente(dados: NovoCliente):
+    """Cadastra um cliente à mão (sem planilha). Código repetido ou e-mail de outro cliente = 409."""
+    with banco.sessao() as s:
+        novo = carteira.criar_cliente(s, dados.model_dump(), dados.consultorId)
+    fotografia.registrar_hoje()
+    return {"id": novo}
 
 
 @app.put("/clientes/{id}", status_code=204, dependencies=protegido, tags=["clientes"])

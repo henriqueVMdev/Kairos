@@ -81,6 +81,14 @@ export const useClientesStore = defineStore('clientes', {
       }
     },
 
+    // Cadastro de um cliente (/clientes/novo). Devolve o id para a tela abrir a ficha.
+    // Erros (e-mail ou código repetido, validação) sobem para o formulário mostrar.
+    async criarCliente(dados) {
+      const { id } = await clientesService.criar(dados)
+      this.lista = null // a lista mudou; recarrega ao voltar para /clientes
+      return id
+    },
+
     // As ações abaixo gravam e recarregam o detalhe em silêncio (sem esqueleto), para a tela não piscar.
     // Em caso de erro, a exceção sobe para a tela mostrar a mensagem perto do formulário.
     async editarCliente(id, dados) {
