@@ -1,11 +1,6 @@
-// Cliente HTTP do front (Axios). É a ÚNICA porta de saída para a API: as stores chamam os services,
-// e os services chamam este http. Nada no front fala com o banco ou com o Python: só com o backend.
-//
-// Em desenvolvimento, o Vite repassa /api para http://localhost:8080 (vite.config.js).
-// Em produção, VITE_API_URL tem o endereço publicado da API, terminando em /api.
+
 import axios from 'axios'
 
-// Onde a sessão (token + usuário) fica guardada no navegador. O authStore escreve, este arquivo lê.
 export const CHAVE_SESSAO = 'kairos_sessao'
 
 export function lerSessao() {
@@ -25,28 +20,23 @@ const ROTA_DE_LOGIN = '/auth/login'
 
 export const http = axios.create({
   baseURL: import.meta.env?.VITE_API_URL ?? '/api',
-  // O recálculo dos sinais espera o Python ajustar os modelos de previsão: pode passar de um minuto.
   timeout: 190_000,
 })
 
-// Antes de cada requisição: põe o token. O login não leva token (quem chama ainda não tem um, e um token
-// vencido faria o backend recusar antes de conferir a senha).
+
 http.interceptors.request.use((config) => {
   const token = config.url === ROTA_DE_LOGIN ? null : lerSessao()?.token
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// Depois de cada resposta: devolve só o corpo (resposta.data) e transforma erro em Error com a mensagem
-// que o backend mandou no campo "mensagem" (ver TratamentoDeErros.java).
+
 http.interceptors.response.use(
   (resposta) => resposta.data,
   (erro) => {
     const resposta = erro.response
-    if (!resposta) throw new Error(SEM_RESPOSTA) // sem resposta: servidor desligado ou sem internet
-
-    // 401 fora do login = sem token, token vencido (8 h) ou inválido. Limpa a sessão e volta para o login.
-    // window.location (e não o router) recarrega a página: as stores começam limpas.
+    if (!resposta) throw new Error(SEM_RESPOSTA) 
+       
     if (resposta.status === 401 && erro.config?.url !== ROTA_DE_LOGIN) {
       localStorage.removeItem(CHAVE_SESSAO)
       window.location.assign('/login?expirou=1')
