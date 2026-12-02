@@ -1,11 +1,11 @@
-Consultor Responsável,Código do Cliente,Segmento de Atuação,Nível do Cliente,Faixa de Faturamento,Serviços Contratados
-Ana Ribeiro,2001,Indústria,A,"360 mil a 4,8 milhões",Link dedicado; Telefonia IP
-ANA RIBEIRO,2002,IND.,b,Até 360 mil,Internet banda larga
-Bruno Costa,2003,comercio,C,"4,8 a 30 milhões",Link dedicado
-Bruno Costa,,Serviços,A,Até 360 mil,Wi-Fi corporativo
-,2005,Serviços,B,"360 mil a 4,8 milhões",Telefonia IP
-Carla Mendes,2006,Serviços,B,Acima de 30 milhões,Link dedicado
-Carla Mendes,2006,Serviços,B,Acima de 30 milhões,Firewall gerenciado
-Carla Mendes,2007,Comércio,D,Até 360 mil,Link dedicado
-Carla Mendes,2001,Comércio,A,Até 360 mil,Telefonia IP
-  Bruno Costa ,2008,Indústria,C,-500,Link dedicado
+Consultor Responsável,Código do Cliente,Segmento de Atuação,Nível do Cliente,Faixa de Faturamento,Serviços Contratados,Nome do Cliente
+Ana Ribeiro,2001,Indústria,A,"360 mil a 4,8 milhões",Link dedicado; Telefonia IP,Transportadora Rio Claro
+ANA RIBEIRO,2002,IND.,b,Até 360 mil,Internet banda larga,Fundição Boa Vista
+Bruno Costa,2003,comercio,C,"4,8 a 30 milhões",Link dedicado,Mercado Bom Preço
+Bruno Costa,,Serviços,A,Até 360 mil,Wi-Fi corporativo,Padaria Pão Dourado
+,2005,Serviços,B,"360 mil a 4,8 milhões",Telefonia IP,Consultoria Nova Rota
+Carla Mendes,2006,Serviços,B,Acima de 30 milhões,Link dedicado,Hospital Aurora
+Carla Mendes,2006,Serviços,B,Acima de 30 milhões,Firewall gerenciado,Hospital Aurora
+Carla Mendes,2007,Comércio,D,Até 360 mil,Link dedicado,Casa das Tintas
+Carla Mendes,2001,Comércio,A,Até 360 mil,Telefonia IP,Transportadora Rio Claro
+  Bruno Costa ,2008,Indústria,C,-500,Link dedicado,Gráfica Expressa

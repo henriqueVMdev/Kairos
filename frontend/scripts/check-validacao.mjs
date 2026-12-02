@@ -11,7 +11,7 @@ const conteudo = readFileSync(new URL('../../data-python/amostras/exemplo-cartei
 await store.lerArquivo({ name: 'exemplo-carteira.csv', text: async () => conteudo })
 
 // Os cabeçalhos escritos "de qualquer jeito" foram reconhecidos.
-assert.deepStrictEqual(store.colunas, ['consultor', 'codigo_cliente', 'segmento', 'nivel', 'faixa_faturamento', 'servicos'])
+assert.deepStrictEqual(store.colunas, ['consultor', 'codigo_cliente', 'segmento', 'nivel', 'faixa_faturamento', 'servicos', 'nome'])
 
 const porTipo = Object.fromEntries(store.errosPorTipo.map((e) => [e.tipo, e.quantidade]))
 assert.deepStrictEqual(porTipo, { vazio: 2, espacos: 1, duplicado: 1, email: 0, padrao: 2, padronizacao: 4 })
