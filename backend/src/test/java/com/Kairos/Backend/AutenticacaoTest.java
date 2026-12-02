@@ -38,6 +38,50 @@ class AutenticacaoTest {
     @Autowired UsuarioRepository usuarioRepository;
     @MockitoBean PythonCliente python;
 
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void criarContaAbertoCriaSempreConsultorEJaDevolveToken() throws Exception {
+        int consultorId = new DadosDeTeste(jdbc).consultor("Pessoa Nova");
+        org.mockito.Mockito.when(python.post(org.mockito.ArgumentMatchers.eq("/consultores"), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq(PythonCliente.Criado.class)))
+            .thenReturn(new PythonCliente.Criado(consultorId));
+
+        // Sem token nenhum (rota aberta). O "role": "CLIENTE" no corpo é ignorado: o perfil é sempre CONSULTOR.
+        String corpo = "{\"nome\":\"Pessoa Nova\",\"email\":\"Nova@Kairos.local\",\"senha\":\"12345678\",\"role\":\"CLIENTE\"}";
+        String resposta = mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content(corpo))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.role").value("CONSULTOR"))
+            .andExpect(jsonPath("$.email").value("nova@kairos.local"))
+            .andExpect(jsonPath("$.consultor").value("Pessoa Nova"))
+            .andExpect(jsonPath("$.senhaHash").doesNotExist())
+            .andReturn().getResponse().getContentAsString();
+        // O token devolvido já abre a API, inclusive as rotas de gravação (só CONSULTOR).
+        String token = "Bearer " + new com.fasterxml.jackson.databind.ObjectMapper().readTree(resposta).get("token").asText();
+        mvc.perform(get("/api/painel").header("Authorization", token)).andExpect(status().isOk());
+        mvc.perform(post("/api/clientes").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"\"}"))
+            .andExpect(status().isBadRequest());   // passou da segurança (não é 403) e caiu na validação
+        // Ficou ligado ao consultor no banco.
+        org.junit.jupiter.api.Assertions.assertEquals(consultorId, jdbc.queryForObject(
+            "SELECT consultor_id FROM usuarios WHERE email = 'nova@kairos.local'", Integer.class));
+
+        // E-mail repetido: 409 sem criar outro consultor no Python (o mock só foi chamado 1 vez).
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content(corpo))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.mensagem").value("E-mail já cadastrado."));
+        org.mockito.Mockito.verify(python, org.mockito.Mockito.times(1)).post(org.mockito.ArgumentMatchers.eq("/consultores"),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(PythonCliente.Criado.class));
+
+        // Validação: nome vazio, e-mail ruim e senha curta, tudo de uma vez.
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\" \",\"email\":\"sem-dominio\",\"senha\":\"123\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.campos.nome").value("informe o nome"))
+            .andExpect(jsonPath("$.campos.email").exists())
+            .andExpect(jsonPath("$.campos.senha").value("a senha precisa ter de 8 a 72 caracteres"));
+    }
+
     @Test
     void loginCertoDevolveTokenQueAbreAApi() throws Exception {
         // E-mail com maiúscula e espaço: o login normaliza.

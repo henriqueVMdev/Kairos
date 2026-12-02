@@ -30,6 +30,13 @@ public final class AuthDTO {
         @NotNull(message = "informe o perfil: CONSULTOR ou CLIENTE") Role role,
         @Positive Integer consultorId) {}
 
+    // POST /api/auth/registro  { "nome", "email", "senha" }  (aberto: o "Criar conta" da tela de login)
+    // Não tem "role": quem se registra é sempre CONSULTOR, decidido no servidor.
+    public record Registro(
+        @NotBlank(message = "informe o nome") @Size(max = 255) String nome,
+        @NotBlank(message = "informe o e-mail") @Email(message = "e-mail inválido") @Size(max = 255) String email,
+        @NotBlank(message = "informe a senha") @Size(min = 8, max = 72, message = "a senha precisa ter de 8 a 72 caracteres") String senha) {}
+
     // Resposta do login: o token e o básico para o front mostrar quem está logado.
     // A senha (nem o hash) NUNCA volta para o front.
     public record Sessao(String token, String email, Role role, String consultor) {}

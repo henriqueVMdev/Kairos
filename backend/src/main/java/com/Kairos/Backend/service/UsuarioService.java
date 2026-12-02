@@ -56,6 +56,13 @@ public class UsuarioService {
         return repository.save(usuario);
     }
 
+    // Confere o e-mail ANTES de criar o consultor no Python, para um e-mail repetido não deixar consultor sobrando.
+    public void garantirEmailLivre(String email){
+        if (repository.findByEmail(normalizarEmail(email)).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado.");
+        }
+    }
+
     // 401 = não autenticado. O front mostra a mensagem embaixo do formulário de login.
     public Usuario loginUsuario(String email, String senha){
         Usuario usuario = repository.findByEmail(normalizarEmail(email))

@@ -24,11 +24,33 @@ const statusMessage = ref(route.query.expirou ? 'Sua sessão expirou. Entre de n
 const reduceMotion = ref(true)
 const emailInput = ref(null)
 const passwordInput = ref(null)
-const errors = reactive({ email: '', password: '' })
+const errors = reactive({ nome: '', email: '', password: '' })
+
+// 'entrar' ou 'criar': o "Criar conta" abre o cadastro aberto, que cria sempre um CONSULTOR (POST /api/auth/registro).
+const modo = ref('entrar')
+const criando = computed(() => modo.value === 'criar')
+const nome = ref('')
+const nomeInput = ref(null)
 
 let motionQuery
 
-const submitLabel = computed(() => submitState.value === 'submitting' ? 'Validando…' : 'Entrar')
+const submitLabel = computed(() => {
+  if (submitState.value === 'submitting') return criando.value ? 'Criando conta…' : 'Validando…'
+  return criando.value ? 'Criar conta' : 'Entrar'
+})
+
+function alternarModo() {
+  modo.value = criando.value ? 'entrar' : 'criar'
+  statusMessage.value = ''
+  Object.assign(errors, { nome: '', email: '', password: '' })
+  password.value = ''
+  nextTick(() => (criando.value ? nomeInput : emailInput).value?.focus())
+}
+
+function validateNome() {
+  errors.nome = criando.value && !nome.value.trim() ? 'Informe seu nome.' : ''
+  return !errors.nome
+}
 
 function validateEmail() {
   const value = email.value.trim()
@@ -39,7 +61,9 @@ function validateEmail() {
 }
 
 function validatePassword() {
-  errors.password = password.value ? '' : 'Informe sua senha.'
+  if (!password.value) errors.password = 'Informe sua senha.'
+  else if (criando.value && password.value.length < 8) errors.password = 'A senha precisa ter pelo menos 8 caracteres.'
+  else errors.password = ''
   return !errors.password
 }
 
@@ -53,12 +77,14 @@ function onPasswordInput() {
 
 async function submitLogin() {
   statusMessage.value = ''
+  const isNomeValid = validateNome()
   const isEmailValid = validateEmail()
   const isPasswordValid = validatePassword()
-  if (!isEmailValid || !isPasswordValid) {
+  if (!isNomeValid || !isEmailValid || !isPasswordValid) {
     statusMessage.value = 'Revise os campos indicados para continuar.'
     nextTick(() => {
-      if (!isEmailValid) emailInput.value?.focus()
+      if (!isNomeValid) nomeInput.value?.focus()
+      else if (!isEmailValid) emailInput.value?.focus()
       else passwordInput.value?.focus()
     })
     return
@@ -66,8 +92,13 @@ async function submitLogin() {
 
   submitState.value = 'submitting'
   try {
-    // POST /api/auth/login. Senha errada = erro com a mensagem do backend.
-    await auth.login(email.value.trim(), password.value)
+    if (criando.value) {
+      // POST /api/auth/registro: cria o consultor e o acesso, e já entra logado.
+      await auth.registrar(nome.value.trim(), email.value.trim(), password.value)
+    } else {
+      // POST /api/auth/login. Senha errada = erro com a mensagem do backend.
+      await auth.login(email.value.trim(), password.value)
+    }
     // Volta para a tela que a pessoa tentou abrir antes do login (router/index.js), ou o painel.
     // Só aceita caminho interno ("/..."), nunca um endereço de outro site.
     const volta = String(route.query.volta || '')
@@ -82,8 +113,7 @@ async function submitLogin() {
 }
 
 function announcePendingFlow(flow) {
-  // Contas são criadas por um consultor (POST /api/auth/cadastro), não pela própria pessoa.
-  statusMessage.value = `${flow} é feita por um consultor do Kairos. Fale com o responsável pela sua conta.`
+  statusMessage.value = `${flow} ainda não está disponível. Fale com o responsável pela sua conta.`
 }
 
 function syncMotionPreference(event) {
@@ -212,13 +242,14 @@ onBeforeUnmount(() => {
               id="login-title"
               class="mt-[1.15rem] mb-0 text-[clamp(2.3rem,4vw,3.6rem)] leading-none font-medium tracking-[-0.04em] max-[35em]:mt-3 max-[35em]:text-[2rem] [@media(max-height:57.5em)_and_(min-width:42.5625em)]:text-[2.3rem]"
             >
-              Bem-vindo de
-              <em class="font-normal text-kairos-white/72 [font-family:var(--font-display)]">volta.</em>
+              <template v-if="!criando">Bem-vindo de <em class="font-normal text-kairos-white/72 [font-family:var(--font-display)]">volta.</em></template>
+              <template v-else>Crie sua <em class="font-normal text-kairos-white/72 [font-family:var(--font-display)]">conta.</em></template>
             </h1>
             <p
               class="login-intro-copy mt-4 mb-0 max-w-[38ch] text-[0.85rem] leading-[1.65] text-kairos-muted max-[35em]:mt-3 max-[35em]:text-[0.8rem] max-[35em]:leading-[1.55] [@media(max-height:57.5em)_and_(min-width:42.5625em)]:mt-3"
             >
-              Acesse o Kairos para continuar sua jornada entre sinais, cenários e decisões.
+              <template v-if="!criando">Acesse o Kairos para continuar sua jornada entre sinais, cenários e decisões.</template>
+              <template v-else>A conta é de consultor: você poderá enviar planilhas, cadastrar e editar clientes.</template>
             </p>
           </div>
 
@@ -228,6 +259,26 @@ onBeforeUnmount(() => {
             novalidate
             @submit.prevent="submitLogin"
           >
+            <div v-if="criando" class="grid min-w-0 gap-[0.55rem]">
+              <label class="text-[0.75rem] font-semibold text-kairos-white/88" for="login-nome">Nome</label>
+              <input
+                id="login-nome"
+                ref="nomeInput"
+                class="h-[3.4rem] w-full rounded-sm border border-white/12 bg-white/5.5 px-4 py-0 text-[0.85rem] text-[var(--white)] outline-[0.0625em] outline-offset-2 outline-transparent transition-[border-color,background,outline-color] duration-200 ease-[ease] placeholder:text-[var(--muted)] placeholder:opacity-100 hover:border-white/24 focus:border-kairos-white/68 focus:bg-white/7.5 focus:outline-kairos-white/26 aria-[invalid=true]:border-[var(--login-signal)] aria-[invalid=true]:outline-kairos-blush/24 aria-[invalid=true]:focus:border-[var(--login-signal)] aria-[invalid=true]:focus:outline-kairos-blush/24 max-[35em]:text-base"
+                v-model="nome"
+                type="text"
+                name="nome"
+                autocomplete="name"
+                placeholder="Como aparece nas planilhas"
+                :aria-invalid="Boolean(errors.nome)"
+                :aria-describedby="errors.nome ? 'login-nome-error' : undefined"
+                @blur="validateNome"
+              />
+              <span v-if="errors.nome" id="login-nome-error" class="text-[0.68rem] leading-[1.4] text-[var(--login-signal)]">
+                {{ errors.nome }}
+              </span>
+            </div>
+
             <div class="grid min-w-0 gap-[0.55rem]">
               <label class="text-[0.75rem] font-semibold text-kairos-white/88" for="login-email">E-mail</label>
               <input
@@ -258,6 +309,7 @@ onBeforeUnmount(() => {
               <div class="flex items-center justify-between gap-4 max-[35em]:flex-wrap max-[35em]:items-start">
                 <label class="text-[0.75rem] font-semibold text-kairos-white/88" for="login-password">Senha</label>
                 <button
+                  v-if="!criando"
                   class="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-[0.68rem] text-[var(--muted)] underline decoration-transparent underline-offset-[0.25rem] transition-[color,text-decoration-color] duration-200 ease-[ease] hover:text-[var(--white)] hover:decoration-current"
                   type="button"
                   @click="announcePendingFlow('A recuperação de senha')"
@@ -273,8 +325,8 @@ onBeforeUnmount(() => {
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   name="password"
-                  autocomplete="current-password"
-                  placeholder="Digite sua senha"
+                  :autocomplete="criando ? 'new-password' : 'current-password'"
+                  :placeholder="criando ? 'Mínimo de 8 caracteres' : 'Digite sua senha'"
                   :aria-invalid="Boolean(errors.password)"
                   :aria-describedby="errors.password ? 'login-password-error' : undefined"
                   @blur="validatePassword"
@@ -332,13 +384,13 @@ onBeforeUnmount(() => {
             <p
               class="login-signup mt-[0.15rem] mb-0 flex flex-wrap items-center justify-center gap-1 text-center text-[0.68rem] text-kairos-muted"
             >
-              Ainda não tem acesso?
+              {{ criando ? 'Já tem acesso?' : 'Ainda não tem acesso?' }}
               <button
                 class="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-[0.68rem] text-[var(--white)] underline decoration-transparent underline-offset-[0.25rem] transition-[color,text-decoration-color] duration-200 ease-[ease] hover:text-[var(--white)] hover:decoration-current"
                 type="button"
-                @click="announcePendingFlow('A criação de conta')"
+                @click="alternarModo"
               >
-                Criar conta
+                {{ criando ? 'Entrar' : 'Criar conta' }}
               </button>
             </p>
 

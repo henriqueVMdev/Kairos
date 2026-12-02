@@ -30,7 +30,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Login é a única rota da API aberta: é ela que entrega o token.
                 // "/error": quando algo dá errado fora dos controllers, o Spring repassa para /error montar a resposta.
-                .requestMatchers("/api/auth/login", "/error").permitAll()
+                // /api/auth/registro: "Criar conta" aberto; só cria CONSULTOR (ver UsuarioController.registro).
+                .requestMatchers("/api/auth/login", "/api/auth/registro", "/error").permitAll()
                 // GET (consultar) = qualquer usuário logado, CONSULTOR ou CLIENTE.
                 .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                 // Simulação de cenários: é POST (leva as premissas no corpo), mas não grava nada.

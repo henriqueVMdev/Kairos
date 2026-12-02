@@ -13,7 +13,9 @@ import jakarta.validation.Valid;
 import com.Kairos.Backend.dto.AuthDTO;
 import com.Kairos.Backend.model.Consultor;
 import com.Kairos.Backend.model.Usuario;
+import com.Kairos.Backend.model.Role;
 import com.Kairos.Backend.repository.ConsultorRepository;
+import com.Kairos.Backend.service.ConsultorService;
 import com.Kairos.Backend.service.UsuarioService;
 
 @RestController
@@ -23,7 +25,9 @@ import com.Kairos.Backend.service.UsuarioService;
 public class UsuarioController {
     private final UsuarioService service;
     private final ConsultorRepository consultorRepository;
-    public UsuarioController(UsuarioService service, ConsultorRepository consultorRepository){
+    private final ConsultorService consultorService;
+    public UsuarioController(UsuarioService service, ConsultorRepository consultorRepository, ConsultorService consultorService){
+        this.consultorService = consultorService;
         this.service=service;
         this.consultorRepository = consultorRepository;
     }
@@ -40,9 +44,20 @@ public class UsuarioController {
             usuario.getConsultor() == null ? null : usuario.getConsultor().getNome());
     }
 
-    // POST /api/auth/cadastro -> cria um usuário novo. Só um CONSULTOR logado consegue (SecurityConfig).
-    // Não é cadastro aberto de propósito: se qualquer pessoa pudesse se cadastrar escolhendo o perfil,
-    // bastaria mandar "role": "CONSULTOR" para ganhar acesso de edição a toda a carteira.
+    // POST /api/auth/registro -> "Criar conta" da tela de login. Rota ABERTA (permitAll), por decisão do dono do projeto:
+    // qualquer pessoa cria uma conta CONSULTOR (acesso de edição a toda a carteira). O perfil é fixo aqui no servidor;
+    // o corpo não tem "role". Cria o consultor (pelo Python) e o acesso ligado a ele, e já devolve o token (entra logado).
+    @PostMapping("/registro")
+    public ResponseEntity<AuthDTO.Sessao> registro(@Valid @RequestBody AuthDTO.Registro dados){
+        service.garantirEmailLivre(dados.email());
+        Consultor consultor = consultorService.criar(dados.nome());   // 409 se já existe um consultor com esse nome
+        Usuario novo = service.cadastrarUsuario(dados.email(), dados.senha(), Role.CONSULTOR, consultor);
+        return ResponseEntity.status(201).body(new AuthDTO.Sessao(
+            service.gerarToken(novo), novo.getEmail(), novo.getRole(), consultor.getNome()));
+    }
+
+    // POST /api/auth/cadastro -> cria um usuário novo escolhendo o perfil. Só um CONSULTOR logado consegue (SecurityConfig):
+    // com perfil escolhido pelo corpo, uma rota aberta deixaria qualquer um se declarar CONSULTOR (por isso o /registro é à parte).
     @PostMapping("/cadastro")
     public ResponseEntity<AuthDTO.UsuarioCriado> cadastro(@Valid @RequestBody AuthDTO.Cadastro dados){
         Consultor consultor = null;

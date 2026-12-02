@@ -28,6 +28,13 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao))
     },
 
+    // Cria a conta (sempre CONSULTOR) e já entra: o backend devolve a mesma sessão do login.
+    async registrar(nome, email, senha) {
+      const sessao = await authService.registrar(nome, email, senha)
+      this.sessao = sessao
+      localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao))
+    },
+
     // O JWT não fica guardado no servidor (STATELESS no SecurityConfig): sair é só esquecer o token.
     logout() {
       this.sessao = null
