@@ -194,7 +194,7 @@ async function excluir(n) {
                 <th scope="col" class="col-media">Segmento</th>
                 <th scope="col" class="col-larga">Porte</th>
                 <th scope="col" class="col-larga">Atendida por</th>
-                <th v-if="auth.podeEditar" scope="col"><span class="sr-only">Ações</span></th>
+                <th v-if="auth.podeEditar" scope="col" class="col-acoes"><span class="sr-only">Ações</span></th>
               </tr>
             </thead>
             <tbody v-if="store.lista">
@@ -365,6 +365,26 @@ input[type='radio'] {
   .tabela th,
   .tabela td {
     padding-inline: 0.85rem;
+  }
+  /* Layout fixo: a coluna de ações tem largura certa e a da necessidade fica com o resto. No automático
+     a tabela passava da placa e os botões de editar e excluir ficavam escondidos à direita. */
+  .tabela {
+    table-layout: fixed;
+  }
+  .tabela .col-acoes {
+    width: 3.35rem;
+  }
+  .tabela .acoes {
+    padding-inline: 0 0.85rem;
+  }
+  /* Nome numa linha, etiquetas na seguinte: com margem à esquerda, a etiqueta que quebrava de linha
+     saía da placa em 320px. */
+  .tabela tbody th > .font-medium {
+    display: block;
+  }
+  .etiqueta {
+    display: inline-block;
+    margin: 0.3rem 0.35rem 0 0;
   }
 }
 </style>

@@ -103,7 +103,7 @@ async function salvar() {
             <thead>
               <tr>
                 <th scope="col">Serviço</th>
-                <th scope="col" class="direita">Clientes</th>
+                <th scope="col" class="direita col-larga">Clientes</th>
                 <th scope="col" class="direita">Preço mensal</th>
               </tr>
             </thead>
@@ -113,8 +113,10 @@ async function salvar() {
                   {{ p.nome }}
                   <span v-if="p.valorMensal == null" class="etiqueta">sem preço</span>
                   <span v-else-if="p.exemplo" class="etiqueta">demonstração</span>
+                  <!-- no celular a coluna Clientes some e o número vem aqui, para o campo de preço caber -->
+                  <span class="sub">{{ p.clientes }} {{ p.clientes === 1 ? 'cliente' : 'clientes' }}</span>
                 </th>
-                <td class="direita mono text-kairos-muted">{{ p.clientes }}</td>
+                <td class="direita mono text-kairos-muted col-larga">{{ p.clientes }}</td>
                 <td class="direita">
                   <label class="preco">
                     <span class="sr-only">Preço mensal de {{ p.nome }}</span>
@@ -208,13 +210,29 @@ async function salvar() {
   border-radius: 0.25rem;
   background: rgba(255, 255, 255, 0.05);
 }
+.sub {
+  display: none;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
 @media (max-width: 37.4375em) {
   .tabela th,
   .tabela td {
     padding-inline: 0.85rem;
   }
+  .tabela .col-larga {
+    display: none;
+  }
+  .sub {
+    display: block;
+  }
+  .preco {
+    gap: 0.35rem;
+  }
   .preco .campo {
-    width: 6.5rem;
+    width: 6rem;
   }
 }
 </style>

@@ -304,9 +304,10 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
       <!-- Planilha carregada -->
       <template v-else>
         <section class="arquivo mt-8 grid items-center gap-x-8 gap-y-4 border-y border-white/10 py-4 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto]" aria-label="Arquivo atual">
-          <div class="flex min-w-0 items-center gap-3">
+          <!-- No celular o nome ocupa a linha inteira e quebra, em vez de virar "planil…" ao lado dos botões. -->
+          <div class="flex min-w-0 items-center gap-3 max-sm:col-span-2">
             <FileSpreadsheet class="size-5 shrink-0 text-kairos-muted" aria-hidden="true" />
-            <p class="min-w-0 truncate font-medium">{{ store.nomeArquivo }}</p>
+            <p class="min-w-0 truncate font-medium max-sm:whitespace-normal max-sm:break-all" :title="store.nomeArquivo">{{ store.nomeArquivo }}</p>
             <p class="shrink-0 font-mono text-[0.78rem] text-kairos-muted">{{ store.arquivo?.size ? formatoTamanho(store.arquivo.size) : "" }}</p>
           </div>
           <dl class="resumo order-last col-span-2 grid grid-cols-4 gap-x-6 lg:order-none lg:col-span-1" aria-live="polite">
@@ -546,7 +547,7 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
             <strong class="font-mono font-normal">{{ store.clientesValidos }}</strong> {{ plural(store.clientesValidos, 'cliente pronto', 'clientes prontos') }} para envio.
             <span class="text-kairos-muted">
               <strong class="font-mono font-normal text-kairos-blush">{{ store.linhasBloqueadas.size }}</strong>
-              {{ plural(store.linhasBloqueadas.size, 'linha com erro fica', 'linhas com erro ficam') }} de fora até ser corrigida.
+              {{ plural(store.linhasBloqueadas.size, 'linha com erro fica', 'linhas com erro ficam') }} de fora até {{ store.linhasBloqueadas.size === 1 ? 'ser corrigida' : 'serem corrigidas' }}.
             </span>
           </template>
           <template v-else>
@@ -594,12 +595,22 @@ const vazio = (valor) => String(valor ?? '').trim() === ''
   font-weight: 400;
   color: var(--muted);
 }
-@media (max-width: 37.4375em) {
+/* Até 899px as quatro colunas não cabem: quem enviou e a data vão para baixo do nome, e o nome quebra
+   em vez de empurrar a coluna Registros para fora. */
+@media (max-width: 56.1875em) {
   .historico .col-larga {
     display: none;
   }
   .historico .sub {
     display: block;
+  }
+  .historico .arquivo-nome {
+    white-space: normal;
+  }
+  .historico .arquivo-nome .truncate {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

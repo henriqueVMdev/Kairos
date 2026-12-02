@@ -248,7 +248,8 @@ onBeforeUnmount(() => {
       <section id="inicio" class="hero-orbit relative isolate min-h-[max(48rem,100svh)] overflow-hidden bg-kairos-black text-kairos-white max-[56.25em]:min-h-[max(47rem,100svh)] max-[40em]:min-h-[max(46rem,100svh)] [@media(max-width:56.25em)_and_(max-height:38.75em)_and_(orientation:landscape)]:min-h-[44rem]">
         <div class="grid-lines absolute inset-0 z-[-3]" />
         <div class="absolute top-1/5 right-[17%] z-[-2] size-88 rounded-full bg-white/8 blur-[6.875em]" />
-        <div class="absolute inset-0 z-[-1] size-full" aria-hidden="true">
+        <!-- No celular as linhas passam por cima do parágrafo do hero: ficam mais apagadas para o texto ser lido. -->
+        <div class="absolute inset-0 z-[-1] size-full max-[40em]:opacity-50" aria-hidden="true">
           <WebThreads
             color1="#ffffff"
             color2="#000000"
@@ -287,7 +288,7 @@ onBeforeUnmount(() => {
             </h1>
 
             <div class="hero-intro mt-[clamp(2rem,4vh,3.2rem)] grid grid-cols-[minmax(14rem,25rem)_1fr] items-end gap-[clamp(2rem,5vw,5rem)] pl-[clamp(0rem,5vw,5.5rem)] [animation-delay:.58s] max-[73.75em]:grid-cols-[minmax(14rem,22rem)_auto] max-[56.25em]:grid-cols-[minmax(14rem,26rem)_auto] max-[56.25em]:pl-0 max-[40em]:mt-[1.8rem] max-[40em]:block">
-              <p class="m-0 text-[clamp(.95rem,1.2vw,1.08rem)] leading-[1.7] text-white/58 max-[40em]:max-w-88 max-[40em]:text-[.88rem] max-[40em]:leading-[1.6]">
+              <p class="m-0 text-[clamp(.95rem,1.2vw,1.08rem)] leading-[1.7] text-white/58 max-[40em]:max-w-88 max-[40em]:text-[.88rem] max-[40em]:leading-[1.6] max-[40em]:text-white/78 max-[40em]:[text-shadow:0_0_.9rem_#050505,0_0_.3rem_#050505]">
                 Kairos processa grandes volumes de informação, encontra padrões relevantes
                 e transforma complexidade em direção clara.
               </p>

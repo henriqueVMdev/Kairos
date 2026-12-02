@@ -162,7 +162,7 @@ async function salvar() {
               <th scope="col" class="direita col-larga">Contratos ativos</th>
               <th scope="col" class="direita col-larga">Sinais críticos</th>
               <th scope="col" class="col-larga">Último envio</th>
-              <th scope="col">Acesso</th>
+              <th scope="col" class="col-acesso">Acesso</th>
             </tr>
           </thead>
           <tbody v-if="store.lista">
@@ -173,6 +173,14 @@ async function salvar() {
                   {{ c.contratosAtivos }} {{ c.contratosAtivos === 1 ? 'contrato ativo' : 'contratos ativos' }}
                   <span v-if="c.sinaisCriticos" class="text-kairos-blush">· {{ c.sinaisCriticos }} {{ c.sinaisCriticos === 1 ? 'sinal crítico' : 'sinais críticos' }}</span>
                 </span>
+                <!-- no celular a coluna Acesso some e o acesso vem aqui, com o e-mail inteiro -->
+                <span class="acesso-celular">
+                  <span v-if="c.login" class="mono break-all text-kairos-muted">{{ c.login }}</span>
+                  <button v-else-if="auth.podeEditar" type="button" class="link-acao" @click="abrir({ consultor: c })">
+                    <KeyRound class="size-4" aria-hidden="true" /> Criar acesso
+                  </button>
+                  <span v-else class="text-kairos-muted">sem acesso</span>
+                </span>
               </th>
               <td class="mono direita">{{ c.clientes }}</td>
               <td class="mono col-larga text-kairos-muted">{{ c.porNivel.A }} · {{ c.porNivel.B }} · {{ c.porNivel.C }}</td>
@@ -182,7 +190,7 @@ async function salvar() {
                 <span class="mono">{{ formatarData(c.ultimoEnvio) }}</span>
                 <span v-if="c.envios > 1"> · {{ c.envios }} envios</span>
               </td>
-              <td class="acesso">
+              <td class="acesso col-acesso">
                 <span v-if="c.login" class="mono block max-w-[22ch] truncate text-kairos-muted" :title="c.login">{{ c.login }}</span>
                 <button v-else-if="auth.podeEditar" type="button" class="link-acao" @click="abrir({ consultor: c })">
                   <KeyRound class="size-4" aria-hidden="true" /> Criar acesso
@@ -272,6 +280,9 @@ async function salvar() {
   font-weight: 400;
   color: var(--muted);
 }
+.acesso-celular {
+  display: none;
+}
 .esqueleto {
   display: block;
   height: 1.25rem;
@@ -284,7 +295,8 @@ async function salvar() {
     background: rgba(255, 255, 255, 0.09);
   }
 }
-@media (max-width: 37.4375em) {
+/* Até 1139px as 7 colunas não cabem: contratos e sinais passam para a linha de baixo do nome. */
+@media (max-width: 71.1875em) {
   .tabela .col-larga {
     display: none;
   }
@@ -294,9 +306,20 @@ async function salvar() {
   .tabela .consultor {
     white-space: normal;
   }
+}
+@media (max-width: 37.4375em) {
   .tabela th,
   .tabela td {
     padding-inline: 1rem;
+  }
+  .tabela .col-acesso {
+    display: none;
+  }
+  .acesso-celular {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 400;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -33,6 +33,20 @@ const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 })
 const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const estatisticasCarteira = computed(() => store.estatisticas.filter((e) => e.recorte === 'carteira'))
+// A mesma estatística com medidas nas linhas, para a tabela do celular.
+const estatisticasVirada = computed(() => {
+  const es = estatisticasCarteira.value
+  const cv = (e) => (e.coeficienteVariacao == null ? '—' : numero.format(e.coeficienteVariacao) + '%')
+  return [
+    { nome: 'Média', valores: es.map((e) => moedaCurta.format(e.media)) },
+    { nome: 'Mediana', valores: es.map((e) => moedaCurta.format(e.mediana)) },
+    { nome: 'Desvio padrão', valores: es.map((e) => moedaCurta.format(e.desvioPadrao)) },
+    { nome: 'Amplitude', valores: es.map((e) => moedaCurta.format(e.amplitude)) },
+    { nome: 'CV', valores: es.map(cv) },
+    { nome: 'Q1', valores: es.map((e) => moedaCurta.format(e.q1)) },
+    { nome: 'Q3', valores: es.map((e) => moedaCurta.format(e.q3)) },
+  ]
+})
 
 // ---------- Previsões ----------
 const ABAS = [
@@ -235,7 +249,7 @@ function alternarTipo(tipo) {
         <p class="mt-1 max-w-[70ch] text-sm text-kairos-muted text-pretty">
           CV (coeficiente de variação) acima de 30% indica carteira desigual: a média sozinha engana, olhe a mediana.
         </p>
-        <div class="mt-4 overflow-x-auto">
+        <div class="mt-4 overflow-x-auto max-[56.1875em]:hidden">
           <table class="w-full text-sm">
             <thead class="text-left text-kairos-muted">
               <tr><th class="py-2 pr-4 font-normal">Medida</th><th class="pr-4 font-normal">Média</th><th class="pr-4 font-normal">Mediana</th>
@@ -253,6 +267,23 @@ function alternarTipo(tipo) {
             </tbody>
           </table>
         </div>
+        <!-- No celular e no tablet as 7 colunas não cabem: a mesma tabela, virada (medidas nas linhas). -->
+        <table class="mt-4 hidden w-full text-sm max-[56.1875em]:table">
+          <thead class="text-left text-kairos-muted">
+            <tr>
+              <th class="py-2 pr-3 font-normal"><span class="sr-only">Medida</span></th>
+              <th v-for="e in estatisticasCarteira" :key="e.medida" class="py-2 pr-3 text-right font-normal last:pr-0">
+                {{ e.medida === 'receita_mensal' ? 'Receita mensal por cliente' : 'Faturamento anual' }}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="mono">
+            <tr v-for="linha in estatisticasVirada" :key="linha.nome" class="border-t border-[var(--line)]">
+              <th scope="row" class="py-2 pr-3 text-left font-sans font-normal text-kairos-muted">{{ linha.nome }}</th>
+              <td v-for="(v, k) in linha.valores" :key="k" class="py-2 pr-3 text-right last:pr-0">{{ v }}</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
 
       <h2 class="mt-10 text-lg font-medium">Sinais</h2>
@@ -383,7 +414,8 @@ function alternarTipo(tipo) {
 }
 @media (max-width: 56.1875em) {
   .potencial {
-    grid-template-columns: 1fr;
+    /* minmax(0, ...) e não 1fr: 1fr não encolhe abaixo do conteúdo, e em 320px o gráfico passava da tela */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .oportunidade {

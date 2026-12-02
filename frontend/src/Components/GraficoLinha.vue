@@ -101,7 +101,12 @@ const marcaHoje = {
     ctx.stroke()
     ctx.fillStyle = t.apagado
     ctx.font = `11px ${t.fonte}`
-    ctx.fillText('previsão →', x + 4, top + 10)
+    // No celular a previsão ocupa pouco espaço à direita: se o texto não cabe ali, vai para a esquerda
+    // da linha, e a seta continua apontando para a área da previsão.
+    const texto = 'previsão →'
+    const cabeADireita = x + 4 + ctx.measureText(texto).width <= chart.chartArea.right
+    ctx.textAlign = cabeADireita ? 'left' : 'right'
+    ctx.fillText(texto, cabeADireita ? x + 4 : x - 4, top + 10)
     ctx.restore()
   },
 }

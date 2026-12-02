@@ -114,6 +114,25 @@ function linhas(texto) {
   return resultado.map((l) => (l.length > cabe + 2 ? l.slice(0, cabe) + '…' : l))
 }
 
+// Largura de um texto do eixo, medida com a fonte de verdade (CHAR é só uma estimativa para as margens).
+let pincel
+function larguraTexto(texto) {
+  pincel ??= document.createElement('canvas').getContext('2d')
+  if (!pincel) return String(texto).length * CHAR
+  pincel.font = `12px ${getComputedStyle(document.documentElement).getPropertyValue('--font-sans') || 'sans-serif'}`
+  return pincel.measureText(String(texto)).width
+}
+
+// Com muitas categorias numa tela estreita (12 meses no celular), os rótulos não cabem lado a lado e viram
+// uma linha só de texto. Aí mostra um rótulo a cada "salto" categorias, contando a partir da última
+// (o mês mais recente sempre aparece). As barras continuam todas; o tooltip diz qual é qual.
+const saltoRotulo = computed(() => {
+  if (props.horizontal || !props.categorias.length) return 1
+  const maior = Math.max(...props.categorias.flatMap((c) => linhas(c).map(larguraTexto)))
+  return Math.max(1, Math.ceil((maior + 6) / faixa.value))
+})
+const mostrarRotulo = (i) => (props.categorias.length - 1 - i) % saltoRotulo.value === 0
+
 // ---------- tooltip: a faixa inteira da categoria é a área de toque (maior que a barra) ----------
 const ativa = ref(null)
 const tooltip = computed(() => {
@@ -209,13 +228,13 @@ const rotuloAcessivel = (b) =>
 
             <!-- rótulo da categoria -->
             <text
-              v-if="!horizontal"
+              v-if="!horizontal && mostrarRotulo(b.i)"
               class="categoria"
               :x="b.centro"
               :y="area.h + 16"
               text-anchor="middle"
             ><tspan v-for="(l, k) in linhas(b.cat)" :key="k" :x="b.centro" :dy="k === 0 ? 0 : 14">{{ l }}</tspan></text>
-            <text v-else class="categoria" :x="-12" :y="b.centro" dy="0.32em" text-anchor="end">{{ b.cat }}</text>
+            <text v-else-if="horizontal" class="categoria" :x="-12" :y="b.centro" dy="0.32em" text-anchor="end">{{ b.cat }}</text>
           </g>
 
           <!-- linha de base -->

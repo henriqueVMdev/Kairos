@@ -1225,6 +1225,14 @@ watch(
   .livro-pares {
     display: none;
   }
+  /* No celular o nome quebra em duas linhas em vez de virar "Firewall geren…". */
+  .livro li {
+    padding-block: 0.35rem;
+  }
+  .livro-nome {
+    white-space: normal;
+    line-height: 1.3;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .livro-barra {

@@ -824,13 +824,11 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
     padding-inline: 1.25rem;
   }
 }
-@media (max-width: 37.4375em) {
+/* Até 959px o módulo não tem largura para as 6 colunas (no tablet a de Contratos ficava cortada):
+   segmento, nível e sinais passam para a linha de baixo do nome, como no celular. */
+@media (max-width: 59.9375em) {
   .tabela {
     min-width: 0;
-  }
-  .tabela th,
-  .tabela td {
-    padding-inline: 1.25rem;
   }
   .tabela .col-larga {
     display: none;
@@ -838,8 +836,14 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
   .tabela .sub {
     display: block;
   }
+}
+@media (max-width: 37.4375em) {
   .tabela .cliente {
     max-width: 12rem;
+    white-space: normal;
+  }
+  /* "360 mil a 4,8 milhões" quebra em duas linhas em vez de empurrar a tabela para fora em 320px */
+  .tabela td.direita {
     white-space: normal;
   }
 }

@@ -295,7 +295,9 @@ function limparFiltros() {
     background: rgba(255, 255, 255, 0.09);
   }
 }
-@media (max-width: 37.4375em) {
+/* Até 1139px as 8 colunas não cabem (no tablet o Faturamento ficava fora da tela): código, consultor,
+   segmento, nível e sinais passam para a linha de baixo do nome. */
+@media (max-width: 71.1875em) {
   .tabela .col-larga {
     display: none;
   }
@@ -306,6 +308,8 @@ function limparFiltros() {
   .tabela .cliente {
     white-space: normal;
   }
+}
+@media (max-width: 37.4375em) {
   .tabela th,
   .tabela td {
     padding-inline: 1rem;

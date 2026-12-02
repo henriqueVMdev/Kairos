@@ -303,11 +303,12 @@ const controles = computed(() => {
 }
 @media (max-width: 56.1875em) {
   .grade {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* 1fr não encolhe abaixo do conteúdo: em 320px os cartões passavam da tela */
   }
 }
 .resultado {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* sem isto a coluna implícita não encolhe abaixo do conteúdo (320px) */
   gap: 1rem;
 }
 .painel {
