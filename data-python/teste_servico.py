@@ -127,4 +127,17 @@ with TestClient(api.app) as cliente:  # "with" roda a subida do serviço: tabela
     assert cliente.post("/consultores", headers=CHAVE, json={"nome": "ana ribeiro"}).status_code == 409
     assert cliente.post("/necessidades", headers=CHAVE, json={"nome": "x"}).status_code == 400
 
+    # Painel vazio: com o exemplo desligado (o padrão), a subida remove só o que é de exemplo. Cliente de planilha fica.
+    import exemplos  # noqa: E402
+    de_exemplo = banco.ler("SELECT COUNT(*) AS n FROM clientes WHERE email LIKE '%@exemplo.kairos'")["n"][0]
+    reais = banco.ler("SELECT COUNT(*) AS n FROM clientes WHERE email IS NULL OR email NOT LIKE '%@exemplo.kairos'")["n"][0]
+    assert de_exemplo == 10 and reais >= 2, (de_exemplo, reais)
+    assert exemplos.popular(False) == 10
+    assert banco.ler("SELECT COUNT(*) AS n FROM clientes WHERE email LIKE '%@exemplo.kairos'")["n"][0] == 0
+    assert banco.ler("SELECT COUNT(*) AS n FROM clientes")["n"][0] == reais
+    assert banco.ler("SELECT COUNT(*) AS n FROM fotografias WHERE exemplo = 1")["n"][0] == 0
+    assert banco.ler("SELECT COUNT(*) AS n FROM contrato c JOIN clientes k ON k.id = c.cliente_id")["n"][0] >= 0
+    assert exemplos.popular(False) == 0          # de novo: nada a remover
+    assert banco.ler("SELECT COUNT(*) AS n FROM necessidades")["n"][0] == 11   # a referência fica
+
 print("ok")

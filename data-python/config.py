@@ -28,8 +28,10 @@ DB_PASSWORD = os.environ.get("DB_PASSWORD", "kairos")
 # documentação): só o backend, que valida login e permissão, pode mandar o Python gravar.
 CHAVE_SERVICO = os.environ.get("KAIROS_PYTHON_CHAVE", "")
 
-# Popula clientes, contratos e histórico de demonstração quando o banco está vazio.
-DADOS_EXEMPLO = os.environ.get("KAIROS_DADOS_EXEMPLO", "true").lower() == "true"
+# Dados de demonstração (clientes, contratos e 27 meses de histórico). Desligado por padrão: o painel começa vazio
+# e só se enche com a planilha enviada. Com "false", a subida também REMOVE do banco os dados de exemplo que sobraram
+# (só o que está marcado como exemplo). Ligue com KAIROS_DADOS_EXEMPLO=true para uma demonstração.
+DADOS_EXEMPLO = os.environ.get("KAIROS_DADOS_EXEMPLO", "false").lower() == "true"
 
 # Porta do serviço (python api.py). O backend chama http://localhost:8000 por padrão (KAIROS_PYTHON_URL).
 PORTA = int(os.environ.get("PORT", "8000"))

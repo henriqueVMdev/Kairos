@@ -311,7 +311,7 @@ Na subida o serviço:
 
 1. recusa subir sem `KAIROS_PYTHON_CHAVE`;
 2. cria as tabelas que ainda não existem (as que existem ficam como estão, com os dados);
-3. com o banco vazio, coloca os dados de exemplo (10 clientes, contratos, preços e 27 meses de histórico) e a referência de necessidades por segmento;
+3. coloca a referência de preços e de necessidades por segmento. Os dados de exemplo (10 clientes, contratos e 27 meses de histórico) só entram com `KAIROS_DADOS_EXEMPLO=true`; com `false` (o padrão), o que sobrou de exemplo é removido e o painel fica vazio até a planilha;
 4. tira a fotografia do dia;
 5. se ainda não há sinais, calcula previsões e sinais em segundo plano.
 
@@ -326,7 +326,7 @@ O `config.py` lê, nesta ordem de prioridade: variável de ambiente do sistema, 
 | `KAIROS_PYTHON_CHAVE` | | Obrigatória. Chave que o backend manda em `X-Chave-Servico` |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/kairos` | Banco. Aceita o formato do Java (`jdbc:postgresql://...`) e o comum (`postgresql://usuario:senha@servidor/kairos`, que o Render entrega); `banco.py` converte os dois para `postgresql+psycopg://` |
 | `DB_USER`, `DB_PASSWORD` | `kairos` / `kairos` | Usuário e senha do banco |
-| `KAIROS_DADOS_EXEMPLO` | `true` | Dados de demonstração quando o banco está vazio |
+| `KAIROS_DADOS_EXEMPLO` | `false` | `true` coloca dados de demonstração quando o banco está vazio. `false` deixa o painel vazio até a planilha e remove da subida o que sobrou de exemplo (só o que está marcado como exemplo) |
 | `HOST` | `127.0.0.1` | Endereço em que o serviço escuta (`0.0.0.0` no Docker) |
 | `PORT` | `8000` | Porta |
 

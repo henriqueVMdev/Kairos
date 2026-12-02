@@ -1,7 +1,8 @@
 """Dados de DEMONSTRAÇÃO e referência inicial, criados quando o serviço sobe com o banco vazio.
 
-  popular_exemplos()     10 clientes, contratos e serviços de exemplo (KAIROS_DADOS_EXEMPLO=true);
-  popular_precos()       preços de demonstração dos serviços (marcados como exemplo);
+  popular_exemplos()     10 clientes, contratos e serviços de exemplo (só com KAIROS_DADOS_EXEMPLO=true);
+  remover_exemplos()     com KAIROS_DADOS_EXEMPLO=false (o padrão) tira do banco o que sobrou de exemplo;
+  popular_precos()       preços de referência dos serviços (marcados como exemplo; sempre, se a tabela estiver vazia);
   popular_historico()    27 meses de fotografias inventadas, para gráficos e previsões terem o que mostrar;
   popular_necessidades() a referência inicial de necessidades por segmento e porte (sempre, se a tabela estiver vazia).
 
@@ -214,13 +215,32 @@ def popular_necessidades():
                                   pergunta=pe, referencia_inicial=True) for n, seg, p, i, a, mo, pe in NECESSIDADES)
 
 
-def popular(dados_exemplo: bool):
-    """Tudo o que roda na subida do serviço, na ordem certa."""
+def remover_exemplos() -> int:
+    """Tira do banco o que é de demonstração: os clientes de exemplo (com contratos, serviços e sinais) e as
+    fotografias de exemplo. Devolve quantos clientes saíram.
+
+    Só mexe no que está marcado como exemplo (e-mail @exemplo.kairos, fotografia exemplo = true): clientes que
+    vieram de planilha ficam. Roda com KAIROS_DADOS_EXEMPLO=false, para o painel só ter o que a planilha trouxe.
+    """
+    with banco.sessao() as s:
+        ids = list(s.scalars(select(Cliente.id).where(func.lower(Cliente.email).like(f"%{DOMINIO_EXEMPLO}"))))
+        for id_ in ids:
+            carteira.excluir_cliente(s, id_)
+        s.execute(delete(Fotografia).where(Fotografia.exemplo.is_(True)))
+    return len(ids)
+
+
+def popular(dados_exemplo: bool) -> int:
+    """Tudo o que roda na subida do serviço, na ordem certa. Devolve quantos clientes de exemplo foram removidos."""
+    removidos = 0
     if dados_exemplo:
         popular_exemplos()
-        popular_precos()
+    else:
+        removidos = remover_exemplos()
+    popular_precos()  # referência de preços, como as necessidades: a planilha sem valor mensal precisa deles
     with banco.sessao() as s:
         carteira.recalcular_todos(s)  # preços ou clientes podem ter mudado com o serviço desligado
     if dados_exemplo:
         popular_historico()
     popular_necessidades()
+    return removidos

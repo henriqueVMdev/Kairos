@@ -49,12 +49,16 @@ async def ciclo_de_vida(app: FastAPI):
         raise RuntimeError("Defina KAIROS_PYTHON_CHAVE (no data-python/.env ou no backend/.env): "
                            "é a chave que o backend usa para chamar este serviço.")
     banco.criar_tabelas()
-    exemplos.popular(config.DADOS_EXEMPLO)
+    removidos = exemplos.popular(config.DADOS_EXEMPLO)
     fotografia.registrar_hoje()
     with banco.sessao() as s:
         sem_sinais = not s.scalar(select(func.count()).select_from(banco.Insight))
-    if sem_sinais:
-        # Primeira subida: calcula sinais e previsões em segundo plano (o serviço já atende enquanto isso).
+        tem_clientes = bool(s.scalar(select(func.count()).select_from(banco.Cliente)))
+    if removidos:
+        log.warning("Dados de exemplo removidos: %s clientes.", removidos)
+    if (sem_sinais and tem_clientes) or (removidos and tem_clientes):
+        # Primeira subida (ou saíram os exemplos e sobraram clientes reais): calcula sinais e previsões em
+        # segundo plano (o serviço já atende enquanto isso). Sem clientes não há o que calcular.
         threading.Thread(target=_recalcular_no_log, daemon=True).start()
     yield
 

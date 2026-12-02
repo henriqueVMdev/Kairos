@@ -141,7 +141,7 @@ python -m venv .venv
 .venv/bin/python api.py                       # Windows: .venv\Scripts\python api.py
 ```
 
-Na primeira subida o Python cria as tabelas, coloca dados de exemplo (clientes, contratos e 27 meses de histórico) e calcula sinais e previsões em segundo plano. Confira em http://localhost:8000/health a resposta `{"status": "ok", "banco": "ok"}`.
+Na primeira subida o Python cria as tabelas e a referência de necessidades e preços. O painel começa vazio: os clientes só aparecem depois que a planilha é enviada (ou que um consultor cadastra um cliente). Para uma demonstração com clientes, contratos e 27 meses de histórico inventados, suba com `KAIROS_DADOS_EXEMPLO=true`. Confira em http://localhost:8000/health a resposta `{"status": "ok", "banco": "ok"}`.
 
 ### 2. Backend (porta 8080)
 
