@@ -83,6 +83,23 @@ class AutenticacaoTest {
     }
 
     @Test
+    void swaggerAbreSemTokenComEsquemaBearerEAsRotasDeDadosContinuamFechadas() throws Exception {
+        // A página e a especificação são abertas (sem login)...
+        mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.info.title").value("Kairós: API"))
+            .andExpect(jsonPath("$.components.securitySchemes.jwt.scheme").value("bearer"))
+            .andExpect(jsonPath("$.paths['/api/clientes/resumo']").exists())
+            // ...login e "Criar conta" sem cadeado; as demais rotas com o cadeado do token.
+            .andExpect(jsonPath("$.paths['/api/auth/login'].post.security.length()").value(0))
+            .andExpect(jsonPath("$.paths['/api/auth/registro'].post.security.length()").value(0));
+        // ...mas os dados continuam exigindo o token.
+        mvc.perform(get("/api/clientes/resumo")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void loginCertoDevolveTokenQueAbreAApi() throws Exception {
         // E-mail com maiúscula e espaço: o login normaliza.
         String auth = DadosDeTeste.token(mvc, " Teste@Kairos.local ", "senha-de-teste");

@@ -16,7 +16,7 @@ Volta para a [visão geral do projeto](../README.md).
 | Bean Validation (`spring-boot-starter-validation`) | | `@NotBlank`, `@Email`, `@Size`, `@Pattern`... nos DTOs, conferidos com `@Valid` |
 | JJWT | 0.13 | Gera e confere os tokens JWT (HS256) |
 | Driver JDBC PostgreSQL | | Conexão com o banco (o PostgreSQL do Render ou o do `compose.yaml`) |
-| springdoc-openapi | 2.8 | Especificação OpenAPI gerada a partir dos controllers (`/v3/api-docs`, com token) |
+| springdoc-openapi | 2.8 | Swagger UI (`/swagger-ui.html`) e especificação OpenAPI (`/v3/api-docs`) geradas a partir dos controllers |
 | JUnit 5 + MockMvc + H2 | | Testes da API num banco em memória, sem o Python |
 
 ## URLs
@@ -25,9 +25,12 @@ Volta para a [visão geral do projeto](../README.md).
 |---|---|
 | Produção (Render) | https://kairos-backend-kv2w.onrender.com/api |
 | Desenvolvimento | http://localhost:8080/api |
-| OpenAPI (JSON) | `/v3/api-docs`, com o cabeçalho `Authorization: Bearer ...` |
+| Swagger UI | https://kairos-backend-kv2w.onrender.com/swagger-ui.html (local: http://localhost:8080/swagger-ui.html) |
+| OpenAPI (JSON) | `/v3/api-docs` (aberto, como o Swagger UI) |
 
-Tudo, menos o login, exige token: abrir uma rota direto no navegador responde 401. A lista completa está em [Endpoints](#endpoints).
+Tudo, menos o login, o "Criar conta" e a documentação, exige token: abrir uma rota direto no navegador responde 401. A lista completa está em [Endpoints](#endpoints).
+
+**Testar pelo Swagger UI:** abra `/swagger-ui.html`, rode `POST /api/auth/login` com "Try it out", copie o `token` da resposta, clique em **Authorize**, cole só o token e confirme. Daí em diante as rotas com cadeado respondem como no site (GET para qualquer perfil, o resto só para CONSULTOR). O serviço Python tem a própria documentação em `/docs`, mas ela só consegue chamar as rotas com a chave `X-Chave-Servico`.
 
 No plano gratuito do Render o serviço dorme depois de 15 minutos sem acesso, e a primeira chamada depois disso leva até um minuto.
 

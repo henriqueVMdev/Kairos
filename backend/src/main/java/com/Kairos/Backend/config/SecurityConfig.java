@@ -32,6 +32,9 @@ public class SecurityConfig {
                 // "/error": quando algo dá errado fora dos controllers, o Spring repassa para /error montar a resposta.
                 // /api/auth/registro: "Criar conta" aberto; só cria CONSULTOR (ver UsuarioController.registro).
                 .requestMatchers("/api/auth/login", "/api/auth/registro", "/error").permitAll()
+                // Documentação da API (Swagger UI e a especificação OpenAPI): a página é aberta, mas as rotas que ela
+                // chama continuam pedindo o token (botão "Authorize"). Ver OpenApiConfig.
+                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                 // GET (consultar) = qualquer usuário logado, CONSULTOR ou CLIENTE.
                 .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                 // Simulação de cenários: é POST (leva as premissas no corpo), mas não grava nada.

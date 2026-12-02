@@ -55,6 +55,14 @@ kairos:
     senha: ${KAIROS_USUARIO_SENHA:}
     nome: ${KAIROS_USUARIO_NOME:Ana Ribeiro}
 
+# Documentação da API (springdoc): Swagger UI em /swagger-ui.html e especificação em /v3/api-docs (config/OpenApiConfig.java).
+springdoc:
+  swagger-ui:
+    # Mantém o token colado no "Authorize" depois de recarregar a página.
+    persist-authorization: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+
 server:
   error:
     # Erros fora dos controllers (raros: os de dentro passam pelo TratamentoDeErros) mostram a mensagem,
