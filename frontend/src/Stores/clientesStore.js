@@ -81,7 +81,7 @@ export const useClientesStore = defineStore('clientes', {
       }
     },
 
-    // Cadastro de um cliente (/clientes/novo). Devolve o id para a tela abrir a ficha.
+    // Cadastro de um cliente (o popup "Novo cliente" da tela /clientes). Devolve o id para a tela abrir a ficha.
     // Erros (e-mail ou código repetido, validação) sobem para o formulário mostrar.
     async criarCliente(dados) {
       const { id } = await clientesService.criar(dados)

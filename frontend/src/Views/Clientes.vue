@@ -1,13 +1,16 @@
 <script setup>
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, Upload as UploadIcon, Plus, RotateCw, ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
+import ClienteNovoModal from '../Components/ClienteNovoModal.vue'
 import { useClientesStore } from '../Stores/clientesStore.js'
 import { useAuthStore } from '../Stores/authStore.js'
 
 const store = useClientesStore()
 const auth = useAuthStore()
+// Popup "Novo cliente" (só CONSULTOR cadastra: o backend recusa com 403 de qualquer jeito).
+const novoAberto = ref(false)
 onMounted(() => {
   if (!store.lista) store.carregarLista()
 })
@@ -48,9 +51,9 @@ function limparFiltros() {
           <RouterLink to="/upload" class="botao-secundario">
             <UploadIcon class="size-4" aria-hidden="true" /> Enviar planilha
           </RouterLink>
-          <RouterLink v-if="auth.podeEditar" to="/clientes/novo" class="botao-primario">
+          <button v-if="auth.podeEditar" type="button" class="botao-primario" @click="novoAberto = true">
             <Plus class="size-4" aria-hidden="true" /> Novo cliente
-          </RouterLink>
+          </button>
         </div>
       </div>
 
@@ -75,9 +78,9 @@ function limparFiltros() {
           <RouterLink to="/upload" class="botao-primario">
             <UploadIcon class="size-4" aria-hidden="true" /> Enviar a primeira planilha
           </RouterLink>
-          <RouterLink v-if="auth.podeEditar" to="/clientes/novo" class="botao-secundario">
+          <button v-if="auth.podeEditar" type="button" class="botao-secundario" @click="novoAberto = true">
             <Plus class="size-4" aria-hidden="true" /> Cadastrar um cliente
-          </RouterLink>
+          </button>
         </div>
       </section>
 
@@ -175,6 +178,8 @@ function limparFiltros() {
         </nav>
       </template>
     </main>
+
+    <ClienteNovoModal v-if="auth.podeEditar" :aberto="novoAberto" @fechar="novoAberto = false" />
   </div>
 </template>
 
