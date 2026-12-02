@@ -28,7 +28,7 @@ class DadosDeTeste {
 
     // Apaga tudo menos os usuários (o usuário inicial é criado uma vez, quando o backend sobe).
     void limpar() {
-        for (String tabela : new String[] {"insights", "atendimentos", "servico", "contrato", "telemetria", "fotografias",
+        for (String tabela : new String[] {"envio_clientes", "insights", "atendimentos", "servico", "contrato", "telemetria", "fotografias",
                                            "previsoes", "precos_servicos", "necessidades", "clientes"}) {
             jdbc.update("DELETE FROM " + tabela);
         }
@@ -73,9 +73,14 @@ class DadosDeTeste {
             data, recorte, chave, metrica, valor, exemplo);
     }
 
-    void envio(int consultor, String arquivo, int registros) {
-        inserir("INSERT INTO telemetria (consultor_id, nome_arquivo, registros_processados, status, data_upload)"
+    int envio(int consultor, String arquivo, int registros) {
+        return inserir("INSERT INTO telemetria (consultor_id, nome_arquivo, registros_processados, status, data_upload)"
             + " VALUES (?, ?, ?, 'PROCESSADO', CURRENT_TIMESTAMP)", consultor, arquivo, registros);
+    }
+
+    // O cliente veio nesse envio de planilha (tabela envio_clientes, chave composta: sem id gerado).
+    void vinculo(int envio, int cliente) {
+        jdbc.update("INSERT INTO envio_clientes (telemetria_id, cliente_id) VALUES (?, ?)", envio, cliente);
     }
 
     // INSERT que devolve o id gerado pelo banco.

@@ -212,7 +212,7 @@ Cada push na `main` publica de novo (`autoDeploy`). O plano gratuito não tem re
 - **CONSULTOR:** faz tudo: envia planilhas, edita e exclui clientes, contratos e serviços, recalcula sinais e cria acessos.
 - **CLIENTE:** só consulta. A API recusa qualquer alteração com 403.
 
-Não existe cadastro aberto. Novos acessos são criados por um consultor logado, em `/consultores`. O primeiro usuário sai do `backend/.env`.
+O cadastro é aberto só para consultor: o "Criar conta" da tela de login cria uma conta CONSULTOR (nome, e-mail e senha) e já entra logado. Um consultor logado também cria acessos em `/consultores`. O primeiro usuário sai do `backend/.env`.
 
 ## Testes
 

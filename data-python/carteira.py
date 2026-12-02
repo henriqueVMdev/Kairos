@@ -13,8 +13,8 @@ from datetime import date
 from sqlalchemy import delete, func, select
 
 import limpeza
-from banco import (Atendimento, Cliente, Consultor, Contrato, Insight, Necessidade, PrecoServico, Servico,
-                   Telemetria)
+from banco import (Atendimento, Cliente, Consultor, Contrato, EnvioCliente, Insight, Necessidade, PrecoServico,
+                   Servico, Telemetria)
 
 
 class Recusado(Exception):
@@ -138,6 +138,12 @@ def salvar_lote(s, nome_arquivo: str | None, consultor_id: int | None, linhas: l
         quem_enviou = Consultor(nome="Consultor padrão", area=0)
         s.add(quem_enviou)
 
+    s.flush()  # o consultor "padrão", se acabou de ser criado, precisa de id
+    envio = Telemetria(nome_arquivo=(nome_arquivo or "planilha")[:255], registros_processados=len(linhas),
+                       status="PROCESSADO", consultor_id=quem_enviou.id)
+    s.add(envio)
+    s.flush()  # o envio ganha id: cada cliente do laço é ligado a ele (o painel "desta planilha")
+
     cache_consultores = {}
     criados = atualizados = 0
     for linha in clientes:
@@ -167,6 +173,7 @@ def salvar_lote(s, nome_arquivo: str | None, consultor_id: int | None, linhas: l
         cliente.consultor = _consultor_por_nome(s, linha["consultor"], cache_consultores)
         s.add(cliente)
         s.flush()
+        s.add(EnvioCliente(telemetria_id=envio.id, cliente_id=cliente.id))
 
         # Serviços da planilha: a planilha é a fonte da verdade, então a lista é substituída.
         # Os serviços ligados a contratos (cadastrados na tela) ficam.
@@ -175,9 +182,7 @@ def salvar_lote(s, nome_arquivo: str | None, consultor_id: int | None, linhas: l
         s.flush()
         sincronizar_receita(s, cliente, linha["valorMensal"])
 
-    s.flush()  # o consultor "padrão", se acabou de ser criado, precisa de id para a telemetria
-    s.add(Telemetria(nome_arquivo=(nome_arquivo or "planilha")[:255], registros_processados=len(linhas),
-                     status="PROCESSADO", consultor_id=quem_enviou.id))
+    s.flush()
     return {"criados": criados, "atualizados": atualizados, "descartados": descartes}
 
 
@@ -236,6 +241,20 @@ def criar_cliente(s, dados: dict, consultor_id: int | None) -> int:
     return cliente.id
 
 
+def vincular_envio_antigo(s) -> int:
+    """Envios de antes do vínculo cliente-envio: se há UM só envio e nenhum vínculo, liga a ele os clientes que
+    vieram de planilha (não os de exemplo nem os cadastrados à mão, CAD-xxxx). Com mais de um envio não dá para
+    saber qual cliente veio de qual, então não adivinha. Devolve quantos vínculos criou."""
+    envios = list(s.scalars(select(Telemetria.id)))
+    if len(envios) != 1 or s.scalar(select(func.count()).select_from(EnvioCliente)):
+        return 0
+    ids = s.scalars(select(Cliente.id).where(
+        Cliente.codigo.is_not(None), ~Cliente.codigo.like("CAD-%"),
+        (Cliente.email.is_(None)) | (~func.lower(Cliente.email).like("%@exemplo.kairos")))).all()
+    s.add_all(EnvioCliente(telemetria_id=envios[0], cliente_id=i) for i in ids)
+    return len(ids)
+
+
 def editar_cliente(s, id_: int, dados: dict):
     cliente = _buscar(s, Cliente, id_, "Cliente")
     for campo, valor in _campos_do_formulario(s, dados, id_).items():
@@ -246,6 +265,7 @@ def excluir_cliente(s, id_: int):
     """Apaga o cliente e o que depende dele. A ordem importa por causa das chaves estrangeiras:
     sinais -> atendimentos -> serviços -> contratos -> cliente."""
     cliente = _buscar(s, Cliente, id_, "Cliente")
+    s.execute(delete(EnvioCliente).where(EnvioCliente.cliente_id == id_))
     s.execute(delete(Insight).where(Insight.cliente_id == id_))
     s.execute(delete(Atendimento).where(Atendimento.cliente_id == id_))
     s.execute(delete(Servico).where(Servico.cliente_id == id_))

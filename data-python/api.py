@@ -50,6 +50,10 @@ async def ciclo_de_vida(app: FastAPI):
                            "é a chave que o backend usa para chamar este serviço.")
     banco.criar_tabelas()
     removidos = exemplos.popular(config.DADOS_EXEMPLO)
+    with banco.sessao() as s:
+        ligados = carteira.vincular_envio_antigo(s)  # envio de antes do vínculo cliente-envio (só se houver um)
+    if ligados:
+        log.warning("Envio antigo ligado a %s clientes.", ligados)
     fotografia.registrar_hoje()
     with banco.sessao() as s:
         sem_sinais = not s.scalar(select(func.count()).select_from(banco.Insight))

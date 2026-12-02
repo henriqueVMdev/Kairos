@@ -58,7 +58,7 @@ Tudo o que chega pela rede pode ter sido montado à mão, sem passar pela tela. 
 
 - **O lote da planilha é validado de novo.** O frontend já conferiu, mas `LoteClientesDTO.Linha` repete as regras (código, consultor, segmento e nível obrigatórios; nível A, B ou C; e-mail válido; valores não negativos; até 20.000 linhas). Um lote inválido para em 400 e **nem chega ao Python** (teste `loteInvalidoPara400SemChamarOPython`).
 - **Quem enviou vem do token, não do corpo.** O consultor do envio, o autor de um atendimento e o perfil saem do JWT assinado. Mandar `"role": "CONSULTOR"` ou `"consultorId": 1` no JSON não muda nada.
-- **Não há cadastro aberto.** `POST /api/auth/cadastro` exige um CONSULTOR logado. Com cadastro aberto, bastaria escolher o próprio perfil para ganhar acesso de edição.
+- **Cadastro aberto só para consultor.** `POST /api/auth/registro` é público (o "Criar conta" do login) e o perfil é fixado no servidor: o corpo não tem `role`, então ninguém escolhe o próprio perfil. Ele cria o consultor (pelo Python) e o acesso ligado a ele e já devolve o token. `POST /api/auth/cadastro`, que aceita escolher o perfil, continua exigindo um CONSULTOR logado. Como a rota é aberta, quem tem o link cria conta e passa a editar a carteira (decisão do projeto; um código de convite seria o próximo passo).
 - **O login não revela quem existe.** "E-mail não cadastrado" e "senha errada" recebem a mesma mensagem.
 - **O Python só aceita o backend.** A chave `KAIROS_PYTHON_CHAVE` vai no cabeçalho `X-Chave-Servico` e nunca passa pelo navegador.
 - **Erros não vazam detalhes.** A resposta traz a mensagem ("Cliente 9 não encontrado."), nunca o stack trace. A causa de um erro 500 vai só para o log.
@@ -164,7 +164,7 @@ src/main/resources/
 | Chamada ao Python | | `PythonCliente` | |
 | Configuração | | `SecurityConfig`, `JwtFiltro`, `TratamentoDeErros`, `UsuarioInicial` | |
 
-`UsuarioInicial` cria o primeiro CONSULTOR quando a tabela `usuarios` está vazia, com o e-mail e a senha do `.env`. Sem ele ninguém conseguiria entrar, porque o cadastro exige um consultor logado.
+`UsuarioInicial` cria o primeiro CONSULTOR quando a tabela `usuarios` está vazia, com o e-mail e a senha do `.env`. Sem ele o primeiro acesso dependeria de alguém criar uma conta pelo "Criar conta" do login.
 
 ### Modelo de dados
 
@@ -229,6 +229,7 @@ Todos começam com `/api`. "Python" indica que o backend repassa a chamada ao se
 | Método | Rota | Perfil | O que faz | Python |
 |---|---|---|---|---|
 | POST | `/auth/login` | público | Confere e-mail e senha e devolve `{ token, email, role, consultor }` | |
+| POST | `/auth/registro` | aberta | "Criar conta": cria um consultor e o acesso dele (`nome`, `email`, `senha`); perfil sempre CONSULTOR; devolve o token | |
 | POST | `/auth/cadastro` | CONSULTOR | Cria o acesso de um usuário (`email`, `senha`, `role`, `consultorId`) | |
 | GET | `/painel` | logado | Resumo da carteira para o Painel | |
 | GET | `/clientes` | logado | Lista os clientes | |

@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import { Upload as UploadIcon, RotateCw } from 'lucide-vue-next'
 import AppHeader from '../Components/AppHeader.vue'
 import GraficoXY from '../Components/GraficoXY.vue'
@@ -10,12 +10,28 @@ import { useAuthStore } from '../Stores/authStore.js'
 import { useSeriesStore } from '../Stores/seriesStore.js'
 import { nomeMes, ultimoMesExemplo } from '../lib/series.js'
 
+// envioId vem da rota /painel/planilha/:envioId: o painel só com os clientes daquela planilha. Sem ele, a carteira inteira.
+const props = defineProps({ envioId: { type: [String, Number], default: null } })
+const router = useRouter()
 const store = usePainelStore()
 const seriesStore = useSeriesStore()
-onMounted(() => {
-  store.carregar()
-  seriesStore.carregar({ forcar: true }) // a carteira pode ter mudado desde a última visita
+const envioAtual = computed(() => (props.envioId ? Number(props.envioId) : null))
+function carregarTudo() {
+  store.carregar(envioAtual.value)
+  // O histórico e a previsão são da carteira inteira: não existem por planilha.
+  if (!envioAtual.value) seriesStore.carregar({ forcar: true }) // a carteira pode ter mudado desde a última visita
+}
+onMounted(carregarTudo)
+watch(envioAtual, carregarTudo)
+
+// Seletor do recorte: "Carteira inteira" ou uma planilha enviada.
+const recorte = computed({
+  get: () => (envioAtual.value ? String(envioAtual.value) : ''),
+  set: (v) => router.push(v ? `/painel/planilha/${v}` : '/painel'),
 })
+const envioSelecionado = computed(() => store.envios.find((e) => e.id === envioAtual.value) ?? null)
+const rotuloEnvio = (e) =>
+  `${e.nomeArquivo} · ${formatarDataHora(e.data)}${e.clientes != null ? ` · ${e.clientes} ${e.clientes === 1 ? 'cliente' : 'clientes'}` : ''}`
 
 // ---------- Receita mensal: histórico e previsão ----------
 const moedaCurta = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 })
@@ -161,10 +177,31 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
     <main class="kairos-container pt-8 pb-16 sm:pt-10">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <h1 class="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1] font-medium tracking-[-0.035em]">Painel</h1>
-        <RouterLink v-if="d && !store.vazio" to="/upload" class="botao-secundario">
-          <UploadIcon class="size-4" aria-hidden="true" /> Enviar planilha
-        </RouterLink>
+        <div class="flex flex-wrap items-center gap-2">
+          <label v-if="store.envios.length" class="seletor-recorte">
+            <span class="sr-only">Dados do painel</span>
+            <select v-model="recorte" class="campo">
+              <option value="">Carteira inteira</option>
+              <option v-for="e in store.envios" :key="e.id" :value="String(e.id)">{{ rotuloEnvio(e) }}</option>
+            </select>
+          </label>
+          <RouterLink v-if="d && !store.vazio" to="/upload" class="botao-secundario">
+            <UploadIcon class="size-4" aria-hidden="true" /> Enviar planilha
+          </RouterLink>
+        </div>
       </div>
+
+      <!-- De onde vêm os números: a carteira inteira ou uma planilha. -->
+      <p v-if="d && envioAtual" class="mt-4 text-sm text-kairos-muted" role="status">
+        Mostrando só os clientes de <strong class="font-medium text-kairos-white">{{ envioSelecionado?.nomeArquivo ?? `planilha ${envioAtual}` }}</strong>.
+        Os números são os de hoje desses clientes (o cliente é um só na carteira, com os dados do último envio).
+        <RouterLink to="/painel" class="link-acao ml-1">Ver a carteira inteira</RouterLink>
+      </p>
+      <p v-else-if="d && !store.vazio" class="mt-4 text-sm text-kairos-muted">
+        Carteira inteira: {{ numero.format(d.clientes.total) }} {{ d.clientes.total === 1 ? 'cliente' : 'clientes' }}<template v-if="store.envios.length">,
+        de {{ store.envios.length }} {{ store.envios.length === 1 ? 'planilha' : 'planilhas' }}
+        (último envio em {{ formatarDataHora(store.envios[0].data) }})</template>.
+      </p>
 
       <p v-if="d?.dadosDeExemplo" class="mt-4 text-sm text-kairos-muted">
         Este painel inclui dados de exemplo, marcados com “(exemplo)” no nome do cliente.
@@ -183,6 +220,14 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
       </div>
 
       <!-- Carteira vazia -->
+      <section v-else-if="d && store.vazio && envioAtual" class="vazio-geral mt-8" aria-labelledby="vazio-titulo">
+        <h2 id="vazio-titulo" class="text-xl font-medium">Nenhum cliente ligado a esta planilha</h2>
+        <p class="mt-2 max-w-[52ch] text-kairos-muted">
+          Esta planilha foi enviada antes de o Kairós registrar quais clientes vieram em cada envio, ou todos os clientes
+          dela foram excluídos.
+        </p>
+        <RouterLink to="/painel" class="botao-secundario mt-6">Ver a carteira inteira</RouterLink>
+      </section>
       <section v-else-if="d && store.vazio" class="vazio-geral mt-8" aria-labelledby="vazio-titulo">
         <h2 id="vazio-titulo" class="text-xl font-medium">Nenhum cliente na carteira ainda</h2>
         <p class="mt-2 max-w-[52ch] text-kairos-muted">
@@ -197,7 +242,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
       <!-- Bento -->
       <div v-else class="bento mt-6" :aria-busy="store.carregando && !d">
         <!-- Retornos: o que ficou combinado nos atendimentos (atrasados e próximos 7 dias). Some quando não há nenhum. -->
-        <section v-if="store.retornos.length" class="modulo m-retornos" aria-labelledby="t-retornos">
+        <section v-if="!envioAtual && store.retornos.length" class="modulo m-retornos" aria-labelledby="t-retornos">
           <header class="modulo-topo">
             <h2 id="t-retornos">Retornos combinados</h2>
             <p class="text-sm text-kairos-muted">
@@ -229,7 +274,7 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
         </section>
 
         <!-- Receita mensal: histórico e previsão -->
-        <section v-if="receita?.historico.length" class="modulo m-receita" aria-labelledby="t-receita">
+        <section v-if="!envioAtual && receita?.historico.length" class="modulo m-receita" aria-labelledby="t-receita">
           <header class="modulo-topo">
             <h2 id="t-receita">Receita mensal: histórico e previsão</h2>
             <p v-if="receitaResumo" class="text-sm text-kairos-muted">
@@ -491,6 +536,14 @@ const totalInsights = computed(() => Object.values(d.value?.insights.porTipo ?? 
 </template>
 
 <style scoped>
+.seletor-recorte {
+  display: block;
+  min-width: 0;
+}
+.seletor-recorte .campo {
+  max-width: min(22rem, 100%);
+  text-overflow: ellipsis;
+}
 .painel {
   font-variant-numeric: tabular-nums;
 }

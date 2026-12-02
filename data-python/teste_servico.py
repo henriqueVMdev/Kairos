@@ -53,6 +53,21 @@ with TestClient(api.app) as cliente:  # "with" roda a subida do serviço: tabela
     assert receita.to_dict("records") == [{"valor": 2000.0, "origem": "planilha"}], receita
     assert banco.ler("SELECT COUNT(*) AS n FROM telemetria")["n"][0] == 1
 
+    # Cada envio guarda quais clientes vieram nele (o painel "só desta planilha"): os 2 válidos, não os de exemplo.
+    from sqlalchemy import text  # noqa: E402
+    import carteira  # noqa: E402
+    envio1 = int(banco.ler("SELECT id FROM telemetria")["id"][0])
+    ligados = banco.ler(f"SELECT c.codigo FROM envio_clientes e JOIN clientes c ON c.id = e.cliente_id "
+                        f"WHERE e.telemetria_id = {envio1}")["codigo"]
+    assert sorted(ligados) == ["2001", "2003"], list(ligados)
+    # Envio de antes do vínculo (sem linhas em envio_clientes) e um só: a subida liga os clientes de planilha a ele.
+    with banco.sessao() as s:
+        s.execute(text("DELETE FROM envio_clientes"))
+    with banco.sessao() as s:
+        assert carteira.vincular_envio_antigo(s) == 2   # os 10 de exemplo ficam de fora
+    with banco.sessao() as s:
+        assert carteira.vincular_envio_antigo(s) == 0   # já tem vínculo: não refaz
+
     # Reenvio do mesmo código atualiza (não duplica). E-mail de outro cliente: 409 e nada é gravado.
     r = cliente.post("/clientes/lote", headers=CHAVE, json={"clientes": [
         {"codigo": "2001", "consultor": "Diego Alves", "segmento": "Comércio", "nivel": "B"}]})

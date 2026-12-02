@@ -3,14 +3,18 @@ package com.Kairos.Backend.service;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.Kairos.Backend.dto.InsightDTO;
 import com.Kairos.Backend.dto.PainelDTO;
@@ -18,8 +22,10 @@ import com.Kairos.Backend.model.Cliente;
 import com.Kairos.Backend.model.Contrato;
 import com.Kairos.Backend.model.Insights;
 import com.Kairos.Backend.model.Servico;
+import com.Kairos.Backend.model.Telemetria;
 import com.Kairos.Backend.repository.ClienteRepository;
 import com.Kairos.Backend.repository.ContratoRepository;
+import com.Kairos.Backend.repository.EnvioClienteRepository;
 import com.Kairos.Backend.repository.InsightsRepository;
 import com.Kairos.Backend.repository.ServicoRepository;
 import com.Kairos.Backend.repository.TelemetriaRepository;
@@ -41,10 +47,12 @@ public class PainelService {
     private final ServicoRepository servicoRepository;
     private final InsightsRepository insightsRepository;
     private final TelemetriaRepository telemetriaRepository;
+    private final EnvioClienteRepository envioClienteRepository;
 
     public PainelService(ClienteRepository clienteRepository, ContratoRepository contratoRepository,
                          ServicoRepository servicoRepository, InsightsRepository insightsRepository,
-                         TelemetriaRepository telemetriaRepository) {
+                         TelemetriaRepository telemetriaRepository, EnvioClienteRepository envioClienteRepository) {
+        this.envioClienteRepository = envioClienteRepository;
         this.clienteRepository = clienteRepository;
         this.contratoRepository = contratoRepository;
         this.servicoRepository = servicoRepository;
@@ -60,9 +68,37 @@ public class PainelService {
         List<Contrato> contratos = contratoRepository.findAll();
         List<Servico> servicos = servicoRepository.findAll();
         List<Insights> insights = insightsRepository.findAllByOrderByDataGeracaoDescIdDesc();
+        Map<Integer, Long> clientesPorEnvio = TelemetriaService.contagemPorEnvio(envioClienteRepository);
+        List<PainelDTO.Envio> envios = telemetriaRepository.findTop5ByOrderByIdDesc().stream()
+            .map(t -> PainelDTO.Envio.de(t, clientesPorEnvio.get(t.getId())))
+            .toList();
+        return montar(clienteRepository.existsByEmailEndingWith(DOMINIO_EXEMPLO), clientes, contratos, servicos, insights, envios);
+    }
 
+    // GET /api/painel/envio/{id}: o mesmo painel, só com os clientes que vieram naquela planilha (e o que depende
+    // deles: contratos, serviços e sinais). Os números são os de HOJE desses clientes (o cliente é um só na carteira,
+    // com os dados do último envio), e não os da época do envio.
+    @Transactional(readOnly = true)
+    public PainelDTO montarDoEnvio(int envioId) {
+        Telemetria envio = telemetriaRepository.findById(envioId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Envio " + envioId + " não encontrado."));
+        Set<Integer> ids = new HashSet<>(envioClienteRepository.idsDoEnvio(envioId));
+
+        List<Cliente> clientes = clienteRepository.findAll().stream().filter(c -> ids.contains(c.getId())).toList();
+        List<Contrato> contratos = contratoRepository.findAll().stream()
+            .filter(c -> c.getCliente() != null && ids.contains(c.getCliente().getId())).toList();
+        List<Servico> servicos = servicoRepository.findAll().stream()
+            .filter(s -> s.cliente() != null && ids.contains(s.cliente().getId())).toList();
+        List<Insights> insights = insightsRepository.findAllByOrderByDataGeracaoDescIdDesc().stream()
+            .filter(i -> i.getCliente() != null && ids.contains(i.getCliente().getId())).toList();
+        return montar(clientes.stream().anyMatch(PainelService::ehExemplo), clientes, contratos, servicos, insights,
+            List.of(PainelDTO.Envio.de(envio, (long) ids.size())));
+    }
+
+    private PainelDTO montar(boolean dadosDeExemplo, List<Cliente> clientes, List<Contrato> contratos,
+                             List<Servico> servicos, List<Insights> insights, List<PainelDTO.Envio> envios) {
         return new PainelDTO(
-            clienteRepository.existsByEmailEndingWith(DOMINIO_EXEMPLO),
+            dadosDeExemplo,
             resumoClientes(clientes),
             porSegmento(clientes),
             porFaixa(clientes),
@@ -71,9 +107,7 @@ public class PainelService {
             resumoContratos(contratos),
             porCategoria(servicos),
             resumoInsights(insights),
-            telemetriaRepository.findTop5ByOrderByIdDesc().stream()
-                .map(PainelDTO.Envio::de)
-                .toList(),
+            envios,
             resumos(clientes, contratos, insights).stream().limit(10).toList()   // só os 10 maiores no painel
         );
     }

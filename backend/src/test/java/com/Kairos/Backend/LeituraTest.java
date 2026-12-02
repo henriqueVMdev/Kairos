@@ -49,6 +49,42 @@ class LeituraTest {
         dados.limpar();
     }
 
+    // Painel "só desta planilha": só os clientes (e contratos) que vieram naquele envio; o geral continua com todos.
+    @Test
+    void painelDoEnvioTemSoOsClientesDaqueleEnvio() throws Exception {
+        int ana = dados.consultor("Ana Teste");
+        int a = dados.cliente("1", "Cliente A", ana, "Indústria", "A", 100.0, null, null);
+        int b = dados.cliente("2", "Cliente B", ana, "Comércio", "B", 50.0, null, null);
+        dados.cliente("3", "Cliente C (cadastrado à mão)", ana, "Serviços", "C", 10.0, null, null);
+        dados.contrato(a, 1000, 1);
+        dados.contrato(b, 500, 1);
+        int envio1 = dados.envio(ana, "janeiro.xlsx", 2);
+        int envio2 = dados.envio(ana, "fevereiro.xlsx", 1);
+        dados.vinculo(envio1, a);
+        dados.vinculo(envio1, b);
+        dados.vinculo(envio2, b);   // B veio nas duas planilhas
+
+        mvc.perform(get("/api/painel/envio/" + envio1).header("Authorization", auth))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.clientes.total").value(2))
+            .andExpect(jsonPath("$.contratos.total").value(2))
+            .andExpect(jsonPath("$.envios.length()").value(1))
+            .andExpect(jsonPath("$.envios[0].nomeArquivo").value("janeiro.xlsx"))
+            .andExpect(jsonPath("$.envios[0].clientes").value(2));
+        mvc.perform(get("/api/painel/envio/" + envio2).header("Authorization", auth))
+            .andExpect(jsonPath("$.clientes.total").value(1))
+            .andExpect(jsonPath("$.contratos.total").value(1));
+        // O geral tem os 3 (inclusive o cadastrado à mão) e a lista de envios diz quantos clientes cada um trouxe.
+        mvc.perform(get("/api/painel").header("Authorization", auth))
+            .andExpect(jsonPath("$.clientes.total").value(3))
+            .andExpect(jsonPath("$.envios[0].clientes").value(1))
+            .andExpect(jsonPath("$.envios[1].clientes").value(2));
+        mvc.perform(get("/api/telemetria").header("Authorization", auth))
+            .andExpect(jsonPath("$[1].clientes").value(2));
+        // Envio que não existe: 404.
+        mvc.perform(get("/api/painel/envio/99999").header("Authorization", auth)).andExpect(status().isNotFound());
+    }
+
     // Clínica de porte médio (faixa 4,8 a 30 milhões) que só tem internet e telefonia, com 3 pares que têm
     // firewall e link dedicado. Pela referência, faltam 2 essenciais: link de alta disponibilidade e LGPD.
     @Test

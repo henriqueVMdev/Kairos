@@ -125,6 +125,17 @@ class Telemetria(Base):
     consultor_id: Mapped[int | None] = mapped_column(ForeignKey("consultor.id"))
 
 
+class EnvioCliente(Base):
+    """Quais clientes vieram em cada envio de planilha (o painel "só desta planilha").
+
+    O cliente é um só na carteira (identificado pelo código): quem aparece em duas planilhas tem duas linhas
+    aqui, e os dados dele são os do último envio.
+    """
+    __tablename__ = "envio_clientes"
+    telemetria_id: Mapped[int] = mapped_column(ForeignKey("telemetria.id"), primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id"), primary_key=True)
+
+
 class Insight(Base):
     __tablename__ = "insights"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

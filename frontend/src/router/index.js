@@ -22,6 +22,8 @@ const routes = [
     // meta.requerLogin: o guard lá embaixo manda para /login quem não está logado.
     {path: '/upload', name: 'upload', component: Upload, meta: {titulo: 'Enviar planilha', requerLogin: true}},
     {path: '/painel', name: 'painel', component: Painel, meta: {titulo: 'Painel', requerLogin: true}},
+    // O mesmo painel, só com os clientes que vieram naquela planilha (o seletor do Painel leva para cá).
+    {path: '/painel/planilha/:envioId(\\d+)', name: 'painel-planilha', component: Painel, props: true, meta: {titulo: 'Painel da planilha', requerLogin: true}},
     {path: '/clientes', name: 'clientes', component: Clientes, meta: {titulo: 'Clientes', requerLogin: true}},
     // /clientes/novo é um caminho fixo: o vue-router prefere ele a /clientes/:id, então "novo" não vira um id.
     // Só CONSULTOR cadastra: o guard abaixo esconde a tela de quem só consulta (o backend recusa com 403 de qualquer jeito).
@@ -50,6 +52,10 @@ router.beforeEach((to) => {
     }
     if (to.meta.requerEdicao && !auth.podeEditar){
         return '/clientes'
+    }
+    // Logado, a página principal é o Painel: a landing é só para quem ainda não entrou.
+    if (to.name === 'home' && auth.logado){
+        return '/painel'
     }
     // Já logado não precisa ver o login de novo.
     if (to.name === 'login' && auth.logado){
