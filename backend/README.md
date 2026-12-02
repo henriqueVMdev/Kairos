@@ -1,6 +1,6 @@
 # Kairós: backend
 
-API REST do Kairós. Faz o login, decide quem pode fazer o quê, valida tudo o que chega, grava no banco e executa o pipeline Python de análise.
+API REST do Kairós. Faz o login, decide quem pode fazer o quê, valida tudo o que chega, lê a carteira no banco para as telas e repassa ao serviço Python cada gravação e cada análise.
 
 Volta para a [visão geral do projeto](../README.md).
 
@@ -8,66 +8,81 @@ Volta para a [visão geral do projeto](../README.md).
 
 | Tecnologia | Versão | Para quê |
 |---|---|---|
-| Java | 17 | Linguagem |
-| Spring Boot | 4.1 | Base da aplicação, configuração e servidor embutido |
-| Spring Web MVC | | Controllers REST e JSON |
-| Spring Security + OAuth2 Resource Server | | Autenticação por JWT e permissões por perfil |
-| Spring Security OAuth2 JOSE (Nimbus) | | Gera e confere os tokens JWT (HS256) |
-| Spring Data JPA / Hibernate | | Acesso ao banco pelos repositories |
-| Driver JDBC PostgreSQL | | Banco de produção (Azure) |
-| H2 | | Banco de desenvolvimento, em arquivo, no modo PostgreSQL |
-| springdoc-openapi | 3.1 | Documentação OpenAPI gerada a partir dos controllers |
-| JUnit 5 + MockMvc | | Testes de ponta a ponta da API |
-
-### Diferenças em relação à stack de referência
-
-| Referência | Kairós | Por quê |
-|---|---|---|
-| Java 21, Spring Boot 3.5 | Java 17, Spring Boot 4.1 | O projeto usa o Spring Boot 4.1, que roda a partir do Java 17. |
-| JJWT | Nimbus JOSE, que já vem com o Spring Security (`JwtEncoder` e `JwtDecoder`) | O mesmo pacote que gera o token também o confere em toda requisição, sem biblioteca a mais. |
-| Bean Validation (`@Valid`) | Validação escrita nos services, com `ResponseStatusException` | As regras dependem do banco (e-mail único, código existente, cliente do consultor) e as mensagens precisam dizer qual linha da planilha está errada. |
-| Backend grava só o `Usuario`; o Python grava os dados analíticos | Só o backend grava no banco; o Python grava pela API | Uma porta só para o banco: o Python passa pelo mesmo login e pelas mesmas validações que o frontend. Detalhes em [Regra de ouro](#regra-de-ouro). |
-| Banco Neon | PostgreSQL na Azure (produção) e H2 (desenvolvimento) | O banco do projeto é o Azure Database for PostgreSQL. O H2 deixa qualquer pessoa rodar o projeto sem instalar banco. |
+| Java | 21 | Linguagem |
+| Spring Boot | 3.5 | Base da aplicação, configuração e Tomcat embutido |
+| Spring Web | | Controllers REST, JSON e o `RestClient` que chama o Python |
+| Spring Security | | Filtro do JWT, regras de acesso por perfil, CORS e BCrypt |
+| Spring Data JPA / Hibernate | | Leitura das tabelas e gravação da tabela `usuarios` |
+| Bean Validation (`spring-boot-starter-validation`) | | `@NotBlank`, `@Email`, `@Size`, `@Pattern`... nos DTOs, conferidos com `@Valid` |
+| JJWT | 0.13 | Gera e confere os tokens JWT (HS256) |
+| Driver JDBC PostgreSQL | | Conexão com o banco (o PostgreSQL do Render ou o do `compose.yaml`) |
+| springdoc-openapi | 2.8 | Especificação OpenAPI gerada a partir dos controllers (`/v3/api-docs`, com token) |
+| JUnit 5 + MockMvc + H2 | | Testes da API num banco em memória, sem o Python |
 
 ## URLs
 
 | Ambiente | Endereço |
 |---|---|
-| Produção | ainda não publicado |
+| Produção (Render) | https://kairos-backend-kv2w.onrender.com/api |
 | Desenvolvimento | http://localhost:8080/api |
-| OpenAPI (Swagger UI) | http://localhost:8080/swagger-ui.html (exige token, como o resto da API) |
+| OpenAPI (JSON) | `/v3/api-docs`, com o cabeçalho `Authorization: Bearer ...` |
+
+Tudo, menos o login, exige token: abrir uma rota direto no navegador responde 401. A lista completa está em [Endpoints](#endpoints).
+
+No plano gratuito do Render o serviço dorme depois de 15 minutos sem acesso, e a primeira chamada depois disso leva até um minuto.
 
 ## O que esta camada faz
 
-1. **Autenticação e autorização.** `POST /api/auth/login` confere e-mail e senha (hash com BCrypt) e devolve um JWT válido por 8 horas. Em toda outra rota, o Spring Security confere a assinatura do token e o perfil dentro dele.
-2. **Validação no servidor.** Cada service confere o que recebe antes de gravar: campos obrigatórios, formatos, unicidade e se o registro existe.
-3. **Gravação.** Clientes, consultores, contratos, serviços, preços, atendimentos, necessidades, envios de planilha, sinais, previsões e a fotografia diária da carteira.
-4. **Chamada ao Python.** Depois de cada envio de planilha e no botão "Recalcular sinais", o backend executa `data-python/main.py`. Na tela de Cenários, executa `main.py monte-carlo`.
+1. **Autenticação.** `POST /api/auth/login` confere e-mail e senha (hash BCrypt) e devolve um JWT válido por 8 horas. Em toda outra requisição, o `JwtFiltro` confere a assinatura, a validade e o emissor do token e diz ao Spring Security quem é o usuário.
+2. **Autorização.** O `SecurityConfig` decide, num lugar só, o que cada perfil pode chamar (tabela em [Segurança](#segurança)).
+3. **Validação no servidor.** Todo corpo JSON passa por Bean Validation antes de chegar ao service. Campo fora da regra devolve 400 com o nome do campo e a mensagem.
+4. **Leitura para as telas.** Painel, ficha do cliente, análise frente aos pares, briefing, séries e previsões são montados aqui, a partir das tabelas, com consultas JPA somente leitura.
+5. **Chamada ao Python.** Envio de planilha, edições, exclusões, recálculo dos sinais, estatística e Monte Carlo vão para o serviço FastAPI pelo `PythonCliente`.
 
-### Regra de ouro
+### Regra de ouro: o backend só grava `Usuario`
 
-**Nunca confie no cliente.** Tudo o que chega pela rede pode ter sido montado à mão, sem passar pela tela.
+O backend grava **uma** tabela: `usuarios` (login, hash da senha, perfil e consultor ligado). As tabelas analíticas (clientes, contratos, serviços, consultores, sinais, previsões, fotografias, atendimentos, preços, necessidades e envios) são do Python, que cria e grava. O backend só lê.
 
-- **O lote da planilha é validado de novo.** O frontend já confere a planilha, mas o `ClienteService.salvarLote` confere outra vez código, consultor e segmento, e recusa e-mail que já é de outro cliente (409, com o código do cliente na mensagem). Tudo numa transação: se o cliente 500 falhar, nenhum dos 499 anteriores fica gravado.
-- **O perfil vem do token, não do corpo.** Quem é e o que pode fazer saem do JWT assinado; um campo `role` no JSON não muda nada.
-- **Só o backend fala com o banco.** O Python lê e grava pela API com o token de quem pediu a análise, passando pelas mesmas permissões e validações.
-- **O comando do Python é fixo.** Vem do `application.yaml`; nada do que o usuário digita entra nele. As premissas do Monte Carlo vão pela entrada padrão, como JSON, e o token vai por variável de ambiente (argumentos aparecem para qualquer um na lista de processos).
-- **Erros não vazam detalhes.** A resposta leva a mensagem ("Cliente 9 não encontrado."), nunca o stack trace.
+Isso está escrito no código, não só combinado:
+
+- `schema.sql` cria só a tabela `usuarios`. O Hibernate sobe com `ddl-auto: validate`: não cria nem altera tabelas, só confere se as do Python batem com as entidades.
+- As entidades analíticas têm `@Immutable`: o Hibernate nunca manda `UPDATE` para elas.
+- Os repositórios dessas tabelas estendem `LeituraRepository`, que só tem `findAll`, `findById`, `existsById` e `count`. Não existe `save()` nem `delete()`, então uma gravação por engano nem compila.
+- Só `UsuarioRepository` estende `JpaRepository`.
+
+Toda alteração na carteira segue o mesmo caminho: controller (`@Valid`) → service (confere se o registro existe, descobre quem está logado) → `PythonCliente` → rota do FastAPI, que limpa, confere de novo e grava.
+
+### Never trust the client
+
+Tudo o que chega pela rede pode ter sido montado à mão, sem passar pela tela. Por isso:
+
+- **O lote da planilha é validado de novo.** O frontend já conferiu, mas `LoteClientesDTO.Linha` repete as regras (código, consultor, segmento e nível obrigatórios; nível A, B ou C; e-mail válido; valores não negativos; até 20.000 linhas). Um lote inválido para em 400 e **nem chega ao Python** (teste `loteInvalidoPara400SemChamarOPython`).
+- **Quem enviou vem do token, não do corpo.** O consultor do envio, o autor de um atendimento e o perfil saem do JWT assinado. Mandar `"role": "CONSULTOR"` ou `"consultorId": 1` no JSON não muda nada.
+- **Não há cadastro aberto.** `POST /api/auth/cadastro` exige um CONSULTOR logado. Com cadastro aberto, bastaria escolher o próprio perfil para ganhar acesso de edição.
+- **O login não revela quem existe.** "E-mail não cadastrado" e "senha errada" recebem a mesma mensagem.
+- **O Python só aceita o backend.** A chave `KAIROS_PYTHON_CHAVE` vai no cabeçalho `X-Chave-Servico` e nunca passa pelo navegador.
+- **Erros não vazam detalhes.** A resposta traz a mensagem ("Cliente 9 não encontrado."), nunca o stack trace. A causa de um erro 500 vai só para o log.
 
 ## Arquitetura
 
 ```mermaid
 flowchart LR
-    R([Requisição HTTP]) --> SEC["SecurityConfig<br/>JWT e perfil"]
-    SEC -- "401 / 403" --> X([Recusada])
-    SEC --> CT["controller<br/>rota, corpo, status HTTP"]
-    CT --> SV["service<br/>regras e validação"]
-    SV --> RP["repository<br/>Spring Data JPA"]
-    RP --> DB[(PostgreSQL / H2)]
-    SV --> PY["PipelinePython<br/>ProcessBuilder"]
-    PY --> MAIN["data-python/main.py"]
-    MAIN -- "chama a API de volta" --> R
+    R([Requisição HTTP]) --> F["JwtFiltro<br/>lê o Bearer token"]
+    F --> SEC["SecurityConfig<br/>rota x perfil"]
+    SEC -- "401 / 403" --> E
+    SEC --> CT["controller<br/>rota, @Valid, status HTTP"]
+    CT -- "400 campo inválido" --> E
+    CT --> SV["service<br/>regras, quem está logado"]
+    SV --> RL["repository (LeituraRepository)<br/>só leitura"]
+    SV --> RU["UsuarioRepository<br/>grava usuarios"]
+    SV --> PC["PythonCliente<br/>RestClient + X-Chave-Servico"]
+    RL --> DB[(PostgreSQL)]
+    RU --> DB
+    PC --> PY["data-python/api.py<br/>FastAPI"]
+    PY --> DB
+    SV -- "ResponseStatusException" --> E["TratamentoDeErros<br/>JSON padrão"]
     CT -- "DTO (record)" --> J([JSON de resposta])
+    E --> J
 ```
 
 ### Pacotes
@@ -75,41 +90,81 @@ flowchart LR
 ```
 src/main/java/com/Kairos/Backend/
 ├── BackendApplication.java   # ponto de entrada
-├── config/       # segurança, CORS, dados iniciais e a fotografia automática da carteira
-├── controller/   # rotas REST: recebem a requisição e devolvem o status certo
-├── service/      # regras de negócio, validação, transações e a execução do Python
-├── repository/   # interfaces Spring Data JPA (consultas pelo nome do método)
+├── config/       # SecurityConfig, JwtFiltro, TratamentoDeErros, UsuarioInicial
+├── controller/   # rotas REST: recebem a requisição, aplicam @Valid e devolvem o status certo
+├── service/      # regras de negócio, montagem das telas, TokenService e PythonCliente
+├── repository/   # interfaces Spring Data JPA (só leitura, menos a de usuários)
 ├── model/        # entidades JPA, uma por tabela
 ├── dto/          # o formato do JSON de entrada e saída (records)
-└── util/         # leitura das faixas de faturamento e formatação em pt-BR
+└── util/         # Formatos: números e datas em pt-BR para os textos do briefing
+src/main/resources/
+├── application.yaml   # configuração, lida do backend/.env
+└── schema.sql         # cria a tabela usuarios (a única do backend)
 ```
 
 ### Padrões usados
 
-- **Injeção por construtor.** Toda dependência chega pelo construtor e fica `final`, sem `@Autowired` em campo. A classe não existe sem o que ela precisa, e os testes conseguem montar qualquer service com dados falsos.
-- **DTOs com `record`.** São 49 records no pacote `dto`. Eles definem exatamente o JSON de cada tela: a entidade nunca sai direto na resposta, então um campo novo no banco (como o hash da senha) não aparece na API por acidente. Exemplos: `ClienteDetalheDTO`, `BriefingDTO`, `LoteClientesDTO.Linha`.
-- **Tratamento de erros centralizado no Spring.** Os services lançam `ResponseStatusException` com o status e a mensagem (400 dado inválido, 401 login, 403 perfil, 404 não encontrado, 409 conflito, 503 análise indisponível). O Spring transforma todas no mesmo JSON pela rota `/error`, que é liberada no `SecurityConfig` para o erro real chegar ao front. Com `server.error.include-message: always` e `include-stacktrace: never`, a resposta tem a mensagem e nunca o stack trace. Não há `@ControllerAdvice`: com um só tipo de exceção, o tratamento padrão do Spring já é o ponto único.
-- **Transações.** `@Transactional` nos services que gravam mais de uma tabela (envio do lote, exclusão em cascata), para gravar tudo ou nada.
-- **Fotografia automática.** `FotografiaAutomatica` é um interceptor nas rotas de clientes e contratos: depois de qualquer alteração que deu certo, grava a fotografia do dia da carteira: receita ativa, clientes e contratos (ativos, pendentes, encerrados, novos), para a carteira inteira e por segmento, nível e consultor (por cliente, só receita ativa e contratos ativos). É dela que saem as séries mensais e as previsões.
+- **Injeção por construtor.** Toda dependência chega pelo construtor e fica `final`, sem `@Autowired` em campo. A classe não existe sem o que precisa, e os testes trocam qualquer dependência por um dublê (o `PythonCliente`, por exemplo).
+
+  ```java
+  public ClienteService(ClienteRepository repository, ..., PythonCliente python) {
+      this.repository = repository;
+      this.python = python;
+  }
+  ```
+
+- **DTOs com `record`.** São 58 records no pacote `dto`. Eles definem exatamente o JSON de cada rota e carregam as regras de Bean Validation. A entidade `Usuario` nunca sai na resposta, então o hash da senha não aparece por acidente. Exemplos: `AuthDTO.Login`, `LoteClientesDTO.Linha`, `ClienteDetalheDTO`, `BriefingDTO`.
+
+  ```java
+  public record Login(
+      @NotBlank(message = "informe o e-mail") String email,
+      @NotBlank(message = "informe a senha") String senha) {}
+  ```
+
+- **Tratamento centralizado de erros.** `config/TratamentoDeErros` é um `@RestControllerAdvice`. Os services só lançam `ResponseStatusException` com o status e a mensagem, e nenhum controller tem `try/catch`. Toda resposta de erro sai no mesmo formato, e o frontend lê sempre o campo `mensagem`:
+
+  ```json
+  { "status": 400, "erro": "Bad Request", "mensagem": "Revise os campos: clientes[2].email: e-mail inválido",
+    "campos": { "clientes[2].email": "e-mail inválido" }, "caminho": "/api/clientes/lote", "momento": "2026-11-25T21:40:00" }
+  ```
+
+  | Situação | Status |
+  |---|---|
+  | `@Valid` falhou, JSON quebrado, id que não é número | 400 |
+  | sem token, token vencido ou inválido, login errado | 401 |
+  | perfil CLIENTE tentando alterar | 403 |
+  | registro não encontrado | 404 |
+  | e-mail já cadastrado, conflito no banco | 409 |
+  | Python recusou o dado (422 do Pydantic) | 400 |
+  | Python fora do ar ou chave errada | 503 |
+  | Python falhou ao processar | 502 |
+  | qualquer outra exceção | 500, mensagem genérica, causa só no log |
+
+  Os 401 e 403 do Spring Security acontecem antes do controller, então o `SecurityConfig` usa o mesmo `TratamentoDeErros.escrever` para responder no mesmo formato.
+
+- **Transações de leitura.** `@Transactional(readOnly = true)` nos services que montam uma tela com várias consultas (detalhe, painel, briefing), para ler tudo numa conexão só.
 
 ### Mapa de classes
 
-| Domínio | Controller | Service | Entidades |
+| Domínio | Controller | Service | Entidades (repository) |
 |---|---|---|---|
-| Login e contas | `UsuarioController` | `UsuarioService` | `Usuario`, `Role` |
-| Clientes e planilha | `ClienteController` | `ClienteService`, `ReceitaPlanilhaService` | `Cliente`, `Servico` |
-| Análise do cliente | `ClienteController` | `ClienteAnaliseService` | |
-| Atendimento e briefing | `AtendimentoController` | `AtendimentoService`, `BriefingService` | `Atendimento` |
-| Necessidades | `NecessidadeController` | `NecessidadeService` | `Necessidade` |
+| Login e contas | `UsuarioController` | `UsuarioService`, `TokenService` | `Usuario`, `Role` (`UsuarioRepository`, o único que grava) |
+| Clientes e planilha | `ClienteController` | `ClienteService` | `Cliente` |
+| Análise do cliente | `ClienteController` | `ClienteAnaliseService` | `Cliente`, `Contrato`, `Servico` |
+| Atendimento e briefing | `AtendimentoController` | `AtendimentoService`, `BriefingService` | `Atendimento`, `Necessidade` |
 | Contratos e serviços | `ContratoController`, `ServicoController` | `ContratoService`, `ServicoService` | `Contrato`, `Servico` |
-| Consultores | `ConsultorController` | `ConsultorService` | `Consultor` |
-| Painel | `PainelController` | `PainelService` | |
-| Sinais | `InsightController` | `InsightService`, `PipelinePython` | `Insights` |
+| Consultores | `ConsultorController` | `ConsultorService` | `Consultor`, `Telemetria` |
+| Painel | `PainelController` | `PainelService` | `Cliente`, `Contrato`, `Insights`, `Telemetria` |
+| Sinais e estatística | `InsightController` | `InsightService` | `Insights` |
 | Séries e previsões | `SerieController` | `FotografiaService`, `PrevisaoService` | `Fotografia`, `Previsao` |
-| Cenários | `CenarioController` | `CenarioService`, `PipelinePython` | |
-| Preços | `PrecoController` | `ReceitaPlanilhaService` | `PrecoServico` |
+| Cenários | `CenarioController` | `CenarioService` | |
+| Preços | `PrecoController` | `PrecoService` | `PrecoServico` |
+| Necessidades | `NecessidadeController` | `NecessidadeService` | `Necessidade` |
 | Histórico de envios | `TelemetriaController` | `TelemetriaService` | `Telemetria` |
-| Configuração | | | `SecurityConfig`, `UsuarioInicial`, `DadosExemplo`, `HistoricoExemplo`, `PrecosIniciais`, `NecessidadesIniciais`, `FotografiaAutomatica` |
+| Chamada ao Python | | `PythonCliente` | |
+| Configuração | | `SecurityConfig`, `JwtFiltro`, `TratamentoDeErros`, `UsuarioInicial` | |
+
+`UsuarioInicial` cria o primeiro CONSULTOR quando a tabela `usuarios` está vazia, com o e-mail e a senha do `.env`. Sem ele ninguém conseguiria entrar, porque o cadastro exige um consultor logado.
 
 ### Modelo de dados
 
@@ -117,60 +172,41 @@ src/main/java/com/Kairos/Backend/
 erDiagram
     CONSULTOR ||--o{ CLIENTE : atende
     CONSULTOR ||--o{ TELEMETRIA : "enviou planilha"
-    CONSULTOR |o--o| USUARIO : "tem acesso"
+    CONSULTOR |o--o{ USUARIOS : "tem acesso"
     CLIENTE ||--o{ CONTRATO : tem
     CLIENTE ||--o{ SERVICO : contrata
     CONTRATO |o--o{ SERVICO : inclui
     CLIENTE |o--o{ INSIGHTS : "recebe sinal"
     CONTRATO |o--o{ INSIGHTS : "recebe sinal"
-    CLIENTE ||--o{ ATENDIMENTO : "conversa registrada"
-    FOTOGRAFIA }o..o{ PREVISAO : "mesma série (recorte, chave, métrica)"
+    CLIENTE ||--o{ ATENDIMENTOS : "conversa registrada"
 
-    USUARIO {
+    USUARIOS {
         string email "único"
-        string senhaHash
+        string senha_hash "BCrypt"
         string role "CONSULTOR ou CLIENTE"
     }
     CLIENTE {
         string codigo "único"
         string nome
         string segmento
-        string nivel "A, B ou C"
-        string faixaFaturamento
+        char nivel "A, B ou C"
+        string faixa_faturamento
+        double faixa_ordem
         string email "único"
     }
     CONTRATO {
-        decimal valor
+        double valor
         int status "0 pendente, 1 ativo, 2 encerrado"
-        date dataInicio
-    }
-    SERVICO {
-        string nome
-        string categoria
+        date data_inicio
+        string origem "planilha, estimado ou vazio"
     }
     INSIGHTS {
         string tipo "anomalia, risco ou oportunidade"
         string descricao
     }
-    FOTOGRAFIA {
-        date data
-        string recorte
-        string chave
-        string metrica
-        double valor
-    }
-    PREVISAO {
-        string metodo
-        boolean principal
-        double erro
-        date mes
-        double valor
-        double inferior
-        double superior
-    }
 ```
 
-Tabelas sem relação: `PRECO_SERVICO` (preço mensal por serviço) e `NECESSIDADE` (referência por segmento e porte).
+Só `USUARIOS` é do backend. As outras são criadas e gravadas pelo Python (`data-python/banco.py`). Sem relação: `fotografias`, `previsoes`, `precos_servicos` e `necessidades`.
 
 ## Segurança
 
@@ -181,91 +217,99 @@ Tabelas sem relação: `PRECO_SERVICO` (preço mensal por serviço) e `NECESSIDA
 | `POST /api/cenarios/**` | qualquer usuário logado (simula, não grava) |
 | todo o resto (`POST`, `PUT`, `PATCH`, `DELETE`) | só CONSULTOR |
 
-- **Token:** JWT HS256 assinado com `JWT_SECRET` (32 caracteres ou mais). Claims: `sub` (e-mail), `scope` (perfil), `iat` e `exp` (8 horas). Sessão sem estado: o servidor não guarda o token; sair é o front esquecer o token.
-- **Senha:** guardada só como hash (`PasswordEncoderFactories`, BCrypt).
-- **CORS:** só as origens de `KAIROS_CORS_ORIGENS` (padrão `http://localhost:5173`). Outra origem recebe 403.
+- **Token:** JWT HS256 assinado com `JWT_SECRET` (32 caracteres ou mais; com menos o backend nem sobe). Claims: `sub` (e-mail), `scope` (perfil), `iss` (`kairos`), `iat` e `exp` (8 horas). Sessão sem estado: o servidor não guarda o token, e sair é o front esquecer o token.
+- **Senha:** guardada só como hash BCrypt (`PasswordEncoderFactories`), de 8 a 72 caracteres.
+- **CORS:** só as origens de `KAIROS_CORS_ORIGENS` (padrão `http://localhost:5173`), com os cabeçalhos `Authorization` e `Content-Type`.
+- **CSRF desligado:** o token vai no cabeçalho `Authorization`, não em cookie, então não há sessão para um site de fora sequestrar.
 
 ## Endpoints
 
-Todos começam com `/api`. A coluna "Perfil" segue a tabela de [Segurança](#segurança).
+Todos começam com `/api`. "Python" indica que o backend repassa a chamada ao serviço de dados, que grava ou calcula.
 
-| Método | Rota | Perfil | O que faz |
-|---|---|---|---|
-| POST | `/auth/login` | público | Confere e-mail e senha e devolve `{ token, email, role, consultor }` |
-| POST | `/auth/cadastro` | CONSULTOR | Cria o acesso de um usuário |
-| GET | `/painel` | logado | Resumo da carteira para o Painel |
-| GET | `/clientes` | logado | Lista os clientes |
-| GET | `/clientes/resumo` | logado | Lista com receita, contratos ativos e sinais de cada cliente |
-| GET | `/clientes/{id}` | logado | Um cliente |
-| GET | `/clientes/{id}/detalhe` | logado | Ficha: posição no segmento, contratos, serviços e sinais |
-| GET | `/clientes/{id}/analise` | logado | Comparação com os pares: receita, mediana, serviços e evolução |
-| GET | `/clientes/{id}/briefing` | logado | Perfil do negócio, necessidades que faltam e roteiro da conversa |
-| POST | `/clientes` | CONSULTOR | Cria um cliente |
-| POST | `/clientes/lote` | CONSULTOR | Grava a planilha validada (cria ou atualiza pelo código) |
-| PUT | `/clientes/{id}` | CONSULTOR | Edita um cliente |
-| POST | `/clientes/{id}/contratos` | CONSULTOR | Cria um contrato para o cliente |
-| DELETE | `/clientes/{id}` | CONSULTOR | Exclui o cliente com contratos, serviços, sinais e atendimentos |
-| GET | `/clientes/{id}/atendimentos` | logado | Histórico de atendimentos do cliente |
-| POST | `/clientes/{id}/atendimentos` | CONSULTOR | Registra um atendimento (resumo, próximo passo, retorno) |
-| PATCH | `/atendimentos/{id}/retorno` | CONSULTOR | Marca o retorno como feito ou reabre |
-| DELETE | `/atendimentos/{id}` | CONSULTOR | Exclui um atendimento |
-| GET | `/atendimentos/retornos` | logado | Retornos atrasados e dos próximos 7 dias |
-| GET | `/contratos`, `/contratos/{id}` | logado | Contratos |
-| POST | `/contratos` | CONSULTOR | Cria um contrato |
-| PATCH | `/contratos/{id}/status` | CONSULTOR | Muda o status (pendente, ativo, encerrado) |
-| POST | `/contratos/{id}/servicos` | CONSULTOR | Adiciona um serviço ao contrato |
-| DELETE | `/contratos/{id}` | CONSULTOR | Exclui o contrato com serviços e sinais |
-| GET | `/servicos`, `/servicos/{id}` | logado | Serviços |
-| GET | `/servicos/por-cliente` | logado | Serviços agrupados por cliente (usado pelo Python) |
-| POST | `/servicos` | CONSULTOR | Cria um serviço |
-| DELETE | `/servicos/{id}` | CONSULTOR | Exclui um serviço |
-| GET | `/consultores`, `/consultores/{id}` | logado | Consultores |
-| GET | `/consultores/resumo` | logado | Carteira, envios e acesso de cada consultor |
-| POST | `/consultores` | CONSULTOR | Cria um consultor |
-| GET | `/insights`, `/insights/{id}` | logado | Sinais |
-| POST | `/insights` | CONSULTOR | Cria um sinal |
-| POST | `/insights/lote` | CONSULTOR | Substitui todos os sinais pelos novos (usado pelo Python) |
-| POST | `/insights/recalcular` | CONSULTOR | Executa o pipeline Python |
-| GET | `/fotografias/mensal` | logado | Séries mensais da carteira |
-| GET | `/previsoes` | logado | Previsões de 6 meses |
-| POST | `/previsoes/lote` | CONSULTOR | Grava as previsões (usado pelo Python) |
-| POST | `/cenarios/monte-carlo` | logado | Simula 2.000 futuros com as premissas da tela (nada é gravado) |
-| GET | `/precos` | logado | Preço mensal de cada serviço |
-| PUT | `/precos` | CONSULTOR | Atualiza preços e recalcula a receita estimada |
-| GET | `/necessidades` | logado | Referência de necessidades |
-| POST | `/necessidades` | CONSULTOR | Cria uma necessidade |
-| PUT | `/necessidades/{id}` | CONSULTOR | Edita uma necessidade |
-| DELETE | `/necessidades/{id}` | CONSULTOR | Exclui uma necessidade |
-| GET | `/telemetria`, `/telemetria/{id}` | logado | Histórico de envios de planilha |
-| POST | `/telemetria` | CONSULTOR | Registra um envio |
+| Método | Rota | Perfil | O que faz | Python |
+|---|---|---|---|---|
+| POST | `/auth/login` | público | Confere e-mail e senha e devolve `{ token, email, role, consultor }` | |
+| POST | `/auth/cadastro` | CONSULTOR | Cria o acesso de um usuário (`email`, `senha`, `role`, `consultorId`) | |
+| GET | `/painel` | logado | Resumo da carteira para o Painel | |
+| GET | `/clientes` | logado | Lista os clientes | |
+| GET | `/clientes/resumo` | logado | Lista com receita, contratos ativos e sinais de cada cliente | |
+| GET | `/clientes/{id}` | logado | Um cliente | |
+| GET | `/clientes/{id}/detalhe` | logado | Ficha: posição no segmento, contratos, serviços e sinais | |
+| GET | `/clientes/{id}/analise` | logado | Comparação com os pares: receita, mediana, serviços e evolução | |
+| GET | `/clientes/{id}/briefing` | logado | Perfil do negócio, necessidades que faltam e roteiro da conversa | |
+| POST | `/clientes/lote` | CONSULTOR | Grava a planilha (cria ou atualiza pelo código); responde `{ criados, atualizados, descartados }` | sim |
+| PUT | `/clientes/{id}` | CONSULTOR | Edita um cliente | sim |
+| DELETE | `/clientes/{id}` | CONSULTOR | Exclui o cliente com contratos, serviços, sinais e atendimentos | sim |
+| POST | `/clientes/{id}/contratos` | CONSULTOR | Cria um contrato para o cliente | sim |
+| GET | `/clientes/{id}/atendimentos` | logado | Histórico de atendimentos do cliente | |
+| POST | `/clientes/{id}/atendimentos` | CONSULTOR | Registra um atendimento (o autor vem do login) | sim |
+| PATCH | `/atendimentos/{id}/retorno` | CONSULTOR | Marca o retorno como feito ou reabre | sim |
+| DELETE | `/atendimentos/{id}` | CONSULTOR | Exclui um atendimento | sim |
+| GET | `/atendimentos/retornos` | logado | Retornos atrasados e dos próximos 7 dias | |
+| GET | `/contratos`, `/contratos/{id}` | logado | Contratos | |
+| PATCH | `/contratos/{id}/status` | CONSULTOR | Muda o status (0 pendente, 1 ativo, 2 encerrado) | sim |
+| POST | `/contratos/{id}/servicos` | CONSULTOR | Adiciona um serviço ao contrato | sim |
+| DELETE | `/contratos/{id}` | CONSULTOR | Exclui o contrato com serviços e sinais | sim |
+| GET | `/servicos`, `/servicos/{id}` | logado | Serviços | |
+| GET | `/servicos/por-cliente` | logado | Serviços agrupados por cliente | |
+| DELETE | `/servicos/{id}` | CONSULTOR | Exclui um serviço | sim |
+| GET | `/consultores`, `/consultores/{id}` | logado | Consultores | |
+| GET | `/consultores/resumo` | logado | Carteira, envios e acesso de cada consultor | |
+| POST | `/consultores` | CONSULTOR | Cria um consultor | sim |
+| GET | `/insights`, `/insights/{id}` | logado | Sinais | |
+| POST | `/insights/recalcular` | CONSULTOR | Refaz fotografia, previsões e sinais e devolve o resumo | sim |
+| GET | `/analise/estatisticas` | logado | Média, mediana, desvio padrão, amplitude, CV e quartis | sim |
+| GET | `/fotografias/mensal` | logado | Séries mensais da carteira | |
+| GET | `/previsoes` | logado | Previsões de 6 meses | |
+| POST | `/cenarios/monte-carlo` | logado | Simula 2.000 futuros com as premissas da tela (nada é gravado) | sim |
+| GET | `/precos` | logado | Preço mensal de cada serviço | |
+| PUT | `/precos` | CONSULTOR | Atualiza preços e recalcula a receita estimada | sim |
+| GET | `/necessidades` | logado | Referência de necessidades | |
+| POST | `/necessidades` | CONSULTOR | Cria uma necessidade | sim |
+| PUT | `/necessidades/{id}` | CONSULTOR | Edita uma necessidade | sim |
+| DELETE | `/necessidades/{id}` | CONSULTOR | Exclui uma necessidade | sim |
+| GET | `/telemetria`, `/telemetria/{id}` | logado | Histórico de envios de planilha | |
+
+Exemplo de login:
+
+```bash
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"consultor@kairos.local","senha":"uma-senha-forte"}'
+# {"token":"eyJhbGciOiJIUzI1NiJ9...","email":"consultor@kairos.local","role":"CONSULTOR","consultor":"Ana Ribeiro"}
+
+curl http://localhost:8080/api/painel -H "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9..."
+```
 
 ## Configuração
 
-Tudo vem do `backend/.env` (lido pelo `application.yaml`) ou de variáveis de ambiente.
+Tudo vem do `backend/.env` (importado pelo `application.yaml`) ou de variáveis de ambiente do servidor.
 
 | Variável | Obrigatória | Padrão | Para quê |
 |---|---|---|---|
 | `JWT_SECRET` | sim | | Chave dos tokens (32 caracteres ou mais) |
+| `KAIROS_PYTHON_CHAVE` | sim | | Chave enviada ao Python em `X-Chave-Servico` (a mesma nos dois lados) |
+| `KAIROS_PYTHON_URL` | não | `http://localhost:8000` | Endereço do serviço Python |
 | `KAIROS_USUARIO_EMAIL` | não | `consultor@kairos.local` | Primeiro usuário, criado quando a tabela está vazia |
 | `KAIROS_USUARIO_SENHA` | sim, na primeira subida | | Senha do primeiro usuário (8 caracteres ou mais) |
-| `KAIROS_USUARIO_NOME` | não | `Ana Ribeiro` | Nome do consultor do primeiro usuário |
-| `DB_URL`, `DB_USER`, `DB_PASSWORD` | não | H2 em `backend/data/kairos` | Banco PostgreSQL |
-| `KAIROS_CORS_ORIGENS` | não | `http://localhost:5173` | Origens do front publicado |
-| `KAIROS_DADOS_EXEMPLO` | não | `true` | Dados de exemplo quando o banco está vazio |
-| `KAIROS_PIPELINE_COMANDO` | não | `.venv/bin/python main.py` | Comando do Python (no Windows: `.venv\Scripts\python.exe main.py`) |
-| `KAIROS_PIPELINE_PASTA` | não | `../data-python` | Pasta do pipeline |
-| `KAIROS_PIPELINE_AUTOMATICO` | não | `true` | Roda a análise depois de cada envio de planilha |
-
-As tabelas são criadas e atualizadas pelo Hibernate (`ddl-auto: update`), sem apagar dados.
+| `KAIROS_USUARIO_NOME` | não | `Ana Ribeiro` | Consultor ligado ao primeiro usuário |
+| `DB_URL` | não | `jdbc:postgresql://localhost:5432/kairos` | Banco, no formato JDBC (`jdbc:postgresql://SERVIDOR:5432/kairos?sslmode=require`) |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | não | `localhost` / `5432` / `kairos` | Montam a URL quando não há `DB_URL`. É assim que o `render.yaml` passa o banco |
+| `DB_USER`, `DB_PASSWORD` | não | `kairos` / `kairos` | Usuário e senha do banco |
+| `KAIROS_CORS_ORIGENS` | não | `http://localhost:5173` | Endereços do front publicado, separados por vírgula. No Render: `https://kairos-frontend-kv2w.onrender.com` |
 
 ## Como rodar
+
+O banco e o Python precisam estar de pé antes: o Python cria as tabelas e o backend só confere (veja a [ordem no README geral](../README.md#como-rodar-localmente)).
 
 ```bash
 cd backend
 ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
 ```
 
-A API sobe em http://localhost:8080. Para a análise funcionar, crie antes o ambiente Python (veja [data-python/README.md](../data-python/README.md#como-rodar)).
+A API sobe em http://localhost:8080. Se uma tabela do Python estiver faltando ou diferente, o Hibernate para a subida e diz qual tabela ou coluna não bate. Se o Python cair depois, as leituras continuam funcionando e as alterações respondem 503.
+
+Para gerar o `.jar`: `./mvnw package`, que cria `target/Backend-0.0.1-SNAPSHOT.jar`. O `Dockerfile` faz o mesmo em duas etapas (JDK para compilar, só o JRE na imagem final, rodando sem root).
 
 ### Testes
 
@@ -273,15 +317,10 @@ A API sobe em http://localhost:8080. Para a análise funcionar, crie antes o amb
 ./mvnw test
 ```
 
-São 21 testes de ponta a ponta com MockMvc, cada classe num banco H2 em memória (não mexe no `backend/data`):
+São 17 testes com MockMvc num H2 em memória. O Python não sobe: os testes trocam o `PythonCliente` por um dublê e conferem o que seria enviado.
 
 | Classe | O que cobre |
 |---|---|
-| `AutenticacaoTest` | login, token, perfis, cadastro e CORS |
-| `GestaoTest` | histórico de envios, resumo dos consultores, exclusões em cascata e e-mail repetido na planilha |
-| `ReceitaPlanilhaTest` | receita pelo valor da planilha ou estimada pelos preços |
-| `ClienteAnaliseTest` | comparação com os pares |
-| `BriefingTest` | perfil, necessidades, roteiro e atendimentos |
-| `SerieTest` | fotografia diária e séries mensais |
-| `FaixaFaturamentoTest` | leitura das faixas de faturamento |
-| `BackendApplicationTests` | o contexto do Spring sobe |
+| `AutenticacaoTest` | login certo e errado, token falso ou de outra chave (401), perfil CLIENTE só consulta (403), cadastro com e-mail repetido (409), CORS |
+| `RepasseAoPythonTest` | lote válido vai ao Python com o consultor do login; lote inválido para em 400 sem chamar o Python; erro do Python chega ao front com o mesmo código; contrato e preço inválidos param na validação; autor do atendimento vem do login |
+| `LeituraTest` | briefing, análise frente aos pares, séries mensais e resumo dos consultores lidos das tabelas |
