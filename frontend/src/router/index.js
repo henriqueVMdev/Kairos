@@ -15,6 +15,11 @@ const Precos = () => import('../Views/Precos.vue')
 const Necessidades = () => import('../Views/Necessidades.vue')
 import { useAuthStore } from '../Stores/authStore.js'
 
+// O Swagger do backend não mora no site (frontend): fica no endereço da API, em /swagger-ui.html.
+// Com VITE_API_URL ("https://.../api") tira o "/api"; em desenvolvimento o backend está em localhost:8080.
+const API = import.meta.env?.VITE_API_URL ?? '/api'
+const URL_SWAGGER = API.startsWith('http') ? API.replace(/\/api\/?$/, '') + '/swagger-ui.html' : 'http://localhost:8080/swagger-ui.html'
+
 const routes = [ 
     {path: '/', name: 'home', component: Home},
     {path: '/login', name: 'login', component: LoginPage, meta: {titulo: 'Entrar'}},
@@ -31,6 +36,10 @@ const routes = [
     {path: '/cenarios', name: 'cenarios', component: Cenarios, meta: {titulo: 'Cenários', requerLogin: true}},
     {path: '/precos', name: 'precos', component: Precos, meta: {titulo: 'Preços dos serviços', requerLogin: true}},
     {path: '/necessidades', name: 'necessidades', component: Necessidades, meta: {titulo: 'Necessidades por segmento', requerLogin: true}},
+    // Atalho: quem digita <site>/swagger cai na documentação da API (o guard abaixo deixa passar, ela é aberta).
+    {path: '/swagger', name: 'swagger', beforeEnter: () => { window.location.assign(URL_SWAGGER); return false }, component: Home},
+    // Qualquer outro caminho que não existe: volta para o início (logado, o início é o Painel) em vez de uma tela preta vazia.
+    {path: '/:pathMatch(.*)*', redirect: '/'},
 ]
 
 const router = createRouter({

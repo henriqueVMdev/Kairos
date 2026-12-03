@@ -27,6 +27,7 @@ Volta para a [visão geral do projeto](../README.md).
 | Desenvolvimento | http://localhost:8080/api |
 | Swagger UI | https://kairos-backend-kv2w.onrender.com/swagger-ui.html (local: http://localhost:8080/swagger-ui.html) |
 | OpenAPI (JSON) | `/v3/api-docs` (aberto, como o Swagger UI) |
+| Atalho pelo site | https://kairos-frontend-kv2w.onrender.com/swagger leva ao Swagger UI da API (o site não tem Swagger próprio: qualquer outro caminho que não existe volta ao início) |
 
 Tudo, menos o login, o "Criar conta" e a documentação, exige token: abrir uma rota direto no navegador responde 401. A lista completa está em [Endpoints](#endpoints).
 
