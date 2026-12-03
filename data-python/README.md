@@ -327,6 +327,7 @@ O `config.py` lê, nesta ordem de prioridade: variável de ambiente do sistema, 
 | `DB_URL` | `jdbc:postgresql://localhost:5432/kairos` | Banco. Aceita o formato do Java (`jdbc:postgresql://...`) e o comum (`postgresql://usuario:senha@servidor/kairos`, que o Render entrega); `banco.py` converte os dois para `postgresql+psycopg://` |
 | `DB_USER`, `DB_PASSWORD` | `kairos` / `kairos` | Usuário e senha do banco |
 | `KAIROS_DADOS_EXEMPLO` | `false` | `true` coloca dados de demonstração quando o banco está vazio. `false` deixa o painel vazio até a planilha e remove da subida o que sobrou de exemplo (só o que está marcado como exemplo) |
+| `KAIROS_HISTORICO_DEMO` | `true` | Monta 27 meses de histórico de demonstração a partir da carteira de hoje (marcados como exemplo), para o gráfico de linha e a previsão de receita funcionarem: a planilha não traz datas e a carteira só acumula uma fotografia por dia. O Painel avisa "até tal mês, o histórico é de demonstração", e os meses reais valem mais que os de demonstração. `false` desliga e apaga esse histórico |
 | `HOST` | `127.0.0.1` | Endereço em que o serviço escuta (`0.0.0.0` no Docker) |
 | `PORT` | `8000` | Porta |
 

@@ -20,6 +20,7 @@ from sqlalchemy import delete, func, select
 
 import banco
 import carteira
+import config
 import fotografia
 from banco import Cliente, Consultor, Contrato, Fotografia, Necessidade, PrecoServico, Servico
 
@@ -127,15 +128,17 @@ def _tendencia(recorte, chave, m, em_queda, segmento_do_cliente) -> float:
 
 
 def popular_historico():
+    """Monta (ou remonta) os 27 meses de histórico de demonstração a partir da carteira de hoje.
+
+    Vale para a carteira real também: o histórico por cliente só existe para os clientes de exemplo, mas a carteira, os
+    segmentos, os níveis e os consultores ganham a série inventada (marcada como exemplo). Remonta tudo a cada chamada,
+    então acompanha o tamanho atual da carteira.
+    """
     clientes = banco.ler("SELECT id, segmento, email FROM clientes")
-    exemplo = clientes[clientes["email"].fillna("").str.endswith(DOMINIO_EXEMPLO)]
-    if exemplo.empty:
+    if clientes.empty:
         return
+    exemplo = clientes[clientes["email"].fillna("").str.endswith(DOMINIO_EXEMPLO)]
     atual = pd.Period(date.today(), freq="M")
-    mais_antigo = (atual - MESES).end_time.date()
-    if not banco.ler("SELECT 1 FROM fotografias WHERE exemplo = :sim AND data = :d AND recorte = :r",
-                     sim=True, d=mais_antigo, r=fotografia.CLIENTE).empty:
-        return  # já está completo
     hoje = fotografia.calcular(date.today())
     ids_exemplo = set(exemplo["id"].astype(str))
     receita_segmento = sorted(((v, k[1]) for k, v in hoje.items()
@@ -215,18 +218,20 @@ def popular_necessidades():
                                   pergunta=pe, referencia_inicial=True) for n, seg, p, i, a, mo, pe in NECESSIDADES)
 
 
-def remover_exemplos() -> int:
+def remover_exemplos(manter_historico: bool = False) -> int:
     """Tira do banco o que é de demonstração: os clientes de exemplo (com contratos, serviços e sinais) e as
     fotografias de exemplo. Devolve quantos clientes saíram.
 
     Só mexe no que está marcado como exemplo (e-mail @exemplo.kairos, fotografia exemplo = true): clientes que
     vieram de planilha ficam. Roda com KAIROS_DADOS_EXEMPLO=false, para o painel só ter o que a planilha trouxe.
+    manter_historico: não apaga as fotografias de exemplo (o histórico de demonstração, KAIROS_HISTORICO_DEMO).
     """
     with banco.sessao() as s:
         ids = list(s.scalars(select(Cliente.id).where(func.lower(Cliente.email).like(f"%{DOMINIO_EXEMPLO}"))))
         for id_ in ids:
             carteira.excluir_cliente(s, id_)
-        s.execute(delete(Fotografia).where(Fotografia.exemplo.is_(True)))
+        if not manter_historico:
+            s.execute(delete(Fotografia).where(Fotografia.exemplo.is_(True)))
     return len(ids)
 
 
@@ -236,11 +241,11 @@ def popular(dados_exemplo: bool) -> int:
     if dados_exemplo:
         popular_exemplos()
     else:
-        removidos = remover_exemplos()
+        removidos = remover_exemplos(manter_historico=config.HISTORICO_DEMO)
     popular_precos()  # referência de preços, como as necessidades: a planilha sem valor mensal precisa deles
     with banco.sessao() as s:
         carteira.recalcular_todos(s)  # preços ou clientes podem ter mudado com o serviço desligado
-    if dados_exemplo:
+    if dados_exemplo or config.HISTORICO_DEMO:
         popular_historico()
     popular_necessidades()
     return removidos

@@ -143,7 +143,9 @@ with TestClient(api.app) as cliente:  # "with" roda a subida do serviço: tabela
     assert cliente.post("/necessidades", headers=CHAVE, json={"nome": "x"}).status_code == 400
 
     # Painel vazio: com o exemplo desligado (o padrão), a subida remove só o que é de exemplo. Cliente de planilha fica.
+    import config  # noqa: E402
     import exemplos  # noqa: E402
+    config.HISTORICO_DEMO = False   # sem histórico de demonstração, a remoção apaga também as fotografias de exemplo
     de_exemplo = banco.ler("SELECT COUNT(*) AS n FROM clientes WHERE email LIKE '%@exemplo.kairos'")["n"][0]
     reais = banco.ler("SELECT COUNT(*) AS n FROM clientes WHERE email IS NULL OR email NOT LIKE '%@exemplo.kairos'")["n"][0]
     assert de_exemplo == 10 and reais >= 2, (de_exemplo, reais)
@@ -154,5 +156,20 @@ with TestClient(api.app) as cliente:  # "with" roda a subida do serviço: tabela
     assert banco.ler("SELECT COUNT(*) AS n FROM contrato c JOIN clientes k ON k.id = c.cliente_id")["n"][0] >= 0
     assert exemplos.popular(False) == 0          # de novo: nada a remover
     assert banco.ler("SELECT COUNT(*) AS n FROM necessidades")["n"][0] == 11   # a referência fica
+
+    # Histórico de demonstração (o padrão): o gráfico de linha precisa de vários meses, e a planilha não traz datas.
+    # Com clientes só de planilha (nenhum de exemplo), a carteira ganha 27 meses inventados, marcados como exemplo.
+    config.HISTORICO_DEMO = True
+    assert exemplos.popular(False) == 0
+    meses = banco.ler("SELECT COUNT(DISTINCT data) AS n FROM fotografias WHERE exemplo = 1")["n"][0]
+    assert meses == 27, meses
+    assert banco.ler("SELECT COUNT(*) AS n FROM fotografias WHERE exemplo = 1 AND recorte = 'cliente'")["n"][0] == 0
+    import fotografia  # noqa: E402
+    receita = next(s for s in fotografia.series_mensais() if (s["recorte"], s["metrica"]) == ("carteira", "receita_ativa"))
+    assert len(receita["pontos"]) >= 27 and receita["pontos"][0]["valor"] < receita["pontos"][-1]["valor"], receita["pontos"][:2]
+    previsoes = cliente.post("/analise/recalcular", headers=CHAVE).json()
+    assert previsoes["previsoes"] > 0, previsoes        # com histórico, a previsão de receita existe
+    assert exemplos.popular(False) == 0                 # remontar não duplica
+    assert banco.ler("SELECT COUNT(DISTINCT data) AS n FROM fotografias WHERE exemplo = 1")["n"][0] == 27
 
 print("ok")

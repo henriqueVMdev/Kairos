@@ -18,6 +18,8 @@ from sqlalchemy import delete
 
 import banco
 import carteira
+import config
+import exemplos
 import fotografia
 import insights
 import previsao
@@ -32,6 +34,8 @@ def processar_lote(nome_arquivo: str | None, consultor_id: int | None, linhas: l
     with banco.sessao() as s:
         resultado = carteira.salvar_lote(s, nome_arquivo, consultor_id, linhas)
     fotografia.registrar_hoje()  # depois do commit: a fotografia já vê a carteira nova
+    if config.HISTORICO_DEMO:
+        exemplos.popular_historico()  # o histórico de demonstração acompanha o tamanho da carteira
     return resultado
 
 

@@ -33,6 +33,13 @@ CHAVE_SERVICO = os.environ.get("KAIROS_PYTHON_CHAVE", "")
 # (só o que está marcado como exemplo). Ligue com KAIROS_DADOS_EXEMPLO=true para uma demonstração.
 DADOS_EXEMPLO = os.environ.get("KAIROS_DADOS_EXEMPLO", "false").lower() == "true"
 
+# Histórico de demonstração da carteira (27 meses para trás, marcado como exemplo). A planilha não traz datas e a
+# carteira só acumula uma fotografia por dia, então sem isto os gráficos de linha e as previsões ficam com um ponto só.
+# É montado de trás para frente a partir da carteira de hoje (exemplos.popular_historico) e o Painel avisa
+# "até tal mês, o histórico é de demonstração". Os meses reais, a partir do primeiro envio, valem mais que os de demonstração.
+# "false" desliga e apaga o histórico de demonstração.
+HISTORICO_DEMO = os.environ.get("KAIROS_HISTORICO_DEMO", "true").lower() == "true"
+
 # Porta do serviço (python api.py). O backend chama http://localhost:8000 por padrão (KAIROS_PYTHON_URL).
 PORTA = int(os.environ.get("PORT", "8000"))
 
