@@ -232,6 +232,7 @@ Todos começam com `/api`. "Python" indica que o backend repassa a chamada ao se
 | Método | Rota | Perfil | O que faz | Python |
 |---|---|---|---|---|
 | POST | `/auth/login` | público | Confere e-mail e senha e devolve `{ token, email, role, consultor }` | |
+| GET | `/saude` | aberta | Responde `ok`; a tela de login chama ao abrir para acordar o backend (e o Python) no plano gratuito do Render | |
 | POST | `/auth/registro` | aberta | "Criar conta": cria um consultor e o acesso dele (`nome`, `email`, `senha`); perfil sempre CONSULTOR; devolve o token | |
 | POST | `/auth/cadastro` | CONSULTOR | Cria o acesso de um usuário (`email`, `senha`, `role`, `consultorId`) | |
 | GET | `/painel` | logado | Resumo da carteira para o Painel | |

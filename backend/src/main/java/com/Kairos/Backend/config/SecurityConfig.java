@@ -31,7 +31,7 @@ public class SecurityConfig {
                 // Login é a única rota da API aberta: é ela que entrega o token.
                 // "/error": quando algo dá errado fora dos controllers, o Spring repassa para /error montar a resposta.
                 // /api/auth/registro: "Criar conta" aberto; só cria CONSULTOR (ver UsuarioController.registro).
-                .requestMatchers("/api/auth/login", "/api/auth/registro", "/error").permitAll()
+                .requestMatchers("/api/auth/login", "/api/auth/registro", "/api/saude", "/error").permitAll()
                 // Documentação da API (Swagger UI e a especificação OpenAPI): a página é aberta, mas as rotas que ela
                 // chama continuam pedindo o token (botão "Authorize"). Ver OpenApiConfig.
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()

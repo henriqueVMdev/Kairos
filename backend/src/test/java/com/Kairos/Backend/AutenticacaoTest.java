@@ -83,6 +83,12 @@ class AutenticacaoTest {
     }
 
     @Test
+    void saudeEAbertaEResponde200SemToken() throws Exception {
+        // Rota do "toque" que acorda o servidor no plano gratuito do Render: aberta, e não depende do Python responder.
+        mvc.perform(get("/api/saude")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ok"));
+    }
+
+    @Test
     void swaggerAbreSemTokenComEsquemaBearerEAsRotasDeDadosContinuamFechadas() throws Exception {
         // A página e a especificação são abertas (sem login)...
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());

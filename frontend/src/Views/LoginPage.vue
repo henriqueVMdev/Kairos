@@ -10,6 +10,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'v
 import { useRoute, useRouter } from 'vue-router'
 import KairosMark from '../Components/KairosMark.vue'
 import { useAuthStore } from '../Stores/authStore.js'
+import { http } from '../services/http.js'
 import WebThreads from '../Components/WebThreads.vue'
 
 const router = useRouter()
@@ -91,6 +92,11 @@ async function submitLogin() {
   }
 
   submitState.value = 'submitting'
+  // No plano gratuito do Render o servidor dorme e a primeira chamada pode levar até 1 minuto: se passar de 5 segundos,
+  // explica a demora em vez de deixar a pessoa achando que travou.
+  const avisoDemora = setTimeout(() => {
+    statusMessage.value = 'O servidor estava dormindo e está acordando. Na primeira vez isso pode levar até 1 minuto.'
+  }, 5000)
   try {
     if (criando.value) {
       // POST /api/auth/registro: cria o consultor e o acesso, e já entra logado.
@@ -108,6 +114,7 @@ async function submitLogin() {
     password.value = ''
     nextTick(() => passwordInput.value?.focus())
   } finally {
+    clearTimeout(avisoDemora)
     submitState.value = 'idle'
   }
 }
@@ -121,6 +128,8 @@ function syncMotionPreference(event) {
 }
 
 onMounted(() => {
+  // "Toque" no servidor: acorda o backend (e, por ele, o Python) enquanto a pessoa digita. Erro aqui não importa.
+  http.get('/saude').catch(() => {})
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   reduceMotion.value = motionQuery.matches
   motionQuery.addEventListener('change', syncMotionPreference)
