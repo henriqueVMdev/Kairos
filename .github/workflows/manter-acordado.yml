@@ -1,11 +1,12 @@
-# Plano gratuito do Render: o serviço dorme após 15 min sem acesso. Este GET a cada 14 min o mantém acordado.
+# Plano gratuito do Render: o serviço dorme após 15 min sem acesso. Este GET a cada 5 min o mantém acordado
+# (o GitHub costuma atrasar crons agendados em vários minutos, então 14 min deixava buracos).
 # Só em horário comercial (seg-sex, 8h-20h de Brasília = 11h-23h UTC): 24h por dia estouraria as 750 h/mês
 # gratuitas do workspace e suspenderia todos os serviços até o mês virar.
 name: Manter acordado
 
 on:
   schedule:
-    - cron: "*/14 11-22 * * 1-5"
+    - cron: "*/5 11-22 * * 1-5"
   workflow_dispatch: # botão "Run workflow" na aba Actions, para testar
 
 jobs:
